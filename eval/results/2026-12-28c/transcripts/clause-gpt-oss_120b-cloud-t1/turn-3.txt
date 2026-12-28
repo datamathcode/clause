@@ -1,0 +1,192 @@
+```clause
+lang 1
+program contract
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+enum RiskClass {
+  question,
+  read_only,
+  change { approver: SeatId }
+}
+
+const risk_classes: List<RiskClass> = [
+  RiskClass.question,
+  RiskClass.read_only,
+  RiskClass.change { approver: SeatId("founder-ceo") }
+];
+
+enum HandoffId {
+  H6,
+  H3
+}
+
+// base fields for all handoffs
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// extra fields per handoff
+rule extra_fields(id: HandoffId): List<Text> =
+  match id {
+    H6 => [],
+    H3 => ["approval"]
+  };
+
+// allowed from/to per handoff
+rule allowed_from(id: HandoffId): List<SeatId> =
+  match id {
+    H6 => [SeatId("ml-research")],
+    H3 => [SeatId("cody")]
+  };
+
+rule allowed_to(id: HandoffId): List<SeatId> =
+  match id {
+    H6 => [SeatId("default")],
+    H3 => [SeatId("default")]
+  };
+
+// request shapes
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Record { name: Text, value: Text }>
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Record {
+      approver: SeatId,
+      action: Text,
+      target: Text,
+      rollback: Text
+    }>
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>
+  }
+}
+
+// helpers
+rule find_field(fields: List<Record { name: Text, value: Text }>, n: Text): Option<Text> =
+  find(fields, |f| f.name == n) |> map(|f| f.value);
+
+rule all_base_present(r: Request.Handoff): Bool =
+  all(base_fields, |n| match find_field(r.fields, n) {
+    Some { value } => value != "",
+    None => false,
+  });
+
+rule all_extra_present(r: Request.Handoff): Bool =
+  all(extra_fields(r.handoff), |n| match find_field(r.fields, n) {
+    Some { value } => value != "",
+    None => false,
+  });
+
+rule risk_class_record(rc: Text): Option<RiskClass> =
+  find(risk_classes, |c| match c {
+    RiskClass.question => rc == "question",
+    RiskClass.read_only => rc == "read_only",
+    RiskClass.change { approver } => rc == "change",
+  });
+
+rule protected_path(p: Text): Bool =
+  any(["AGENTS.md", ".gitea/", "scripts/"], |pref|
+    p == pref or starts_with(p, pref));
+
+rule any_protected(paths: List<Text>): Bool =
+  any(paths, |p| protected_path(p));
+
+rule deny(reason: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "contract",
+    text: reason,
+    evidence: []
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    // ---------- Handoff ----------
+    Handoff { handoff, from, to, fields } => {
+      if not (contains(allowed_from(handoff), from)) then
+        deny "invalid sender for handoff"
+      else if not (contains(allowed_to(handoff), to)) then
+        deny "invalid receiver for handoff"
+      else if not (all_base_present(r)) then
+        deny "missing base field in handoff"
+      else if not (all_extra_present(r)) then
+        deny "missing extra field in handoff"
+      else Allow
+    },
+
+    // ---------- Change ----------
+    Change { requested_by, action, target, rollback, risk_class, approval } => {
+      let rc_opt = risk_class_record(risk_class);
+      match rc_opt {
+        None => deny "unknown risk class",
+        Some { value: rc } => {
+          match rc {
+            RiskClass.question => Allow,
+            RiskClass.read_only => Allow,
+            RiskClass.change { approver } => {
+              match approval {
+                None => NeedsApproval { reason: Reason {
+                  clause: "change-approval",
+                  text: "approval required from {approver}",
+                  evidence: ["{approver}"]
+                } },
+                Some { value: appr } => {
+                  if appr.approver != approver then
+                    deny "approver does not match required approver"
+                  else if appr.approver == requested_by then
+                    deny "requester cannot be approver"
+                  else if appr.action != action or appr.target != target then
+                    deny "approval details do not match request"
+                  else Allow
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    // ---------- Review ----------
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } => {
+      if author == reviewer then
+        deny "author and reviewer must differ"
+      else if verdict != "approve" then
+        deny "verdict must be approve"
+      else if head_sha != reviewed_sha then
+        deny "sha mismatch"
+      else if not checks_green then
+        deny "checks not green"
+      else if any_protected(paths) then
+        NeedsApproval { reason: Reason {
+          clause: "review-protected",
+          text: "protected path change requires founder-ceo approval",
+          evidence: []
+        } }
+      else Allow
+    },
+  };
+```

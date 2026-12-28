@@ -1,0 +1,125 @@
+{
+ "trials": 30,
+ "groups": [
+  {
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 2,
+   "median_turns_all": 2,
+   "median_diagnostics_initial": 1.0,
+   "median_tokens_to_green": 14620,
+   "first_try_passes": 1
+  },
+  {
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 2,
+   "median_turns_all": 2,
+   "median_diagnostics_initial": 1,
+   "median_tokens_to_green": 11620,
+   "first_try_passes": 0
+  },
+  {
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_turns_all": 6,
+   "median_diagnostics_initial": 1,
+   "median_tokens_to_green": null,
+   "first_try_passes": 0
+  },
+  {
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": 1,
+   "median_tokens_to_green": 4322,
+   "first_try_passes": 2
+  },
+  {
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 2,
+   "median_turns_all": 2,
+   "median_diagnostics_initial": 1.0,
+   "median_tokens_to_green": 12223,
+   "first_try_passes": 1
+  },
+  {
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": null,
+   "median_tokens_to_green": 4789,
+   "first_try_passes": 3
+  },
+  {
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": null,
+   "median_tokens_to_green": 1695,
+   "first_try_passes": 3
+  },
+  {
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": null,
+   "median_tokens_to_green": 1968,
+   "first_try_passes": 3
+  },
+  {
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": null,
+   "median_tokens_to_green": 1937,
+   "first_try_passes": 3
+  },
+  {
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_turns_all": 1,
+   "median_diagnostics_initial": null,
+   "median_tokens_to_green": 2412,
+   "first_try_passes": 3
+  }
+ ]
+}

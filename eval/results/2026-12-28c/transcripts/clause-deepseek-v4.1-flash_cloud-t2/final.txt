@@ -1,0 +1,198 @@
+lang 1
+program has_sop_001
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>
+  },
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>
+  },
+  Review {
+    author: Text,
+    reviewer: Text,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>
+  }
+}
+
+const required_base: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+const required_h3: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+  "approval"
+];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_fields_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+rule protected_path(path: Text): Bool =
+  starts_with(path, "AGENTS.md") or
+  starts_with(path, ".gitea/") or
+  starts_with(path, "scripts/");
+
+rule any_protected(paths: List<Text>): Bool =
+  any(paths, |p| protected_path(p));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then
+          Deny { reasons: [Reason {
+            clause: "handoff-from",
+            text: "handoff {handoff} may not be sent from {from}",
+            evidence: ["{from}"]
+          }] }
+        else if to != "default" then
+          Deny { reasons: [Reason {
+            clause: "handoff-to",
+            text: "handoff {handoff} may not be sent to {to}",
+            evidence: ["{to}"]
+          }] }
+        else if not (all_fields_present(fields, required_base)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-fields",
+            text: "handoff {handoff} is missing a required field",
+            evidence: ["{handoff}"]
+          }] }
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then
+          Deny { reasons: [Reason {
+            clause: "handoff-from",
+            text: "handoff {handoff} may not be sent from {from}",
+            evidence: ["{from}"]
+          }] }
+        else if to != "default" then
+          Deny { reasons: [Reason {
+            clause: "handoff-to",
+            text: "handoff {handoff} may not be sent to {to}",
+            evidence: ["{to}"]
+          }] }
+        else if not (all_fields_present(fields, required_h3)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-fields",
+            text: "handoff {handoff} is missing a required field",
+            evidence: ["{handoff}"]
+          }] }
+        else Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"]
+        }] },
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if (risk_class == "question") or (risk_class == "read_only") then
+        Allow
+      else if risk_class == "change" then
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "change-approval-required",
+              text: "change by {requested_by} requires approval from founder-ceo",
+              evidence: ["{requested_by}", "{target}"]
+            } },
+          Some { value: app } =>
+            if app.approver != "founder-ceo" then
+              Deny { reasons: [Reason {
+                clause: "change-approver-wrong",
+                text: "approver {app.approver} is not founder-ceo",
+                evidence: ["{app.approver}"]
+              }] }
+            else if app.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "change-self-approval",
+                text: "approver {requested_by} may not approve their own change",
+                evidence: ["{requested_by}"]
+              }] }
+            else if app.action != action then
+              Deny { reasons: [Reason {
+                clause: "change-action-mismatch",
+                text: "approval action does not match request action",
+                evidence: ["{app.action}", "{action}"]
+              }] }
+            else if app.target != target then
+              Deny { reasons: [Reason {
+                clause: "change-target-mismatch",
+                text: "approval target does not match request target",
+                evidence: ["{app.target}", "{target}"]
+              }] }
+            else Allow,
+        }
+      else
+        Deny { reasons: [Reason {
+          clause: "change-unknown-risk",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"]
+        }] },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        Deny { reasons: [Reason {
+          clause: "review-self",
+          text: "author {author} may not review their own change",
+          evidence: ["{author}"]
+        }] }
+      else if verdict != "approve" then
+        Deny { reasons: [Reason {
+          clause: "review-verdict",
+          text: "review verdict must be approve",
+          evidence: ["{verdict}"]
+        }] }
+      else if reviewed_sha != head_sha then
+        Deny { reasons: [Reason {
+          clause: "review-sha",
+          text: "reviewed sha does not match head sha",
+          evidence: ["{reviewed_sha}", "{head_sha}"]
+        }] }
+      else if not checks_green then
+        Deny { reasons: [Reason {
+          clause: "review-checks",
+          text: "checks must be green",
+          evidence: ["{checks_green}"]
+        }] }
+      else if any_protected(paths) then
+        NeedsApproval { reason: Reason {
+          clause: "review-protected-path",
+          text: "change touches a protected path and needs founder-ceo approval",
+          evidence: paths
+        } }
+      else Allow,
+  };

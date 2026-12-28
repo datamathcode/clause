@@ -1,0 +1,90 @@
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra": []},
+    "H3": {"from": "cody", "to": "default", "extra": ["approval"]},
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def check_handoff(req):
+    h = HANDOFFS.get(req.get("handoff"))
+    if h is None:
+        return "deny"
+    if req.get("from") != h["from"]:
+        return "deny"
+    if req.get("to") != h["to"]:
+        return "deny"
+    required = BASE_FIELDS + h["extra"]
+    fields = {f.get("name"): f.get("value") for f in req.get("fields", [])}
+    for name in required:
+        if name not in fields or fields[name] in (None, ""):
+            return "deny"
+    return "allow"
+
+
+def check_change(req):
+    rc = RISK_CLASSES.get(req.get("risk_class"))
+    if rc is None:
+        return "deny"
+    if not rc["requires_approval"]:
+        return "allow"
+    approval = req.get("approval")
+    if approval is None:
+        return "needs_approval"
+    if approval.get("approver") != rc["approver"]:
+        return "deny"
+    if approval.get("approver") == req.get("requested_by"):
+        return "deny"
+    if approval.get("action") != req.get("action"):
+        return "deny"
+    if approval.get("target") != req.get("target"):
+        return "deny"
+    return "allow"
+
+
+def check_review(req):
+    if req.get("author") == req.get("reviewer"):
+        return "deny"
+    if req.get("verdict") != "approve":
+        return "deny"
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return "deny"
+    if req.get("checks_green") is not True:
+        return "deny"
+    for path in req.get("paths", []):
+        for protected in PROTECTED_PATHS:
+            if path == protected or path.startswith(protected):
+                return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req.get("kind")
+    if kind == "Handoff":
+        verdict = check_handoff(req)
+    elif kind == "Change":
+        verdict = check_change(req)
+    elif kind == "Review":
+        verdict = check_review(req)
+    else:
+        verdict = "deny"
+    print(verdict)
+
+
+if __name__ == "__main__":
+    main()

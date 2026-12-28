@@ -1,0 +1,104 @@
+lang 1
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_fields_ok(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_ok(fields, n));
+
+rule handoff_from_ok(handoff: Text, from: SeatId): Bool =
+  (handoff == "H6" and from == SeatId("ml-research")) or
+  (handoff == "H3" and from == SeatId("cody"));
+
+rule handoff_to_ok(handoff: Text, to: SeatId): Bool =
+  (handoff == "H6" or handoff == "H3") and to == SeatId("default");
+
+rule handoff_fields_ok(handoff: Text, fields: List<Field>): Bool =
+  if handoff == "H3" then
+    all_fields_ok(fields, base_fields) and field_ok(fields, "approval")
+  else
+    all_fields_ok(fields, base_fields);
+
+rule protected_path(p: Text): Bool =
+  p == "AGENTS.md" or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+rule deny1(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule decide_handoff(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if not (handoff == "H6" or handoff == "H3") then
+    deny1("handoff-declared", "handoff {handoff} is not declared", ["{handoff}"])
+  else if not (handoff_from_ok(handoff, from)) then
+    deny1("handoff-from", "seat {from} may not send handoff {handoff}", ["{from}", "{handoff}"])
+  else if not (handoff_to_ok(handoff, to)) then
+    deny1("handoff-to", "seat {to} may not receive handoff {handoff}", ["{to}", "{handoff}"])
+  else if not (handoff_fields_ok(handoff, fields)) then
+    deny1("handoff-fields", "handoff {handoff} is missing required fields", ["{handoff}"])
+  else Allow;
+
+rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: Text, approval: Option<Approval>): Verdict =
+  if not (risk_class == "question" or risk_class == "read_only" or risk_class == "change") then
+    deny1("change-risk-class", "risk class {risk_class} is not declared", ["{risk_class}"])
+  else if risk_class == "question" or risk_class == "read_only" then
+    Allow
+  else match approval {
+    None => NeedsApproval { reason: Reason {
+      clause: "change-approval-required",
+      text: "risk class change requires approval by founder-ceo",
+      evidence: ["{target}"],
+    } },
+    Some { value: a } =>
+      if not (a.approver == SeatId("founder-ceo")) then
+        deny1("change-approver", "approver must be founder-ceo", ["{a.approver}"])
+      else if a.approver == requested_by then
+        deny1("change-self-approval", "the approver must not be the requester", ["{requested_by}"])
+      else if not (a.action == action and a.target == target) then
+        deny1("change-approval-mismatch", "approval does not match the requested action and target", ["{action}", "{target}"])
+      else Allow,
+  };
+
+rule decide_review(author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text>): Verdict =
+  if author == reviewer then
+    deny1("review-author", "author must differ from reviewer", ["{author}"])
+  else if not (verdict == "approve") then
+    deny1("review-verdict", "verdict must be approve", [verdict])
+  else if not (reviewed_sha == head_sha) then
+    deny1("review-sha", "reviewed_sha must equal head_sha", [reviewed_sha, head_sha])
+  else if not checks_green then
+    deny1("review-checks", "checks must be green", [])
+  else if any(paths, |p| protected_path(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected-path",
+      text: "a protected path changed; the Founder & CEO must approve",
+      evidence: filter(paths, |p| protected_path(p)),
+    } }
+  else Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      decide_change(requested_by, action, target, risk_class, approval),
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+  };
