@@ -161,6 +161,14 @@ reference.[unverified] It has no canonical identity, no typed repair plan beyond
 
 ## 6. The gaps nobody in the catalogue fills
 
+*Status since this note was written (commit `e89247a`): clause now fills the
+first gap — every verdict carries a `verdict/v1` `proof` block (contract,
+grammar version, `contract_sha256`, `request_sha256`, checker version) — and
+publishes the second: `eval/defects.py` measures defect detection (16 injected
+defects; the checker rejects 3 structurally with zero fixtures, the fixture
+suite catches 12 in both arms, 1 is caught by nothing). The remaining two gaps
+are still open.*
+
 - **A verdict as a proof object.** Every entry read here checks *code*; none
   produces a decision artifact that names the rule that fired, the evidence it
   used, and the contract version it came from.[unverified] A decision language
