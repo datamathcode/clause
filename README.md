@@ -110,7 +110,7 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 
 | command | what it does |
 |---|---|
-| `clause check FILE [REQUEST.json] [--format json\|text]` | check a program, and decide a request against it |
+| `clause check FILE [REQUEST.json] [--format json\|text] [--fix [--dry-run]]` | check a program, and decide a request against it |
 | `clause fmt FILE [--check] [--in-place]` | print the canonical form; `--check` exits 1 if not canonical |
 | `clause diff FILE1 FILE2` | Added / Removed / Changed declarations, compared by canonical form |
 | `clause reference [--json]` | the language reference — prelude, builtins, refinements, errors, exit codes |
@@ -118,7 +118,10 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 | `clause version` | print the version |
 
 `clause fmt` is idempotent, and `clause diff` compares canonical forms, so
-reformatting is never a semantic change.
+reformatting is never a semantic change. `clause check --fix` applies the
+byte-span `fix` each diagnostic carries, re-checks, and repeats until the program
+is clean or no fix is left (`--dry-run` prints the `fix/v1` plan and writes
+nothing).
 
 ## For agents
 
@@ -180,7 +183,7 @@ docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 110 tests
+tests/        stdlib unittest — 117 tests
 ```
 
 ## Eval
@@ -209,3 +212,8 @@ Stdlib only, Python 3.11+. CI runs 3.11–3.13.
 
 - [`docs/superpowers/specs/2026-12-28-clause-design.md`](docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
 - [`docs/superpowers/plans/2026-12-28-clause-plan.md`](docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
+
+## Community
+
+- [Code of Conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+- [Security policy](SECURITY.md) — how to report a vulnerability privately
