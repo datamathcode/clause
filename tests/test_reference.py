@@ -38,7 +38,7 @@ class TestReference(unittest.TestCase):
         self.assertEqual(doc["refinements"], ["pat", "min", "max", "nonempty"])
         self.assertIn("enum Verdict", doc["prelude"])
         self.assertEqual(len(doc["builtins"]), 9)
-        self.assertEqual(len(doc["errors"]), 34)
+        self.assertEqual(len(doc["errors"]), 36)
 
     def test_errors_json_matches_the_reference_section(self):
         code, out = run("errors", "--json")

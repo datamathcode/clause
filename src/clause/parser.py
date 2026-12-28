@@ -489,6 +489,8 @@ class Parser:
             return ast.Lambda(params=params, body=body, span=self.span(tok))
         if tok.kind == "ident":
             self.next()
+            if tok.text == "_":
+                return ast.Hole(span=self.src.span(tok.start, tok.end))
             if self.at_sym("{") and not self._no_ctor:
                 self.next()
                 inits = []

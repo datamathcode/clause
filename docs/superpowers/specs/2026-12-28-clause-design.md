@@ -123,7 +123,7 @@ atom    := literal
          | "|" IDENT ("," IDENT)* "|" expr
          | IDENT "{" [init ("," init)* [","]] "}"
          | IDENT "(" [expr ("," expr)* [","]] ")"
-         | IDENT
+         | IDENT          // "_" in expression position is a typed hole (§7)
 
 init    := IDENT ":" expr
 arm     := pattern "=>" expr
@@ -223,6 +223,8 @@ clause fmt FILE [--check] [--in-place]
 clause diff FILE1 FILE2
 clause reference [--json]
 clause errors [--json]
+clause holes FILE [--json]
+clause fill FILE HOLE EXPR
 clause version
 ```
 
@@ -249,6 +251,13 @@ clean or no diagnostic has a fix left; `--dry-run` prints the plan as `fix/v1`
 nothing. Overlapping fixes are applied one per round, so no edit is lost to a
 shifted offset. A `fix` span covers exactly the text it replaces, never the
 surrounding expression.
+
+`_` in expression position is a typed hole. It is accepted wherever a type is
+expected, and its goal is that type; where no expected type exists it is `E3011`.
+A program with holes still type-checks, but cannot be evaluated: `clause check
+FILE REQUEST` fails with `E3012`. `clause holes FILE [--json]` prints each hole
+(`id`, `goal`, `span`, as `holes/v1`), and `clause fill FILE HOLE EXPR` puts an
+expression into one, re-checks, and writes the file only if the result checks.
 
 | exit | meaning |
 |---|---|

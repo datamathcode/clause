@@ -59,6 +59,8 @@ ERRORS = [
     {"id": "E3008", "kind": "type", "text": "bad `decide` signature", "fix": False},
     {"id": "E3009", "kind": "type", "text": "field access on a non-record", "fix": False},
     {"id": "E3010", "kind": "type", "text": "`try` on a non-brand", "fix": False},
+    {"id": "E3011", "kind": "type", "text": "a hole needs an expected type", "fix": False},
+    {"id": "E3012", "kind": "type", "text": "cannot evaluate a program that still has holes", "fix": False},
     {"id": "E4001", "kind": "match", "text": "non-exhaustive match", "fix": False},
     {"id": "E4002", "kind": "match", "text": "match on a type that cannot be matched", "fix": False},
     {"id": "W4002", "kind": "warning", "text": "unreachable arm", "fix": False},

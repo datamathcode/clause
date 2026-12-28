@@ -131,6 +131,8 @@ def _lit(value) -> str:
 
 
 def _expr(expr, base: int) -> str:
+    if isinstance(expr, ast.Hole):
+        return "_"
     if isinstance(expr, ast.TextLit):
         return _text(expr)
     if isinstance(expr, ast.IntLit):

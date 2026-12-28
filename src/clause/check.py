@@ -113,6 +113,14 @@ class Scope:
 
 
 @dataclass
+class HoleInfo:
+    """One `_` in expression position: what type it has to be."""
+
+    goal: str
+    span: Span
+
+
+@dataclass
 class Checked:
     program: ast.Program
     decls: dict[str, Any]
@@ -121,6 +129,7 @@ class Checked:
     consts: dict[str, ConstInfo]
     entry_param: Any
     warnings: list[Diagnostic] = field(default_factory=list)
+    holes: list[HoleInfo] = field(default_factory=list)
 
 
 def _nearest(name: str, candidates: list[str]) -> str | None:
@@ -134,6 +143,7 @@ class Checker:
         self.text = src.text
         self.diags: list[Diagnostic] = []
         self.warnings: list[Diagnostic] = []
+        self.holes: list[HoleInfo] = []
 
     # -- diagnostics --------------------------------------------------------
 
@@ -162,6 +172,7 @@ class Checker:
         self.visible_consts: set[str] = set()
         self.all_bindings: list[Binding] = []
         self._alias_stack: list[str] = []
+        self.holes = []
 
         self.load_prelude()
         self.register(program.decls)
@@ -188,6 +199,7 @@ class Checker:
             consts=self.consts,
             entry_param=entry.params[0][1],
             warnings=self.warnings,
+            holes=sorted(self.holes, key=lambda h: h.span.start),
         )
 
     # -- prelude ------------------------------------------------------------
@@ -549,6 +561,9 @@ class Checker:
     def check(self, expr: ast.Expr, expected: Any, scope: Scope) -> None:
         if expected is ERR:
             return
+        if isinstance(expr, ast.Hole):
+            self.holes.append(HoleInfo(goal=show(expected), span=expr.span))
+            return
         if isinstance(expr, ast.If):
             self.check(expr.cond, BOOL, scope)
             self.check(expr.then, expected, scope)
@@ -652,6 +667,9 @@ class Checker:
     # -- synth --------------------------------------------------------------
 
     def synth(self, expr: ast.Expr, scope: Scope) -> Any:
+        if isinstance(expr, ast.Hole):
+            self.error("E3011", "a hole needs an expected type; annotate its context", expr.span)
+            return ERR
         if isinstance(expr, ast.TextLit):
             for p in expr.parts:
                 if isinstance(p, str):

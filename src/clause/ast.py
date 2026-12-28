@@ -145,6 +145,11 @@ class Call(Expr):
 
 
 @dataclass
+class Hole(Expr):
+    """A typed hole: `_` in expression position. Its goal is the expected type."""
+
+
+@dataclass
 class TryBrand(Expr):
     name: str
     arg: Expr

@@ -115,6 +115,8 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 | `clause diff FILE1 FILE2` | Added / Removed / Changed declarations, compared by canonical form |
 | `clause reference [--json]` | the language reference — prelude, builtins, refinements, errors, exit codes |
 | `clause errors [--json]` | the diagnostic-code registry, with which codes carry a `fix` |
+| `clause holes FILE [--json]` | list typed holes (`_`) and the type each one must have |
+| `clause fill FILE HOLE EXPR` | put an expression in a hole, re-check, write the file |
 | `clause version` | print the version |
 
 `clause fmt` is idempotent, and `clause diff` compares canonical forms, so
@@ -133,9 +135,15 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 34 error codes, ~4.6 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 36 error codes, ~4.8 KB
 clause errors --json       # errors/v1: id, kind, text, fix
+clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
+
+`_` in expression position is a typed hole: it is checked against the type its
+context expects (the goal), and a program with holes type-checks but cannot be
+evaluated. `clause holes` lists the goals; `clause fill` puts an expression in one
+and re-checks.
 
 Diagnostics are `diag/v1` objects on stderr. Structured fields (`id`, `span`,
 `found`, `expected`, `fix`) are the API; `text` is not. A `fix` is a byte-span
@@ -188,7 +196,7 @@ examples/     the HAS-SOP-001 program and its request fixtures
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 117 tests
+tests/        stdlib unittest — 131 tests
 ```
 
 ## Eval

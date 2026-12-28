@@ -79,6 +79,13 @@ def cmd_check(args: argparse.Namespace) -> int:
         return 3
 
     _emit(checked.warnings, sources, args.format)
+    if checked.holes and args.request is not None:
+        first = checked.holes[0]
+        _emit([Diagnostic(id="E3012",
+                          text=f"cannot evaluate: {len(checked.holes)} hole(s) remain; "
+                               "run `clause holes FILE`",
+                          span=first.span)], sources, args.format)
+        return 3
     if args.request is None:
         return 0
 
@@ -241,6 +248,81 @@ def cmd_errors(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_holes(args: argparse.Namespace) -> int:
+    """List the typed holes of a program and the type each one must have."""
+    try:
+        with open(args.file, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    src = Source(args.file, text)
+    try:
+        program = parse(src)
+        checked = check_program(src, program)
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src}, "json")
+        return 3
+    holes = checked.holes
+    if args.json:
+        print(json.dumps({
+            "schema": "holes/v1",
+            "file": args.file,
+            "lang": program.lang,
+            "holes": [{"id": f"h{i}", "goal": h.goal, "span": h.span.to_json()}
+                      for i, h in enumerate(holes, 1)],
+        }, ensure_ascii=False))
+        return 0
+    if not holes:
+        print("no holes")
+        return 0
+    for i, h in enumerate(holes, 1):
+        print(f"h{i}  {h.goal}  {h.span.line}:{h.span.col}")
+    return 0
+
+
+def cmd_fill(args: argparse.Namespace) -> int:
+    """Replace one hole with an expression, re-check, and write the file."""
+    try:
+        with open(args.file, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    src = Source(args.file, text)
+    try:
+        program = parse(src)
+        checked = check_program(src, program)
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src}, args.format)
+        return 3
+    holes = checked.holes
+    index = None
+    if args.hole.startswith("h") and args.hole[1:].isdigit():
+        n = int(args.hole[1:])
+        if 1 <= n <= len(holes):
+            index = n - 1
+    if index is None:
+        print(f"clause: no hole `{args.hole}` in {args.file}", file=sys.stderr)
+        return 3
+    span = holes[index].span
+    raw = text.encode("utf-8")
+    new_text = (raw[:span.start] + args.expr.encode("utf-8") + raw[span.end:]).decode("utf-8")
+    src2 = Source(args.file, new_text)
+    try:
+        check_program(src2, parse(src2))
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src2}, args.format)
+        return 3
+    try:
+        with open(args.file, "w", encoding="utf-8") as fh:
+            fh.write(new_text)
+    except OSError as exc:
+        print(f"clause: cannot write {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clause", description="a small language for contracts that decide")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -265,6 +347,18 @@ def build_parser() -> argparse.ArgumentParser:
     errs = sub.add_parser("errors", help="list the diagnostic codes")
     errs.add_argument("--json", action="store_true", help="emit errors/v1 JSON")
     errs.set_defaults(func=cmd_errors)
+
+    holes = sub.add_parser("holes", help="list typed holes and the type each must have")
+    holes.add_argument("file")
+    holes.add_argument("--json", action="store_true", help="emit holes/v1 JSON")
+    holes.set_defaults(func=cmd_holes)
+
+    fill = sub.add_parser("fill", help="replace a hole with an expression and re-check")
+    fill.add_argument("file")
+    fill.add_argument("hole", help="hole id, e.g. h1")
+    fill.add_argument("expr", help="the expression to put in the hole")
+    fill.add_argument("--format", choices=["json", "text"], default="json")
+    fill.set_defaults(func=cmd_fill)
     
     fmt = sub.add_parser("fmt", help="format a program in canonical form")
     fmt.add_argument("file")
