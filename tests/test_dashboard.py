@@ -54,7 +54,10 @@ class TestDashboard(unittest.TestCase):
         self.assertIn("D01", page)
         self.assertIn("C04", page)
         self.assertIn("Multi-task suite", page)
-        self.assertIn("6/8", page)
+        latest = json.loads(sorted((Path(ROOT) / "eval" / "results").glob(
+            "suite-*/summary.json"))[-1].read_text(encoding="utf-8"))
+        clause = next(g for g in latest["overall"] if g["arm"] == "clause")
+        self.assertIn(f"{clause['first_try_passes']}/{clause['trials']}", page)
         self.assertIn("VeraBench", page)
 
     def test_a_stale_input_changes_the_output(self):

@@ -1,0 +1,24 @@
+```python
+import json
+import sys
+
+def main():
+    data = json.load(sys.stdin)
+    weekday = data.get("weekday", False)
+    hour = data.get("hour", 0)
+    rollback_ready = data.get("rollback_ready", False)
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

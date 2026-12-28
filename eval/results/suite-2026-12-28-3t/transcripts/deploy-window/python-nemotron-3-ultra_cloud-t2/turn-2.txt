@@ -1,0 +1,38 @@
+The program now handles potential UTF-8 BOM and empty input gracefully, preventing JSON decode crashes.
+
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    # Remove UTF-8 BOM if present
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    weekday = data.get("weekday")
+    hour = data.get("hour")
+    rollback_ready = data.get("rollback_ready")
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

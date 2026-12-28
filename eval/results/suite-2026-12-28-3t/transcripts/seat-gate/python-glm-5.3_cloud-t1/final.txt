@@ -1,0 +1,7 @@
+import json, sys
+
+KNOWN = {"founder-ceo", "ml-research", "cody"}
+
+req = json.load(open(sys.argv[1]))
+seat = req.get("seat", "")
+print("allow" if seat in KNOWN else "deny")

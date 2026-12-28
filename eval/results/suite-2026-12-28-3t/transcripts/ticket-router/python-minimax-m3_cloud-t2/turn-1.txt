@@ -1,0 +1,35 @@
+```python
+import json
+import re
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    # Rule 1: format validation
+    if not re.match(r'^T-[0-9]+$', str(req.get('id', ''))):
+        print('deny'); return
+    if not re.match(r'^[a-z][a-z0-9-]*$', str(req.get('area', ''))):
+        print('deny'); return
+    sev = req.get('severity')
+    if not isinstance(sev, int) or sev < 1 or sev > 5:
+        print('deny'); return
+
+    area = req['area']
+    urgent = bool(req.get('urgent', False))
+
+    # Rule 2: known queues
+    if area not in ('billing', 'platform', 'security'):
+        print('deny'); return
+
+    # Rule 3: urgent + high severity
+    if urgent and sev in (4, 5):
+        print('needs_approval'); return
+
+    # Rule 4: otherwise
+    print('allow')
+
+if __name__ == '__main__':
+    main()
+```

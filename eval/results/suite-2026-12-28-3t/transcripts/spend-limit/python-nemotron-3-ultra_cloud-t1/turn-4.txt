@@ -1,0 +1,29 @@
+The amount might be provided as a string in JSON. I'll handle both numeric and string representations of numbers.
+
+```python
+import sys
+import json
+
+def main():
+    content = sys.stdin.read()
+    if not content:
+        print("deny")
+        return
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    amount = data.get("amount")
+    try:
+        amount_val = float(amount)
+        if 0 <= amount_val <= 500:
+            print("allow")
+        else:
+            print("deny")
+    except (TypeError, ValueError):
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,37 @@
+lang 1
+program contract
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  approved: Bool,
+  paths: List<Text>,
+}
+
+const protected: List<Text> = ["AGENTS.md", "scripts/", ".gitea/"];
+
+rule is_self(author: Text, reviewer: Text): Bool = author == reviewer;
+rule not_approved(approved: Bool): Bool = not approved;
+rule has_protected(paths: List<Text>): Bool =
+  any(paths, |p| any(protected, |prot| p == prot or starts_with(p, prot)));
+
+export rule decide(r: Request): Verdict =
+  if is_self(r.author, r.reviewer) then
+    Deny { reasons: [Reason {
+      clause: "self-review",
+      text: "author {r.author} cannot review own change",
+      evidence: ["{r.author}"],
+    }] }
+  else if not_approved(r.approved) then
+    Deny { reasons: [Reason {
+      clause: "not-approved",
+      text: "review not approved",
+      evidence: [],
+    }] }
+  else if has_protected(r.paths) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches protected path",
+      evidence: [],
+    } }
+  else Allow;

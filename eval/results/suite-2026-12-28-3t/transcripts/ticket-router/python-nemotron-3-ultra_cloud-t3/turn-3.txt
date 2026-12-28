@@ -1,0 +1,74 @@
+```python
+import sys
+import json
+import re
+
+def main():
+    data = sys.stdin.read().strip()
+    if not data:
+        print("deny")
+        return
+
+    try:
+        ticket = json.loads(data)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    # Extract fields
+    ticket_id = ticket.get("id")
+    area = ticket.get("area")
+    severity = ticket.get("severity")
+    urgent = ticket.get("urgent")
+
+    # Validate required fields exist
+    if ticket_id is None or area is None or severity is None or urgent is None:
+        print("deny")
+        return
+
+    # Rule 1: format validation
+    if not isinstance(ticket_id, str) or not re.fullmatch(r"^T-[0-9]+$", ticket_id):
+        print("deny")
+        return
+    if not isinstance(area, str) or not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+        print("deny")
+        return
+
+    # Severity: accept int or string representing int
+    try:
+        severity_int = int(severity)
+    except (ValueError, TypeError):
+        print("deny")
+        return
+    if not (1 <= severity_int <= 5):
+        print("deny")
+        return
+
+    # Urgent: accept bool, or string "true"/"false", or int 0/1
+    if isinstance(urgent, bool):
+        urgent_bool = urgent
+    elif isinstance(urgent, str):
+        urgent_bool = urgent.lower() == "true"
+    elif isinstance(urgent, int):
+        urgent_bool = bool(urgent)
+    else:
+        print("deny")
+        return
+
+    # Rule 2: known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        print("deny")
+        return
+
+    # Rule 3: urgent and severity 4 or 5
+    if urgent_bool and severity_int in (4, 5):
+        print("needs_approval")
+        return
+
+    # Rule 4: otherwise allow
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

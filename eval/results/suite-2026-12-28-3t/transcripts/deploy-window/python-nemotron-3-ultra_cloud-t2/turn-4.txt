@@ -1,0 +1,65 @@
+The parsing still isn't correctly handling the test inputs. I'll add more robust type handling and debug the actual parsed values.
+
+```python
+import sys
+import json
+
+def to_bool(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.lower() in ("true", "1", "yes", "y")
+    if isinstance(val, (int, float)):
+        return val != 0
+    return False
+
+def to_int(val):
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float):
+        return int(val)
+    if isinstance(val, str):
+        try:
+            # Handle "12", "12.0", " 12 "
+            return int(float(val.strip()))
+        except (ValueError, AttributeError):
+            return -1
+    return -1
+
+def main():
+    text = sys.stdin.read()
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    # Handle potential nested structure
+    if isinstance(data, dict):
+        # Check if data is wrapped in a "request" key or similar
+        if "request" in data and isinstance(data["request"], dict):
+            data = data["request"]
+    
+    weekday = to_bool(data.get("weekday"))
+    hour = to_int(data.get("hour"))
+    rollback_ready = to_bool(data.get("rollback_ready"))
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,50 @@
+```python
+import sys, json, re
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1]) as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    # Validate fields
+    if not isinstance(data, dict):
+        print("deny")
+        return
+    id_ = data.get("id")
+    area = data.get("area")
+    severity = data.get("severity")
+    urgent = data.get("urgent")
+
+    if not (isinstance(id_, str) and re.fullmatch(r"^T-\d+$", id_)):
+        print("deny")
+        return
+    if not (isinstance(area, str) and re.fullmatch(r"^[a-z][a-z0-9-]*$", area)):
+        print("deny")
+        return
+    if not (isinstance(severity, int) and 1 <= severity <= 5):
+        print("deny")
+        return
+    if not isinstance(urgent, bool):
+        print("deny")
+        return
+
+    # Known queues
+    if area not in {"billing", "platform", "security"}:
+        print("deny")
+        return
+
+    # Routing logic
+    if urgent and severity >= 4:
+        print("needs_approval")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()
+```

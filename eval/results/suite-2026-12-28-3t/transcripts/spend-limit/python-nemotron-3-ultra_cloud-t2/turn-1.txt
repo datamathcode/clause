@@ -1,0 +1,20 @@
+The program reads a JSON object from standard input, checks if the "amount" field is within the inclusive range [0, 500], and prints "allow" if it is, otherwise "deny".
+
+```python
+import sys
+import json
+
+def main():
+    data = json.load(sys.stdin)
+    amount = data.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

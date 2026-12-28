@@ -1,0 +1,31 @@
+```clause
+lang 1
+program contract
+
+record Request {
+  weekday: Bool,
+  hour: Int,
+  rollback_ready: Bool,
+}
+
+export rule decide(r: Request): Verdict =
+  if not r.weekday then
+    Deny { reasons: [Reason {
+      clause: "weekday",
+      text: "deploys may only run on weekdays",
+      evidence: ["weekday is false"],
+    }] }
+  else if r.hour < 9 or r.hour >= 17 then
+    Deny { reasons: [Reason {
+      clause: "hour",
+      text: "hour {r.hour} is outside the allowed window 9-17",
+      evidence: ["{r.hour}"],
+    }] }
+  else if not r.rollback_ready then
+    Deny { reasons: [Reason {
+      clause: "rollbackready",
+      text: "rollback plan is not ready",
+      evidence: ["rollback_ready is false"],
+    }] }
+  else Allow;
+```

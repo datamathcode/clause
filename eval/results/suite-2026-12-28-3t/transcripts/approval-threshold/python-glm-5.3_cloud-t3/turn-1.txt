@@ -1,0 +1,19 @@
+```python
+import json
+import sys
+
+req = json.load(open(sys.argv[1]))
+amount = req["amount"]
+approval = req["approval"]
+
+if amount <= 100:
+    print("allow")
+elif approval is None:
+    print("needs_approval")
+elif approval["approver"] == req["requested_by"]:
+    print("deny")
+elif approval["amount"] != amount:
+    print("deny")
+else:
+    print("allow")
+```

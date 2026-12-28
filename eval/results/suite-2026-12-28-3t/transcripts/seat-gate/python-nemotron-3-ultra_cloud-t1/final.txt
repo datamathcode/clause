@@ -1,0 +1,41 @@
+import sys
+import json
+
+def main():
+    raw = sys.stdin.read().strip()
+    if not raw:
+        print("deny")
+        return
+    
+    # Try to parse as JSON first
+    data = None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        # If not JSON, treat raw as the seat value
+        data = raw
+    
+    seat = ""
+    if isinstance(data, dict):
+        seat = data.get("seat", data.get("role", data.get("name", "")))
+    elif isinstance(data, str):
+        seat = data
+    elif isinstance(data, list) and data:
+        if isinstance(data[0], dict):
+            seat = data[0].get("seat", data[0].get("role", data[0].get("name", "")))
+        elif isinstance(data[0], str):
+            seat = data[0]
+    
+    seat = seat.strip() if isinstance(seat, str) else ""
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    
+    # Debug: print to stderr to see what we're getting
+    # print(f"DEBUG: seat='{seat}'", file=sys.stderr)
+    
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

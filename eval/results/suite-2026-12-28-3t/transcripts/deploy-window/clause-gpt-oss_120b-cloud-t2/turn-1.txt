@@ -1,0 +1,50 @@
+The program defines a `Deploy` request and denies with specific reasons when any rule fails; otherwise it allows the deployment.
+
+```clause
+lang 1
+program contract
+
+enum Request {
+  Deploy {
+    weekday: Bool,
+    hour: Int,
+    rollback_ready: Bool
+  },
+}
+
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Deploy { weekday, hour, rollback_ready } =>
+      if not weekday then
+        Deny { reasons: [Reason {
+          clause: "weekday",
+          text: "deploys may only run on weekdays",
+          evidence: ["weekday = false"]
+        }] }
+      else if hour < 9 or hour >= 17 then
+        Deny { reasons: [Reason {
+          clause: "hour",
+          text: "deploy hour {hour} is outside the allowed window 09-17",
+          evidence: ["hour = {hour}"]
+        }] }
+      else if not rollback_ready then
+        Deny { reasons: [Reason {
+          clause: "rollback_ready",
+          text: "rollback plan is not ready",
+          evidence: ["rollback_ready = false"]
+        }] }
+      else Allow,
+  };
+```

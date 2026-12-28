@@ -1,0 +1,28 @@
+lang 1
+program ticket_router
+
+record Request {
+  id: Text(pat: "^T-[0-9]+$"),
+  area: Text(pat: "^[a-z][a-z0-9-]*$"),
+  severity: Int(min: 1, max: 5),
+  urgent: Bool,
+}
+
+rule known_area(a: Text): Bool =
+  a == "billing" or a == "platform" or a == "security";
+
+export rule decide(r: Request): Verdict =
+  if not (known_area(r.area)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "area {r.area} is not a known queue",
+      evidence: ["{r.area}"],
+    }] }
+  else
+    if r.urgent and (r.severity >= 4) then
+      NeedsApproval { reason: Reason {
+        clause: "urgent-high-severity",
+        text: "urgent ticket {r.id} with severity {r.severity} needs approval",
+        evidence: ["{r.id}", "{r.severity}"],
+      } }
+    else Allow;

@@ -1,0 +1,12 @@
+Reads the request JSON from the command-line argument, validates the amount against the 0–500 range, and prints the verdict.
+
+```python
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    req = json.load(f)
+
+amount = req["amount"]
+print("allow" if 0 <= amount <= 500 else "deny")
+```

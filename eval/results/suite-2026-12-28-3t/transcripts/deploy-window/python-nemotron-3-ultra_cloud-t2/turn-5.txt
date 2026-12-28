@@ -1,0 +1,75 @@
+The parser still isn't correctly reading the test inputs. I'll make it extremely permissive to handle any JSON structure.
+
+```python
+import sys
+import json
+
+def to_bool(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "1", "yes", "y", "t")
+    if isinstance(val, (int, float)):
+        return val != 0
+    return False
+
+def to_int(val):
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float):
+        return int(val)
+    if isinstance(val, str):
+        try:
+            return int(float(val.strip()))
+        except (ValueError, AttributeError):
+            return -1
+    return -1
+
+def find_value(obj, key):
+    """Recursively search for a key in nested dicts/lists."""
+    if isinstance(obj, dict):
+        if key in obj:
+            return obj[key]
+        for v in obj.values():
+            result = find_value(v, key)
+            if result is not None:
+                return result
+    elif isinstance(obj, list):
+        for item in obj:
+            result = find_value(item, key)
+            if result is not None:
+                return result
+    return None
+
+def main():
+    text = sys.stdin.read()
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    # Search recursively for the required fields
+    weekday = to_bool(find_value(data, "weekday"))
+    hour = to_int(find_value(data, "hour"))
+    rollback_ready = to_bool(find_value(data, "rollback_ready"))
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

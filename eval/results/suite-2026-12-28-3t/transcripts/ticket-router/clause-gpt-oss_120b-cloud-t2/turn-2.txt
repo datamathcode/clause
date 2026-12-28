@@ -1,0 +1,41 @@
+```clause
+lang 1
+program contract
+
+// Request type with a kind discriminator
+enum Request {
+  Ticket {
+    kind: Text(pat: "^ticket$"),
+    id: Text(pat: "^T-[0-9]+$"),
+    area: Text(pat: "^[a-z][a-z0-9-]*$"),
+    severity: Int(min: 1, max: 5),
+    urgent: Bool,
+  },
+}
+
+// Known queues
+const known_areas: List<Text> = ["billing", "platform", "security"];
+
+// Helpers
+rule area_allowed(a: Text): Bool = contains(known_areas, a);
+rule urgent_high(sev: Int, urg: Bool): Bool = urg and (sev >= 4);
+
+// Decision rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Ticket { kind, id, area, severity, urgent } =>
+      if not (area_allowed(area)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-area",
+          text: "area {area} is not a known queue",
+          evidence: ["{area}"],
+        }] }
+      else if urgent_high(severity, urgent) then
+        NeedsApproval { reason: Reason {
+          clause: "urgent-high-severity",
+          text: "urgent ticket {id} with severity {severity} requires approval",
+          evidence: ["{id}", "{severity}"],
+        } }
+      else Allow,
+  };
+```

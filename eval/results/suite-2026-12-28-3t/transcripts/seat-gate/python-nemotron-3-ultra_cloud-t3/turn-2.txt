@@ -1,0 +1,33 @@
+```python
+import sys
+import json
+
+def main():
+    # Read from stdin
+    data_str = sys.stdin.read()
+    if not data_str.strip():
+        # Fallback: try to read from request.json file
+        try:
+            with open("request.json", "r") as f:
+                data_str = f.read()
+        except FileNotFoundError:
+            pass
+    if not data_str.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(data_str)
+    except json.JSONDecodeError:
+        # If not JSON, maybe the input is just the seat string
+        seat = data_str.strip()
+        data = {"seat": seat}
+    seat = data.get("seat", "")
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

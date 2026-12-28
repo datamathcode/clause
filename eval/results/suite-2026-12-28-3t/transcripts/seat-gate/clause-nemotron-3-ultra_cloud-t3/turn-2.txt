@@ -1,0 +1,18 @@
+```clause
+lang 1
+program seat_gate
+
+record Request { seat: Text };
+
+const allowed_seats: List<Text> = ["founder-ceo", "ml-research", "cody"];
+
+rule is_allowed(seat: Text): Bool = contains(allowed_seats, seat);
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then Allow
+  else Deny { reasons: [Reason {
+    clause: "seat-not-allowed",
+    text: "seat {r.seat} is not allowed",
+    evidence: ["{r.seat}"]
+  }] };
+```

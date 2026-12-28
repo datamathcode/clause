@@ -1,0 +1,20 @@
+Reads the JSON request, denies if checks aren't green, allows when checks pass with at least one approval, otherwise reports that an approval is still needed.
+
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    if not req.get("checks_green", False):
+        print("deny")
+    elif req.get("approvals", 0) >= 1:
+        print("allow")
+    else:
+        print("needs_approval")
+
+if __name__ == "__main__":
+    main()
+```

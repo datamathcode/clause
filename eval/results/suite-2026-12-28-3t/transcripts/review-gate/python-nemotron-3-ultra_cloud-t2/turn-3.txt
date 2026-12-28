@@ -1,0 +1,41 @@
+```python
+import json
+import sys
+
+def main():
+    # Read JSON from stdin (piped via <request.json)
+    content = sys.stdin.read()
+    if not content.strip():
+        print("deny")
+        return
+    data = json.loads(content)
+
+    author = data.get("author", "")
+    reviewer = data.get("reviewer", "")
+    approved = data.get("approved", False)
+    paths = data.get("paths", [])
+
+    # Rule 1: author cannot review own work
+    if author == reviewer:
+        print("deny")
+        return
+
+    # Rule 2: must be approved
+    if not approved:
+        print("deny")
+        return
+
+    # Rule 3: protected paths
+    protected = ["AGENTS.md", "scripts/", ".gitea/"]
+    for path in paths:
+        for p in protected:
+            if path == p or path.startswith(p):
+                print("needs_approval")
+                return
+
+    # Rule 4: allow
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

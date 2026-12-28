@@ -1,0 +1,13 @@
+import json, sys
+
+PROTECTED = ("AGENTS.md", "scripts/", ".gitea/")
+
+req = json.load(open(sys.argv[1]))
+if req["author"] == req["reviewer"]:
+    print("deny")
+elif not req["approved"]:
+    print("deny")
+elif any(p == t or p.startswith(t) for p in req["paths"] for t in PROTECTED):
+    print("needs_approval")
+else:
+    print("allow")

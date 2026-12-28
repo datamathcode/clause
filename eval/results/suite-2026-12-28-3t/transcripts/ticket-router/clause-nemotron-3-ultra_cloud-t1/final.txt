@@ -1,0 +1,33 @@
+lang 1
+program ticket_router
+
+opaque type TicketId = Text(pat: "^T-[0-9]+$");
+opaque type Area = Text(pat: "^[a-z][a-z0-9-]*$");
+type Severity = Int(min: 1, max: 5);
+
+record Request {
+  id: TicketId,
+  area: Area,
+  severity: Severity,
+  urgent: Bool,
+}
+
+const known_areas: List<Area> = [Area("billing"), Area("platform"), Area("security")];
+
+rule area_known(area: Area): Bool = contains(known_areas, area);
+
+export rule decide(r: Request): Verdict =
+  if not (area_known(r.area)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "area {r.area} is not a known queue",
+      evidence: ["{r.area}"],
+    }] }
+  else if r.urgent and (r.severity >= 4) then
+    NeedsApproval { reason: Reason {
+      clause: "urgent-high-severity",
+      text: "urgent ticket with severity {r.severity} requires approval",
+      evidence: ["{r.id}", "{r.area}", "{r.severity}"],
+    } }
+  else
+    Allow;

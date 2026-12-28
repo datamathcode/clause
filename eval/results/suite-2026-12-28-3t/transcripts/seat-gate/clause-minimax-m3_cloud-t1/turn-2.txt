@@ -1,0 +1,24 @@
+The program name must be lower_snake (no hyphens).
+
+```clause
+lang 1
+program seat_gate
+
+record Request {
+  seat: Text,
+}
+
+const allowed: List<Text> = ["founder-ceo", "ml-research", "cody"];
+
+rule is_allowed(seat: Text): Bool = contains(allowed, seat);
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} is not a known seat",
+      evidence: [r.seat],
+    }] };
+```

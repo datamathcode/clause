@@ -1,0 +1,26 @@
+```clause
+lang 1
+program ticket_router
+
+record Request {
+  id: Text(pat: "^T-[0-9]+$"),
+  area: Text(pat: "^[a-z][a-z0-9-]*$"),
+  severity: Int(min: 1, max: 5),
+  urgent: Bool,
+}
+
+export rule decide(r: Request): Verdict =
+  if not (r.area == "billing" or r.area == "platform" or r.area == "security") then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "unknown area {r.area}",
+      evidence: ["{r.area}"],
+    }] }
+  else if r.urgent and (r.severity == 4 or r.severity == 5) then
+    NeedsApproval { reason: Reason {
+      clause: "urgent-severity",
+      text: "urgent ticket {r.id} has severity {r.severity}",
+      evidence: ["{r.id}"],
+    } }
+  else Allow;
+```

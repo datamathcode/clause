@@ -1,0 +1,54 @@
+import sys
+import json
+
+def load_request():
+    # Try reading from stdin (as per spec: python3 contract.py <request.json)
+    stdin_data = sys.stdin.read()
+    if stdin_data.strip():
+        try:
+            return json.loads(stdin_data)
+        except json.JSONDecodeError:
+            pass
+    # Fallback: read from first command-line argument if provided
+    if len(sys.argv) > 1:
+        try:
+            with open(sys.argv[1], 'r') as f:
+                return json.load(f)
+        except (OSError, json.JSONDecodeError):
+            pass
+    # If all else fails, return an empty dict (will likely lead to deny/allow based on defaults)
+    return {}
+
+def main():
+    data = load_request()
+    requested_by = data.get("requested_by")
+    amount = data.get("amount")
+    approval = data.get("approval")
+
+    if amount is None:
+        print("deny")
+        return
+
+    if amount <= 100:
+        print("allow")
+        return
+
+    if approval is None:
+        print("needs_approval")
+        return
+
+    approver = approval.get("approver")
+    approved_amount = approval.get("amount")
+
+    if approver == requested_by:
+        print("deny")
+        return
+
+    if approved_amount != amount:
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()

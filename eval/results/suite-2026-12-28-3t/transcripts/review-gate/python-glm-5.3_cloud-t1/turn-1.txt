@@ -1,0 +1,13 @@
+```python
+import json, sys
+
+req = json.load(open(sys.argv[1]))
+if req["author"] == req["reviewer"]:
+    print("deny")
+elif not req["approved"]:
+    print("deny")
+elif any(p == "AGENTS.md" or p.startswith("scripts/") or p.startswith(".gitea/") for p in req["paths"]):
+    print("needs_approval")
+else:
+    print("allow")
+```

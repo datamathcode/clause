@@ -1,0 +1,38 @@
+import sys
+import json
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    weekday = data.get("weekday")
+    hour = data.get("hour")
+    rollback_ready = data.get("rollback_ready")
+
+    if not (isinstance(weekday, bool) and isinstance(hour, int) and isinstance(rollback_ready, bool)):
+        print("deny")
+        return
+
+    if not weekday:
+        print("deny")
+        return
+
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+
+    if not rollback_ready:
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,10 @@
+```python
+import json
+import sys
+
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    req = json.load(f)
+
+verdict = "allow" if req.get("checks_green") is True and req.get("approvals", 0) >= 1 else "deny"
+print(verdict)
+```

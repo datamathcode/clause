@@ -1,0 +1,25 @@
+Reads the JSON request, applies the three deny rules in order, and prints `allow` only if all pass.
+
+```python
+import sys
+import json
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    if not req.get("weekday"):
+        print("deny")
+        return
+    hour = req.get("hour")
+    if hour < 9 or hour >= 17:
+        print("deny")
+        return
+    if not req.get("rollback_ready"):
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

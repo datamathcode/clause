@@ -1,0 +1,23 @@
+```python
+import json
+import sys
+
+if len(sys.argv) > 1:
+    arg = sys.argv[1]
+    try:
+        request = json.loads(arg)
+    except json.JSONDecodeError:
+        with open(arg) as f:
+            request = json.load(f)
+else:
+    request = json.load(sys.stdin)
+
+if not request["weekday"]:
+    print("deny")
+elif not (9 <= request["hour"] < 17):
+    print("deny")
+elif not request["rollback_ready"]:
+    print("deny")
+else:
+    print("allow")
+```

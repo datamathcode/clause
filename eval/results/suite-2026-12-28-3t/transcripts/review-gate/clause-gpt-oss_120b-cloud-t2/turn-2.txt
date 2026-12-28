@@ -1,0 +1,53 @@
+```clause
+lang 1
+program contract
+
+record Request {
+  kind: Text,
+  author: Text,
+  reviewer: Text,
+  approved: Bool,
+  paths: List<Text>,
+}
+
+const protected_prefixes: List<Text> = ["scripts/", ".gitea/"];
+const protected_files: List<Text> = ["AGENTS.md"];
+
+rule path_is_protected(p: Text): Bool =
+  contains(protected_files, p) or
+  any(protected_prefixes, |pref| starts_with(p, pref));
+
+rule any_protected(ps: List<Text>): Bool =
+  any(ps, |p| path_is_protected(p));
+
+export rule decide(r: Request): Verdict =
+  if r.author == r.reviewer then
+    Deny {
+      reasons: [
+        Reason {
+          clause: "self-review",
+          text: "author {r.author} cannot review own changes",
+          evidence: ["{r.author}"],
+        },
+      ],
+    }
+  else if not r.approved then
+    Deny {
+      reasons: [
+        Reason {
+          clause: "not-approved",
+          text: "review not approved",
+          evidence: [],
+        },
+      ],
+    }
+  else if any_protected(r.paths) then
+    NeedsApproval {
+      reason: Reason {
+        clause: "protected-path",
+        text: "change touches protected path",
+        evidence: [],
+      },
+    }
+  else Allow;
+```

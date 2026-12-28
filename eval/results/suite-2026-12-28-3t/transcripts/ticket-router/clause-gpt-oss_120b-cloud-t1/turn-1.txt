@@ -1,0 +1,28 @@
+```clause
+lang 1
+program contract
+
+enum Request {
+  Ticket { id: Text, area: Text, severity: Int, urgent: Bool },
+}
+
+const known_areas: List<Text> = ["billing", "platform", "security"];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Ticket { id, area, severity, urgent } =>
+      if not contains(known_areas, area) then
+        Deny { reasons: [Reason {
+          clause: "unknown-area",
+          text: "area {area} is not a known queue",
+          evidence: ["{area}"],
+        }] }
+      else if urgent and (severity == 4 or severity == 5) then
+        NeedsApproval { reason: Reason {
+          clause: "urgent-high-severity",
+          text: "urgent ticket with high severity {severity}",
+          evidence: ["{severity}"],
+        } }
+      else Allow,
+  };
+```

@@ -1,0 +1,28 @@
+The error indicates empty stdin input. The program now reads all stdin content first, handles empty input gracefully, and parses JSON from the string.
+
+```python
+import sys
+import json
+
+def main():
+    content = sys.stdin.read()
+    if not content.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    amount = data.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

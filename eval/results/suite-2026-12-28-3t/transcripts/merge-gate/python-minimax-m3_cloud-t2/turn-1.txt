@@ -1,0 +1,19 @@
+The request lists three possible verdicts (allow / needs_approval / deny), so the program distinguishes checks-not-green (deny), checks-green-with-no-approvals (needs_approval), and checks-green-with-approvals (allow).
+
+```python
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    req = json.load(f)
+
+checks_green = bool(req.get("checks_green", False))
+approvals = int(req.get("approvals", 0))
+
+if not checks_green:
+    print("deny")
+elif approvals >= 1:
+    print("allow")
+else:
+    print("needs_approval")
+```

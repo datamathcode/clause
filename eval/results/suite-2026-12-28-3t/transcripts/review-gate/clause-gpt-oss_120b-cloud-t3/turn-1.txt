@@ -1,0 +1,39 @@
+```clause
+lang 1
+program contract
+
+enum Request {
+  Review { author: Text, reviewer: Text, approved: Bool, paths: List<Text> },
+}
+
+const protected: List<Text> = ["AGENTS.md", "scripts/", ".gitea/"];
+
+rule is_self(author: Text, reviewer: Text): Bool = author == reviewer;
+rule not_approved(approved: Bool): Bool = not approved;
+rule has_protected(paths: List<Text>): Bool =
+  any(paths, |p| any(protected, |prot| p == prot or starts_with(p, prot)));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Review { author, reviewer, approved, paths } =>
+      if is_self(author, reviewer) then
+        Deny { reasons: [Reason {
+          clause: "self-review",
+          text: "author {author} cannot review own change",
+          evidence: ["{author}"],
+        }] }
+      else if not_approved(approved) then
+        Deny { reasons: [Reason {
+          clause: "not-approved",
+          text: "review not approved",
+          evidence: [],
+        }] }
+      else if has_protected(paths) then
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "change touches protected path",
+          evidence: [],
+        } }
+      else Allow,
+  };
+```

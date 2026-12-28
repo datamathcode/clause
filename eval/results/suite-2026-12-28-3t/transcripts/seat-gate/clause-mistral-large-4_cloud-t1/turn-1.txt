@@ -1,0 +1,23 @@
+```clause
+lang 1
+program seat_gate
+
+enum Request {
+  Seat { seat: Text },
+}
+
+const known: List<Text> = ["founder-ceo", "ml-research", "cody"];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Seat { seat } =>
+      if contains(known, seat) then
+        Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "unknown-seat",
+          text: "seat {seat} is not known",
+          evidence: ["{seat}"],
+        }] },
+  };
+```

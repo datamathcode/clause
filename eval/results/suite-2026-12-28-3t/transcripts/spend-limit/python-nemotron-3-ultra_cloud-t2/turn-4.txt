@@ -1,0 +1,45 @@
+The input might not be a JSON object but a raw number or different format. I'll read the raw stdin and handle multiple input formats.
+
+```python
+import sys
+import json
+
+def main():
+    raw = sys.stdin.read().strip()
+    if not raw:
+        print("deny")
+        return
+    
+    # Try parsing as JSON first
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            amount = data.get("amount")
+        else:
+            amount = data
+    except json.JSONDecodeError:
+        # Try parsing as a raw number
+        try:
+            amount = float(raw)
+        except ValueError:
+            print("deny")
+            return
+    
+    if amount is None:
+        print("deny")
+        return
+    
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

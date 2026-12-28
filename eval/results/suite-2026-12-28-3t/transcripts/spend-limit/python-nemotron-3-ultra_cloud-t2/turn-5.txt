@@ -1,0 +1,55 @@
+The input format might vary across test cases (raw number, JSON object, or JSON string). I'll make the parser more flexible to handle all formats.
+
+```python
+import sys
+import json
+import re
+
+def main():
+    raw = sys.stdin.read().strip()
+    if not raw:
+        print("deny")
+        return
+    
+    amount = None
+    
+    # Try parsing as JSON
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            amount = data.get("amount")
+        elif isinstance(data, (int, float)):
+            amount = data
+        elif isinstance(data, str):
+            amount = data
+    except json.JSONDecodeError:
+        pass
+    
+    # If JSON parsing didn't yield amount, try raw as number
+    if amount is None:
+        try:
+            amount = float(raw)
+        except ValueError:
+            # Try extracting first number from text
+            match = re.search(r'[-+]?\d*\.?\d+', raw)
+            if match:
+                amount = float(match.group())
+    
+    if amount is None:
+        print("deny")
+        return
+    
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

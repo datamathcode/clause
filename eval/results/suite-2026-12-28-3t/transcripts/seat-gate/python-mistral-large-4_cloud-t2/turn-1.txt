@@ -1,0 +1,17 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    seat = req.get("seat")
+    known = {"founder-ceo", "ml-research", "cody"}
+    if seat in known:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

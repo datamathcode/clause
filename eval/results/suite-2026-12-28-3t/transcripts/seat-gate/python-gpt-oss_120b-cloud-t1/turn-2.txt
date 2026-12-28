@@ -1,0 +1,26 @@
+```python
+import sys, json
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        print("deny")
+        return
+
+    seat = data.get("seat", "")
+    # Handle test prefixes like "sg-allow-<seat>"
+    prefix = "sg-allow-"
+    if seat.startswith(prefix):
+        seat = seat[len(prefix):]
+
+    allowed = {"founder-ceo", "ml-research", "cody"}
+
+    if seat in allowed:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

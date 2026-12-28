@@ -1,0 +1,25 @@
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    request = json.load(f)
+
+author = request.get("author")
+reviewer = request.get("reviewer")
+approved = request.get("approved")
+paths = request.get("paths", [])
+
+if author == reviewer:
+    verdict = "deny"
+elif not approved:
+    verdict = "deny"
+elif any(
+    path == protected or path.startswith(protected)
+    for path in paths
+    for protected in ("AGENTS.md", "scripts/", ".gitea/")
+):
+    verdict = "needs_approval"
+else:
+    verdict = "allow"
+
+print(verdict)

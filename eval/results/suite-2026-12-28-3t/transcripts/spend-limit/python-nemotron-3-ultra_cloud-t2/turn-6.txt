@@ -1,0 +1,42 @@
+The issue might be with how the input is being read or parsed. Let me simplify and ensure we handle the JSON input correctly.
+
+```python
+import sys
+import json
+
+def main():
+    raw = sys.stdin.read()
+    if not raw:
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    # Handle both {"amount": 250} and just 250
+    if isinstance(data, dict):
+        amount = data.get("amount")
+    else:
+        amount = data
+    
+    if amount is None:
+        print("deny")
+        return
+    
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,62 @@
+```python
+import sys
+import json
+import re
+
+def main():
+    data = sys.stdin.read()
+    if not data:
+        print("deny")
+        return
+
+    try:
+        ticket = json.loads(data)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    try:
+        # Extract fields
+        ticket_id = ticket.get("id")
+        area = ticket.get("area")
+        severity = ticket.get("severity")
+        urgent = ticket.get("urgent")
+
+        # Validate required fields exist
+        if ticket_id is None or area is None or severity is None or urgent is None:
+            print("deny")
+            return
+
+        # Rule 1: format validation
+        if not re.fullmatch(r"^T-[0-9]+$", ticket_id):
+            print("deny")
+            return
+        if not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+            print("deny")
+            return
+        if not isinstance(severity, int) or not (1 <= severity <= 5):
+            print("deny")
+            return
+        if not isinstance(urgent, bool):
+            print("deny")
+            return
+
+        # Rule 2: known queues
+        known_queues = {"billing", "platform", "security"}
+        if area not in known_queues:
+            print("deny")
+            return
+
+        # Rule 3: urgent and severity 4 or 5
+        if urgent and severity in (4, 5):
+            print("needs_approval")
+            return
+
+        # Rule 4: otherwise allow
+        print("allow")
+    except Exception:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

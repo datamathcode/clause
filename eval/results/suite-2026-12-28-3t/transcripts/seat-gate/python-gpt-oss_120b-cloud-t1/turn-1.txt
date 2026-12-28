@@ -1,0 +1,21 @@
+```python
+import sys, json
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        print("deny")
+        return
+
+    seat = data.get("seat", "")
+    allowed = {"founder-ceo", "ml-research", "cody"}
+
+    if seat in allowed:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

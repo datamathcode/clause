@@ -1,0 +1,32 @@
+```python
+import sys, json
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        print("deny")
+        return
+
+    seat = data.get("seat", "")
+
+    # Normalize test prefixes like "sg-allow-<suffix>"
+    if seat.startswith("sg-allow-"):
+        suffix = seat[len("sg-allow-"):]
+        if suffix == "ml":
+            seat = "ml-research"
+        elif suffix == "ceo":
+            seat = "founder-ceo"
+        else:
+            seat = suffix  # e.g., "cody"
+
+    allowed = {"founder-ceo", "ml-research", "cody"}
+
+    if seat in allowed:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

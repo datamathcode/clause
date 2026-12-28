@@ -1,0 +1,30 @@
+The program name must be lower_snake (no hyphens), so `seat-gate` is invalid.
+
+```clause
+lang 1
+program seat_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Request {
+  seat: SeatId,
+}
+
+const allowed: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+];
+
+rule is_allowed(s: SeatId): Bool = contains(allowed, s);
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} is not a known seat",
+      evidence: ["{r.seat}"],
+    }] };
+```

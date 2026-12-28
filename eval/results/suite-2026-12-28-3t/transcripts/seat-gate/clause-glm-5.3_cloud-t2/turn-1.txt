@@ -1,0 +1,23 @@
+```clause
+lang 1
+program seat_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum Request {
+  Seat { seat: SeatId },
+}
+
+const known: List<SeatId> = [SeatId("founder-ceo"), SeatId("ml-research"), SeatId("cody")];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Seat { seat } =>
+      if contains(known, seat) then Allow
+      else Deny { reasons: [Reason {
+        clause: "unknown-seat",
+        text: "seat {seat} is not a known seat",
+        evidence: ["{seat}"],
+      }] },
+  };
+```

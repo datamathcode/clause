@@ -1,0 +1,54 @@
+The issue is likely that the JSON values are strings (e.g., `"true"`, `"12"`) rather than booleans/integers. I'll add type coercion to handle both.
+
+```python
+import sys
+import json
+
+def to_bool(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.lower() == "true"
+    return bool(val)
+
+def to_int(val):
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError:
+            return -1
+    return -1
+
+def main():
+    text = sys.stdin.read()
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    weekday = to_bool(data.get("weekday"))
+    hour = to_int(data.get("hour"))
+    rollback_ready = to_bool(data.get("rollback_ready"))
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

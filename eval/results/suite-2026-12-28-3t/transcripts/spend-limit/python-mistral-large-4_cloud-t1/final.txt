@@ -1,0 +1,14 @@
+import json
+import sys
+
+def main():
+    with open(sys.argv[1], 'r') as f:
+        data = json.load(f)
+    amount = data.get('amount')
+    if isinstance(amount, (int, float)) and 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

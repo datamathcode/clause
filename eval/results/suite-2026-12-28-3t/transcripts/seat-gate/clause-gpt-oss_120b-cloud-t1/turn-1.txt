@@ -1,0 +1,29 @@
+```clause
+lang 1
+program contract
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum Request {
+  SeatCheck { seat: SeatId },
+}
+
+const allowed: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    SeatCheck { seat } =>
+      if contains(allowed, seat) then
+        Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "unknown-seat",
+          text: "seat {seat} is not recognized",
+          evidence: ["{seat}"],
+        }] },
+  };
+```

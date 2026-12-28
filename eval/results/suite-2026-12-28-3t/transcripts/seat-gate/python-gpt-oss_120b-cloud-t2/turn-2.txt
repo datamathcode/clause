@@ -1,0 +1,20 @@
+```python
+import sys, json
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+    seat = data.get("seat", "")
+    allowed = {"founder-ceo", "ml-research", "cody"}
+    print("allow" if seat in allowed else "deny")
+
+if __name__ == "__main__":
+    main()
+```

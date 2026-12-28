@@ -214,3 +214,42 @@ One model, one trial per cell — a smoke test of the suite, not a verdict. The
 clause pass@1 misses were `spend-limit` and `approval-threshold` (which reached
 green after repair turns). `eval/suite.py` computes per-tier rates and
 `eval/dashboard.py` renders them.
+
+## Multi-task suite — 3 trials, 7 models (`results/suite-2026-12-28-3t/`)
+
+8 tasks x 2 arms x 7 models x 3 trials = 336 trials. `solved` = green within the
+6-turn repair cap; `pass@1` = green on the first submission.
+
+| arm | model | solved | pass@1 |
+|---|---|---|---|
+| clause | deepseek-v4.1-flash:cloud | 23/24 | 19/24 (79%) |
+| clause | kimi-k3:cloud | 23/24 | 19/24 (79%) |
+| clause | mistral-large-4:cloud | 24/24 | 16/24 (67%) |
+| clause | nemotron-3-ultra:cloud | 24/24 | 15/24 (62%) |
+| clause | glm-5.3:cloud | 22/24 | 11/24 (46%) |
+| clause | minimax-m3:cloud | 23/24 | 11/24 (46%) |
+| clause | gpt-oss:120b-cloud | 19/24 | 1/24 (4%) |
+| python | kimi-k3:cloud | 24/24 | 24/24 (100%) |
+| python | deepseek-v4.1-flash:cloud | 24/24 | 22/24 (92%) |
+| python | mistral-large-4:cloud | 24/24 | 22/24 (92%) |
+| python | glm-5.3:cloud | 24/24 | 21/24 (88%) |
+| python | gpt-oss:120b-cloud | 23/24 | 18/24 (75%) |
+| python | minimax-m3:cloud | 24/24 | 18/24 (75%) |
+| python | nemotron-3-ultra:cloud | 14/24 | 1/24 (4%) |
+
+| tier | clause solved | clause pass@1 | python solved | python pass@1 |
+|---|---|---|---|---|
+| smoke | 63/63 | 44/63 (70%) | 57/63 | 38/63 (60%) |
+| core | 40/42 | 26/42 (62%) | 41/42 | 35/42 (83%) |
+| stretch | 38/42 | 19/42 (45%) | 41/42 | 36/42 (86%) |
+| frontier | 17/21 | 3/21 (14%) | 18/21 | 17/21 (81%) |
+| all | 158/168 (94%) | 92/168 (55%) | 157/168 (93%) | 126/168 (75%) |
+
+Both arms reach ~94% within the repair cap; the gap is first-try rate (55% vs
+75%). Clause needs more turns when it misses (mean 1.82 turns to green vs 1.24).
+The clause misses cluster on `approval-threshold` (18/21 first-try misses; the
+lang 2 effect-row task with `Option<Approval>`) and `has-sop-001` (18/21; same
+`Some { value: x }` destructuring). `gpt-oss:120b` is the single-task result in
+miniature: clause 1/24 pass@1 but 19/24 solved after repair. `nemotron-3-ultra`
+is the reverse on python (1/24 pass@1, 14/24 solved) while its clause arm is
+24/24 solved — one model, 3 trials per cell, so read the cells not the ranking.

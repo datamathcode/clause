@@ -1,0 +1,26 @@
+The program reads a JSON request from stdin, checks the deploy rules, and prints "allow" or "deny".
+
+```python
+import sys
+import json
+
+def main():
+    data = json.load(sys.stdin)
+    weekday = data.get("weekday")
+    hour = data.get("hour")
+    rollback_ready = data.get("rollback_ready")
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

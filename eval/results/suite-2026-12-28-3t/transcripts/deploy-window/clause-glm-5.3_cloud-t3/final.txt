@@ -1,0 +1,35 @@
+lang 1
+program deploy_window
+
+record Request {
+  weekday: Bool,
+  hour: Int,
+  rollback_ready: Bool,
+}
+
+export rule decide(r: Request): Verdict =
+  if not (r.weekday) then
+    Deny { reasons: [Reason {
+      clause: "weekday-only",
+      text: "deploys only run Monday-Friday",
+      evidence: ["weekday=false"],
+    }] }
+  else if r.hour < 9 then
+    Deny { reasons: [Reason {
+      clause: "window",
+      text: "hour {r.hour} is before the 09:00-17:00 deploy window",
+      evidence: ["hour={r.hour}"],
+    }] }
+  else if r.hour >= 17 then
+    Deny { reasons: [Reason {
+      clause: "window",
+      text: "hour {r.hour} is after the 09:00-17:00 deploy window",
+      evidence: ["hour={r.hour}"],
+    }] }
+  else if not (r.rollback_ready) then
+    Deny { reasons: [Reason {
+      clause: "rollback-ready",
+      text: "the rollback plan must be ready before deploying",
+      evidence: ["rollback_ready=false"],
+    }] }
+  else Allow;

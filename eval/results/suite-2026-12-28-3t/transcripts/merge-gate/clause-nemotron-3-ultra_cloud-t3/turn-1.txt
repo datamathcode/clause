@@ -1,0 +1,19 @@
+```clause
+lang 1
+program merge_gate
+
+enum Request {
+  Merge { checks_green: Bool, approvals: Int }
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Merge { checks_green, approvals } =>
+      if checks_green and approvals >= 1 then Allow
+      else Deny { reasons: [Reason {
+        clause: "merge-requirements",
+        text: "checks must be green and at least one approval required",
+        evidence: ["checks_green={checks_green}", "approvals={approvals}"],
+      }] },
+  };
+```

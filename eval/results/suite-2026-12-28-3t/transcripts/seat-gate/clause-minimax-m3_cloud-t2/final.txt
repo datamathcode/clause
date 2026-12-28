@@ -1,0 +1,19 @@
+lang 1
+program seat_gate
+
+record Request {
+  seat: Text,
+}
+
+rule is_allowed(seat: Text): Bool =
+  seat == "founder-ceo" or seat == "ml-research" or seat == "cody";
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} is not a known seat",
+      evidence: ["{r.seat}"],
+    }] };

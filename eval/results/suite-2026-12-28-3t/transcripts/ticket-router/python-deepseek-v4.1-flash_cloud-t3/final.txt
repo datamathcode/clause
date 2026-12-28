@@ -1,0 +1,67 @@
+import sys
+import json
+import re
+
+KNOWN_AREAS = {"billing", "platform", "security"}
+
+
+def read_request():
+    if len(sys.argv) > 1:
+        arg = sys.argv[1]
+        try:
+            return json.loads(arg)
+        except json.JSONDecodeError:
+            with open(arg, "r", encoding="utf-8") as f:
+                return json.load(f)
+    return json.load(sys.stdin)
+
+
+def main():
+    try:
+        data = read_request()
+    except Exception:
+        print("deny")
+        return
+
+    if not isinstance(data, dict):
+        print("deny")
+        return
+
+    ticket_id = data.get("id")
+    area = data.get("area")
+    severity = data.get("severity")
+    urgent = data.get("urgent", False)
+
+    if not isinstance(ticket_id, str) or re.fullmatch(r"T-[0-9]+", ticket_id) is None:
+        print("deny")
+        return
+
+    if not isinstance(area, str) or re.fullmatch(r"[a-z][a-z0-9-]*", area) is None:
+        print("deny")
+        return
+
+    if area not in KNOWN_AREAS:
+        print("deny")
+        return
+
+    if (
+        not isinstance(severity, int)
+        or isinstance(severity, bool)
+        or severity < 1
+        or severity > 5
+    ):
+        print("deny")
+        return
+
+    if not isinstance(urgent, bool):
+        print("deny")
+        return
+
+    if urgent and severity >= 4:
+        print("needs_approval")
+    else:
+        print("allow")
+
+
+if __name__ == "__main__":
+    main()

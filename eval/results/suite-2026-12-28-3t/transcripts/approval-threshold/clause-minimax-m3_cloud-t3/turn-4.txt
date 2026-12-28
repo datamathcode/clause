@@ -1,0 +1,47 @@
+The effect row goes in brackets after `Verdict`.
+
+```clause
+lang 2
+program approval_threshold
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  amount: Int,
+}
+
+record Request {
+  requested_by: SeatId,
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.amount <= 100 then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "needs-approval",
+          text: "spend of {r.amount} by {r.requested_by} requires approval",
+          evidence: ["{r.amount}"],
+        } },
+      Some { value: a } =>
+        if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "approver {a.approver} matches requester {r.requested_by}",
+            evidence: ["{a.approver}"],
+          }] }
+        else if a.amount != r.amount then
+          Deny { reasons: [Reason {
+            clause: "amount-mismatch",
+            text: "approval amount {a.amount} differs from request amount {r.amount}",
+            evidence: ["{a.amount}"],
+          }] }
+        else
+          Allow,
+    };
+```

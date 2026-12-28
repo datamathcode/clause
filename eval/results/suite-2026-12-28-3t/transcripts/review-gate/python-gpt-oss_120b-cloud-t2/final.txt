@@ -1,0 +1,34 @@
+import sys, json
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    with open(sys.argv[1], 'r') as f:
+        data = json.load(f)
+
+    author = data.get("author", "")
+    reviewer = data.get("reviewer", "")
+    approved = data.get("approved", False)
+    paths = data.get("paths", [])
+
+    # Rule 1
+    if author == reviewer:
+        print("deny")
+        return
+    # Rule 2
+    if not approved:
+        print("deny")
+        return
+    # Rule 3
+    protected = ("AGENTS.md", "scripts/", ".gitea/")
+    for p in paths:
+        for prot in protected:
+            if p == prot or p.startswith(prot):
+                print("needs_approval")
+                return
+    # Rule 4
+    print("allow")
+
+if __name__ == "__main__":
+    main()

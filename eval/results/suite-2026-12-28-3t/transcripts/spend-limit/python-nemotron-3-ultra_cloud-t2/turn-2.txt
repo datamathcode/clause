@@ -1,0 +1,24 @@
+The program needs to handle empty or invalid JSON input gracefully. I'll add a try-except block to catch JSON decode errors and treat them as a deny verdict.
+
+```python
+import sys
+import json
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    amount = data.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

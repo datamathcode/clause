@@ -1,0 +1,36 @@
+```python
+import sys
+import json
+
+def main():
+    data = json.load(sys.stdin)
+    requested_by = data.get("requested_by")
+    amount = data.get("amount")
+    approval = data.get("approval")
+
+    if amount <= 100:
+        print("allow")
+        return
+
+    # amount > 100
+    if approval is None:
+        print("needs_approval")
+        return
+
+    # approval exists
+    approver = approval.get("approver")
+    approval_amount = approval.get("amount")
+
+    if approver == requested_by:
+        print("deny")
+        return
+
+    if approval_amount != amount:
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

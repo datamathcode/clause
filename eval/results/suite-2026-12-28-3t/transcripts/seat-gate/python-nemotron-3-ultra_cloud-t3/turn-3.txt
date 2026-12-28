@@ -1,0 +1,26 @@
+```python
+import sys
+import json
+
+def main():
+    data_str = sys.stdin.read()
+    if not data_str.strip():
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(data_str)
+        seat = data.get("seat", "")
+    except json.JSONDecodeError:
+        # Input might be just the seat string
+        seat = data_str.strip()
+    
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

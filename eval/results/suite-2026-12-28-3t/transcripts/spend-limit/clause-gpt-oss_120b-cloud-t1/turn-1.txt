@@ -1,0 +1,21 @@
+```clause
+lang 1
+program contract
+
+enum Request {
+  Spend { amount: Int },
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Spend { amount } =>
+      if amount >= 0 and amount <= 500 then
+        Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "spend-limit",
+          text: "amount {amount} is outside allowed range",
+          evidence: ["{amount}"],
+        }] },
+  };
+```

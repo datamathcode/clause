@@ -1,0 +1,16 @@
+import json
+import sys
+
+def main():
+    req = json.load(open(sys.argv[1]))
+    if not req.get("weekday", False):
+        print("deny")
+    elif not (9 <= req.get("hour", -1) < 17):
+        print("deny")
+    elif not req.get("rollback_ready", False):
+        print("deny")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,82 @@
+import sys
+import json
+
+def to_bool(val):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "1", "yes", "y", "t")
+    if isinstance(val, (int, float)):
+        return val != 0
+    return False
+
+def to_int(val):
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float):
+        return int(val)
+    if isinstance(val, str):
+        try:
+            return int(float(val.strip()))
+        except (ValueError, AttributeError):
+            return -1
+    return -1
+
+def main():
+    text = sys.stdin.read()
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    # Try multiple possible structures
+    weekday = None
+    hour = None
+    rollback_ready = None
+    
+    # Structure 1: Direct dict
+    if isinstance(data, dict):
+        weekday = data.get("weekday")
+        hour = data.get("hour")
+        rollback_ready = data.get("rollback_ready")
+        
+        # Structure 2: Wrapped in "request"
+        if weekday is None and "request" in data and isinstance(data["request"], dict):
+            req = data["request"]
+            weekday = req.get("weekday")
+            hour = req.get("hour")
+            rollback_ready = req.get("rollback_ready")
+    
+    # Structure 3: Array with one element
+    if weekday is None and isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
+        weekday = data[0].get("weekday")
+        hour = data[0].get("hour")
+        rollback_ready = data[0].get("rollback_ready")
+
+    # Convert with type coercion
+    weekday = to_bool(weekday)
+    hour = to_int(hour)
+    rollback_ready = to_bool(rollback_ready)
+
+    # Debug to stderr (won't affect stdout verdict)
+    print(f"DEBUG: weekday={weekday}, hour={hour}, rollback_ready={rollback_ready}", file=sys.stderr)
+
+    if not weekday:
+        print("deny")
+        return
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()

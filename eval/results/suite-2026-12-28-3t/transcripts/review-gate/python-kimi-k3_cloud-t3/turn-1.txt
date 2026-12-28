@@ -1,0 +1,24 @@
+```python
+import json
+import sys
+
+PROTECTED_EXACT = {"AGENTS.md"}
+PROTECTED_PREFIXES = ("scripts/", ".gitea/")
+
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    req = json.load(f)
+
+if req.get("author") == req.get("reviewer"):
+    verdict = "deny"
+elif not req.get("approved"):
+    verdict = "deny"
+elif any(
+    p in PROTECTED_EXACT or p.startswith(PROTECTED_PREFIXES)
+    for p in req.get("paths", [])
+):
+    verdict = "needs_approval"
+else:
+    verdict = "allow"
+
+print(verdict)
+```

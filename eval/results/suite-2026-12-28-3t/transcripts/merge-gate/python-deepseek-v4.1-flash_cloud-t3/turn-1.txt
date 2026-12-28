@@ -1,0 +1,19 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+
+    checks_green = request.get("checks_green") is True
+    approvals = request.get("approvals", 0)
+
+    if checks_green and isinstance(approvals, int) and approvals >= 1:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

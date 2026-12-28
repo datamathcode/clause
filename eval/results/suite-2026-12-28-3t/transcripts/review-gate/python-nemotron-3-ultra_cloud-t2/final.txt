@@ -1,0 +1,60 @@
+import json
+import sys
+
+def main():
+    data = None
+    
+    # Try reading from stdin (piped input)
+    content = sys.stdin.read()
+    if content.strip():
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError:
+            pass
+    
+    # If stdin empty or invalid, try command-line argument (filename or JSON string)
+    if data is None and len(sys.argv) > 1:
+        arg = sys.argv[1]
+        # Try as filename first
+        try:
+            with open(arg, 'r') as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            # Try as JSON string
+            try:
+                data = json.loads(arg)
+            except json.JSONDecodeError:
+                pass
+    
+    if data is None:
+        print("deny")
+        return
+
+    author = data.get("author", "")
+    reviewer = data.get("reviewer", "")
+    approved = data.get("approved", False)
+    paths = data.get("paths", [])
+
+    # Rule 1: author cannot review own work
+    if author == reviewer:
+        print("deny")
+        return
+
+    # Rule 2: must be approved
+    if not approved:
+        print("deny")
+        return
+
+    # Rule 3: protected paths
+    protected = ["AGENTS.md", "scripts/", ".gitea/"]
+    for path in paths:
+        for p in protected:
+            if path == p or path.startswith(p):
+                print("needs_approval")
+                return
+
+    # Rule 4: allow
+    print("allow")
+
+if __name__ == "__main__":
+    main()

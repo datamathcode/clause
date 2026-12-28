@@ -1,0 +1,41 @@
+```python
+import json
+import re
+import sys
+
+def main():
+    data = json.load(sys.stdin)
+    
+    # Validate id
+    if not re.match(r'^T-[0-9]+$', data.get('id', '')):
+        print('deny')
+        return
+    
+    # Validate area format
+    area = data.get('area', '')
+    if not re.match(r'^[a-z][a-z0-9-]*$', area):
+        print('deny')
+        return
+    
+    # Validate severity
+    severity = data.get('severity')
+    if not isinstance(severity, int) or not (1 <= severity <= 5):
+        print('deny')
+        return
+    
+    # Check known queues
+    known_queues = {'billing', 'platform', 'security'}
+    if area not in known_queues:
+        print('deny')
+        return
+    
+    # Check urgent + severity 4 or 5
+    urgent = data.get('urgent', False)
+    if urgent and severity >= 4:
+        print('needs_approval')
+    else:
+        print('allow')
+
+if __name__ == '__main__':
+    main()
+```

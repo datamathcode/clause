@@ -1,0 +1,45 @@
+import json
+import sys
+
+def main():
+    raw = sys.stdin.read()
+    if not raw:
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    # Extract amount from various possible formats
+    amount = None
+    if isinstance(data, dict):
+        amount = data.get("amount")
+    elif isinstance(data, (int, float)):
+        amount = data
+    elif isinstance(data, str):
+        try:
+            amount = float(data)
+        except ValueError:
+            pass
+    
+    # Handle string amounts from JSON
+    if isinstance(amount, str):
+        try:
+            amount = float(amount)
+        except ValueError:
+            amount = None
+    
+    # Check if amount is a valid number in range
+    if isinstance(amount, (int, float)) and not isinstance(amount, bool):
+        if 0 <= amount <= 500:
+            print("allow")
+        else:
+            print("deny")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

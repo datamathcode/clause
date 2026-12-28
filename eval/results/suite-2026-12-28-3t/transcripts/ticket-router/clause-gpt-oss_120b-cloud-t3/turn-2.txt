@@ -1,0 +1,30 @@
+```clause
+lang 1
+program contract
+
+record Request {
+  id: Text(pat: "^T-[0-9]+$"),
+  area: Text(pat: "^[a-z][a-z0-9-]*$"),
+  severity: Int(min: 1, max: 5),
+  urgent: Bool
+}
+
+const known_areas: List<Text> = ["billing", "platform", "security"];
+
+rule area_ok(area: Text): Bool = contains(known_areas, area);
+
+export rule decide(r: Request): Verdict =
+  if not (area_ok(r.area)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "area {r.area} is not a known queue",
+      evidence: ["{r.area}"]
+    }] }
+  else if r.urgent and (r.severity >= 4) then
+    NeedsApproval { reason: Reason {
+      clause: "urgent-high-severity",
+      text: "urgent ticket {r.id} with severity {r.severity} needs approval",
+      evidence: ["{r.id}", "{r.severity}"]
+    } }
+  else Allow;
+```

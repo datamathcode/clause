@@ -1,0 +1,47 @@
+import sys
+import json
+
+def main():
+    # Read input: either from stdin or from file argument
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], 'r') as f:
+            text = f.read()
+    else:
+        text = sys.stdin.read()
+    
+    if not text.strip():
+        print("deny")
+        return
+    
+    # Strip UTF-8 BOM if present
+    if text.startswith('\ufeff'):
+        text = text[1:]
+    
+    data = json.loads(text)
+    requested_by = data.get("requested_by")
+    amount = data.get("amount")
+    approval = data.get("approval")
+
+    if amount <= 100:
+        print("allow")
+        return
+
+    if approval is None:
+        print("needs_approval")
+        return
+
+    approver = approval.get("approver")
+    approval_amount = approval.get("amount")
+
+    if approver == requested_by:
+        print("deny")
+        return
+
+    if approval_amount != amount:
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()

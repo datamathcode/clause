@@ -1,0 +1,48 @@
+```clause
+lang 1
+program contract
+
+record Approval {
+  approver: Text,
+  amount: Int,
+}
+
+record Request {
+  requested_by: Text,
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+export rule decide(r: Request): Verdict =
+  if r.amount <= 100 then
+    Allow
+  else
+    match r.approval {
+      None => NeedsApproval {
+        reason: Reason {
+          clause: "needs-approval",
+          text: "approval required for {r.requested_by} amount {r.amount}",
+          evidence: ["{r.requested_by}", "{r.amount}"],
+        },
+      },
+      Some { value: a } =>
+        if a.approver == r.requested_by then
+          Deny {
+            reasons: [Reason {
+              clause: "self-approval",
+              text: "seat {r.requested_by} cannot approve own spend {r.amount}",
+              evidence: ["{r.requested_by}", "{r.amount}"],
+            }],
+          }
+        else if a.amount != r.amount then
+          Deny {
+            reasons: [Reason {
+              clause: "amount-mismatch",
+              text: "approval amount {a.amount} does not match request {r.amount}",
+              evidence: ["{a.amount}", "{r.amount}"],
+            }],
+          }
+        else
+          Allow,
+    };
+```

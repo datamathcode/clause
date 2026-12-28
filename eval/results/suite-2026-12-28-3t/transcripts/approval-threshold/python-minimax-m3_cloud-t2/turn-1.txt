@@ -1,0 +1,33 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    amount = req["amount"]
+    approval = req["approval"]
+    requested_by = req["requested_by"]
+
+    if amount <= 100:
+        print("allow")
+        return
+
+    if approval is None:
+        print("needs_approval")
+        return
+
+    if approval["approver"] == requested_by:
+        print("deny")
+        return
+
+    if approval["amount"] != amount:
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

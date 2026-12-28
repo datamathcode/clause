@@ -1,0 +1,63 @@
+```python
+import json
+import re
+import sys
+
+def main():
+    # Read all input
+    text = sys.stdin.read()
+    if not text.strip():
+        print('deny')
+        return
+    
+    # Parse JSON
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print('deny')
+        return
+    
+    # Validate id
+    ticket_id = data.get('id')
+    if not isinstance(ticket_id, str) or not re.fullmatch(r'T-[0-9]+', ticket_id):
+        print('deny')
+        return
+    
+    # Validate area format
+    area = data.get('area')
+    if not isinstance(area, str) or not re.fullmatch(r'[a-z][a-z0-9-]*', area):
+        print('deny')
+        return
+    
+    # Validate severity
+    severity_raw = data.get('severity')
+    try:
+        severity = int(severity_raw)
+    except (TypeError, ValueError):
+        print('deny')
+        return
+    if not (1 <= severity <= 5):
+        print('deny')
+        return
+    
+    # Check known queues
+    known_queues = {'billing', 'platform', 'security'}
+    if area not in known_queues:
+        print('deny')
+        return
+    
+    # Check urgent
+    urgent_raw = data.get('urgent', False)
+    if isinstance(urgent_raw, str):
+        urgent = urgent_raw.lower() == 'true'
+    else:
+        urgent = bool(urgent_raw)
+    
+    if urgent and severity >= 4:
+        print('needs_approval')
+    else:
+        print('allow')
+
+if __name__ == '__main__':
+    main()
+```

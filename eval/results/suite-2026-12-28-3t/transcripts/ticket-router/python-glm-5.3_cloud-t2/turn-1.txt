@@ -1,0 +1,21 @@
+```python
+import json, re, sys
+
+req = json.load(open(sys.argv[1]))
+id_ = req.get("id", "")
+area = req.get("area", "")
+sev = req.get("severity")
+
+if not (isinstance(id_, str) and re.fullmatch(r"T-[0-9]+", id_)):
+    print("deny"); sys.exit()
+if not (isinstance(area, str) and re.fullmatch(r"[a-z][a-z0-9-]*", area)):
+    print("deny"); sys.exit()
+if not (isinstance(sev, int) and not isinstance(sev, bool) and 1 <= sev <= 5):
+    print("deny"); sys.exit()
+if area not in ("billing", "platform", "security"):
+    print("deny"); sys.exit()
+if req.get("urgent") and sev >= 4:
+    print("needs_approval")
+else:
+    print("allow")
+```

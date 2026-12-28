@@ -1,0 +1,4 @@
+import json, sys
+
+req = json.load(open(sys.argv[1]))
+print("allow" if req.get("checks_green") and req.get("approvals", 0) >= 1 else "deny")

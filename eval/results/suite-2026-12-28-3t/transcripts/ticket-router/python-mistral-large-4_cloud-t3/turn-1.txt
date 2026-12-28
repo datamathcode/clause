@@ -1,0 +1,30 @@
+```python
+import json
+import re
+import sys
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    valid_id = isinstance(data.get("id"), str) and re.fullmatch(r"T-[0-9]+", data["id"]) is not None
+    valid_area = isinstance(data.get("area"), str) and re.fullmatch(r"[a-z][a-z0-9-]*", data["area"]) is not None
+    severity = data.get("severity")
+    valid_severity = isinstance(severity, int) and not isinstance(severity, bool) and 1 <= severity <= 5
+
+    if not (valid_id and valid_area and valid_severity):
+        print("deny")
+        return
+
+    if data["area"] not in {"billing", "platform", "security"}:
+        print("deny")
+        return
+
+    if data.get("urgent") is True and severity >= 4:
+        print("needs_approval")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()
+```

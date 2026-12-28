@@ -1,0 +1,22 @@
+lang 1
+program merge_gate
+
+record Request {
+  checks_green: Bool,
+  approvals: Int,
+}
+
+export rule decide(r: Request): Verdict =
+  if not (r.checks_green) then
+    Deny { reasons: [Reason {
+      clause: "checks-green",
+      text: "required checks are not green",
+      evidence: ["checks_green"],
+    }] }
+  else if r.approvals < 1 then
+    Deny { reasons: [Reason {
+      clause: "approvals",
+      text: "at least one approval is required",
+      evidence: ["approvals"],
+    }] }
+  else Allow;

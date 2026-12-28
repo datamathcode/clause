@@ -1,0 +1,22 @@
+```clause
+lang 1
+program deploy_window
+
+record Request {
+  weekday: Bool,
+  hour: Int,
+  rollback_ready: Bool,
+}
+
+rule reason(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+export rule decide(r: Request): Verdict =
+  if not r.weekday then
+    Deny { reasons: [reason("weekday-only", "deploys only run Monday-Friday", ["weekday={r.weekday}"])] }
+  else if not (9 <= r.hour and r.hour < 17) then
+    Deny { reasons: [reason("deploy-window", "deploys only run 09:00-17:00", ["hour={r.hour}"])] }
+  else if not r.rollback_ready then
+    Deny { reasons: [reason("rollback-ready", "rollback plan must be ready", ["rollback_ready={r.rollback_ready}"])] }
+  else Allow;
+```

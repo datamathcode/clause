@@ -1,0 +1,20 @@
+lang 1
+program contract
+
+record Request {
+  amount: Int,
+}
+
+const min_amount: Int = 0;
+const max_amount: Int = 500;
+
+rule out_of_range(a: Int): Bool = a < min_amount or a > max_amount;
+
+export rule decide(r: Request): Verdict =
+  if out_of_range(r.amount) then
+    Deny { reasons: [Reason {
+      clause: "spend-limit",
+      text: "spend amount {r.amount} is outside allowed range [{min_amount}, {max_amount}]",
+      evidence: ["{r.amount}"],
+    }] }
+  else Allow;

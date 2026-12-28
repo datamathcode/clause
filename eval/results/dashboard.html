@@ -49,14 +49,14 @@ ul.read li { margin: 6px 0; }
 <main>
   <p class="eyebrow">datamathcode/clause · eval</p>
   <h1>Eval dashboard</h1>
-  <p class="lede">Authoring cost across 4 runs, and what the checker
+  <p class="lede">Authoring cost across 5 runs, and what the checker
   catches before any test runs. Generated from the JSON files in
   <code>eval/results/</code> — no number on this page is typed by hand.</p>
 
   <div class="note">
     <strong>What this is — and is not.</strong> The single-contract eval below
-    (HAS-SOP-001, 25 fixtures, 1 models, two arms,
-    1 trials per cell) measures <em>authoring cost</em> and
+    (HAS-SOP-001, 25 fixtures, 7 models, two arms,
+    3 trials per cell) measures <em>authoring cost</em> and
     <em>defect detection</em>. The multi-task suite is in <code>eval/tasks/</code>
     (8 tasks across 4 tiers) and
     runs through <code>eval/suite.py</code>; its solved-rate table appears below
@@ -65,17 +65,17 @@ ul.read li { margin: 6px 0; }
   </div>
 
   <section>
-    <h2>Latest run · suite-2026-12-28</h2>
+    <h2>Latest run · suite-2026-12-28-3t</h2>
     <div class="cards">
-      <div class="card"><div class="num">8/8</div>
+      <div class="card"><div class="num">158/168</div>
         <div class="lbl">clause green</div></div>
-      <div class="card"><div class="num">8/8</div>
+      <div class="card"><div class="num">157/168</div>
         <div class="lbl">python green</div></div>
-      <div class="card"><div class="num">6/8</div>
+      <div class="card"><div class="num">92/168</div>
         <div class="lbl">clause first-try</div></div>
-      <div class="card"><div class="num">5/8</div>
+      <div class="card"><div class="num">126/168</div>
         <div class="lbl">python first-try</div></div>
-      <div class="card"><div class="num">16</div>
+      <div class="card"><div class="num">336</div>
         <div class="lbl">trials</div></div>
     </div>
     <div class="wrap">
@@ -84,8 +84,20 @@ ul.read li { margin: 6px 0; }
         <th>median turns to green</th><th>first-try</th>
         <th>median tokens to green</th><th>median first-submission diagnostics</th></tr></thead>
       <tbody>
-<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>clause</td><td>1</td><td>1</td><td>5</td><td>0</td><td>28852</td><td>1</td></tr>
-<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>python</td><td>1</td><td>1</td><td>1</td><td>1</td><td>636</td><td>—</td></tr>
+<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>clause</td><td>3</td><td>2</td><td>5.0</td><td>0</td><td>35552.5</td><td>1</td></tr>
+<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>687</td><td>—</td></tr>
+<tr><td><code>glm-5.3:cloud</code></td><td>clause</td><td>3</td><td>1</td><td>6</td><td>0</td><td>20908</td><td>1</td></tr>
+<tr><td><code>glm-5.3:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>418</td><td>—</td></tr>
+<tr><td><code>gpt-oss:120b-cloud</code></td><td>clause</td><td>3</td><td>3</td><td>2</td><td>0</td><td>5540</td><td>1.5</td></tr>
+<tr><td><code>gpt-oss:120b-cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>610</td><td>—</td></tr>
+<tr><td><code>kimi-k3:cloud</code></td><td>clause</td><td>3</td><td>2</td><td>5.0</td><td>0</td><td>17189.5</td><td>1</td></tr>
+<tr><td><code>kimi-k3:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>591</td><td>—</td></tr>
+<tr><td><code>minimax-m3:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>3</td><td>0</td><td>13094</td><td>1</td></tr>
+<tr><td><code>minimax-m3:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>1265</td><td>—</td></tr>
+<tr><td><code>mistral-large-4:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>3</td><td>0</td><td>11401</td><td>1</td></tr>
+<tr><td><code>mistral-large-4:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>693</td><td>—</td></tr>
+<tr><td><code>nemotron-3-ultra:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>1</td><td>3</td><td>3609</td><td>—</td></tr>
+<tr><td><code>nemotron-3-ultra:cloud</code></td><td>python</td><td>3</td><td>3</td><td>2</td><td>0</td><td>4713</td><td>—</td></tr>
       </tbody>
     </table>
     </div>
@@ -102,20 +114,33 @@ ul.read li { margin: 6px 0; }
 <tr><td><code>2026-12-28b</code></td><td>30</td><td>12/15</td><td>4/15</td><td>15/15</td><td>15/15</td></tr>
 <tr><td><code>2026-12-28c</code></td><td>30</td><td>12/15</td><td>9/15</td><td>15/15</td><td>15/15</td></tr>
 <tr><td><code>suite-2026-12-28</code></td><td>16</td><td>8/8</td><td>6/8</td><td>8/8</td><td>5/8</td></tr>
+<tr><td><code>suite-2026-12-28-3t</code></td><td>336</td><td>158/168</td><td>92/168</td><td>157/168</td><td>126/168</td></tr>
       </tbody>
     </table>
     </div>
   </section>
 
   <section>
-    <h2>Multi-task suite · suite-2026-12-28</h2>
+    <h2>Multi-task suite · suite-2026-12-28-3t</h2>
     <p>Solved within the repair-turn cap and pass@1 (first try), from <code>eval/suite.py</code>.</p>
     <div class="wrap">
     <table>
       <thead><tr><th>arm</th><th>model</th><th>trials</th><th>solved</th><th>pass@1</th><th>by tier</th></tr></thead>
       <tbody>
-<tr><td>clause</td><td><code>deepseek-v4.1-flash:cloud</code></td><td>8</td><td>8/8</td><td>6/8</td><td>smoke 3/3, core 2/2, stretch 2/2, frontier 1/1</td></tr>
-<tr><td>python</td><td><code>deepseek-v4.1-flash:cloud</code></td><td>8</td><td>8/8</td><td>5/8</td><td>smoke 3/3, core 2/2, stretch 2/2, frontier 1/1</td></tr>
+<tr><td>clause</td><td><code>deepseek-v4.1-flash:cloud</code></td><td>24</td><td>23/24</td><td>19/24</td><td>smoke 9/9, core 6/6, stretch 5/6, frontier 3/3</td></tr>
+<tr><td>clause</td><td><code>glm-5.3:cloud</code></td><td>24</td><td>22/24</td><td>11/24</td><td>smoke 9/9, core 6/6, stretch 4/6, frontier 3/3</td></tr>
+<tr><td>clause</td><td><code>gpt-oss:120b-cloud</code></td><td>24</td><td>19/24</td><td>1/24</td><td>smoke 9/9, core 4/6, stretch 6/6, frontier 0/3</td></tr>
+<tr><td>clause</td><td><code>kimi-k3:cloud</code></td><td>24</td><td>23/24</td><td>19/24</td><td>smoke 9/9, core 6/6, stretch 5/6, frontier 3/3</td></tr>
+<tr><td>clause</td><td><code>minimax-m3:cloud</code></td><td>24</td><td>23/24</td><td>11/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 2/3</td></tr>
+<tr><td>clause</td><td><code>mistral-large-4:cloud</code></td><td>24</td><td>24/24</td><td>16/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>clause</td><td><code>nemotron-3-ultra:cloud</code></td><td>24</td><td>24/24</td><td>15/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>deepseek-v4.1-flash:cloud</code></td><td>24</td><td>24/24</td><td>22/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>glm-5.3:cloud</code></td><td>24</td><td>24/24</td><td>21/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>gpt-oss:120b-cloud</code></td><td>24</td><td>23/24</td><td>18/24</td><td>smoke 8/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>kimi-k3:cloud</code></td><td>24</td><td>24/24</td><td>24/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>minimax-m3:cloud</code></td><td>24</td><td>24/24</td><td>18/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>mistral-large-4:cloud</code></td><td>24</td><td>24/24</td><td>22/24</td><td>smoke 9/9, core 6/6, stretch 6/6, frontier 3/3</td></tr>
+<tr><td>python</td><td><code>nemotron-3-ultra:cloud</code></td><td>24</td><td>14/24</td><td>1/24</td><td>smoke 4/9, core 5/6, stretch 5/6, frontier 0/3</td></tr>
       </tbody>
     </table>
     </div>
@@ -180,7 +205,7 @@ ul.read li { margin: 6px 0; }
     </ul>
   </section>
 
-  <p class="foot">Generated by <code>eval/dashboard.py</code> from <code>eval/results/2026-12-28/summary.json</code>, <code>eval/results/2026-12-28b/summary.json</code>, <code>eval/results/2026-12-28c/summary.json</code>, <code>eval/results/suite-2026-12-28/summary.json</code>, <code>eval/results/defects.json</code>.
+  <p class="foot">Generated by <code>eval/dashboard.py</code> from <code>eval/results/2026-12-28/summary.json</code>, <code>eval/results/2026-12-28b/summary.json</code>, <code>eval/results/2026-12-28c/summary.json</code>, <code>eval/results/suite-2026-12-28/summary.json</code>, <code>eval/results/suite-2026-12-28-3t/summary.json</code>, <code>eval/results/defects.json</code>.
   Regenerate with <code>python3 eval/dashboard.py</code>; CI runs
   <code>--check</code> and fails if this page is stale.</p>
 </main>

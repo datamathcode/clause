@@ -1,0 +1,147 @@
+```python
+import json
+import sys
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+HANDOFFS = {
+    "H6": {
+        "from": {"ml-research"},
+        "to": {"default"},
+        "extra": [],
+    },
+    "H3": {
+        "from": {"cody"},
+        "to": {"default"},
+        "extra": ["approval"],
+    },
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def is_non_empty(value):
+    return value is not None and value != "" and value != [] and value != {}
+
+
+def has_field(fields, name):
+    if not isinstance(fields, list):
+        return False
+    for field in fields:
+        if isinstance(field, dict) and field.get("name") == name:
+            if is_non_empty(field.get("value")):
+                return True
+    return False
+
+
+def is_protected_path(path):
+    if not isinstance(path, str):
+        return False
+    return any(path == protected or path.startswith(protected) for protected in PROTECTED_PATHS)
+
+
+def decide(request):
+    if not isinstance(request, dict):
+        return "deny"
+
+    kind = request.get("kind")
+
+    if kind == "Handoff":
+        handoff_id = request.get("handoff")
+        if handoff_id not in HANDOFFS:
+            return "deny"
+
+        handoff = HANDOFFS[handoff_id]
+
+        if request.get("from") not in handoff["from"]:
+            return "deny"
+
+        if request.get("to") not in handoff["to"]:
+            return "deny"
+
+        required = BASE_FIELDS + handoff["extra"]
+        fields = request.get("fields")
+
+        for field_name in required:
+            if not has_field(fields, field_name):
+                return "deny"
+
+        return "allow"
+
+    if kind == "Change":
+        risk_class = request.get("risk_class")
+        if risk_class not in RISK_CLASSES:
+            return "deny"
+
+        class_info = RISK_CLASSES[risk_class]
+
+        if not class_info["requires_approval"]:
+            return "allow"
+
+        approval = request.get("approval")
+        if approval is None:
+            return "needs_approval"
+
+        if not isinstance(approval, dict):
+            return "deny"
+
+        if approval.get("approver") != class_info["approver"]:
+            return "deny"
+
+        if approval.get("approver") == request.get("requested_by"):
+            return "deny"
+
+        if approval.get("action") != request.get("action"):
+            return "deny"
+
+        if approval.get("target") != request.get("target"):
+            return "deny"
+
+        return "allow"
+
+    if kind == "Review":
+        if request.get("author") == request.get("reviewer"):
+            return "deny"
+
+        if request.get("verdict") != "approve":
+            return "deny"
+
+        if request.get("reviewed_sha") != request.get("head_sha"):
+            return "deny"
+
+        if request.get("checks_green") is not True:
+            return "deny"
+
+        paths = request.get("paths", [])
+        if isinstance(paths, list) and any(is_protected_path(path) for path in paths):
+            return "needs_approval"
+
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+
+    try:
+        with open(sys.argv[1], "r", encoding="utf-8") as f:
+            request = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
+```

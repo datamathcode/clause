@@ -1,0 +1,15 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    if data.get("checks_green") and data.get("approvals", 0) >= 1:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

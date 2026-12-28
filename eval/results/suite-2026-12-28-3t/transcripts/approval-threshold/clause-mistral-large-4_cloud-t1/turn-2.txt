@@ -1,0 +1,33 @@
+```clause
+lang 1
+program approval_threshold
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval { approver: SeatId, amount: Int }
+record Request { requested_by: SeatId, amount: Int, approval: Option<Approval> }
+
+export rule decide(r: Request): Verdict =
+  if r.amount <= 100 then Allow
+  else match r.approval {
+    None => NeedsApproval { reason: Reason {
+      clause: "approval-required",
+      text: "amount {r.amount} requires approval",
+      evidence: ["{r.amount}"],
+    } },
+    Some { value } =>
+      if value.approver == r.requested_by then
+        Deny { reasons: [Reason {
+          clause: "self-approval",
+          text: "approver {value.approver} is the requester {r.requested_by}",
+          evidence: ["{value.approver}", "{r.requested_by}"],
+        }] }
+      else if value.amount != r.amount then
+        Deny { reasons: [Reason {
+          clause: "amount-mismatch",
+          text: "approval amount {value.amount} differs from requested {r.amount}",
+          evidence: ["{value.amount}", "{r.amount}"],
+        }] }
+      else Allow,
+  };
+```

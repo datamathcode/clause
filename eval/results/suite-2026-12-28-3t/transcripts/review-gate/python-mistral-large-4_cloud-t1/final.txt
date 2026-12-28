@@ -1,0 +1,29 @@
+import json
+import sys
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        req = json.load(f)
+
+    author = req.get("author")
+    reviewer = req.get("reviewer")
+    approved = req.get("approved")
+    paths = req.get("paths", [])
+
+    if author == reviewer:
+        print("deny")
+        return
+
+    if not approved:
+        print("deny")
+        return
+
+    protected = ("AGENTS.md", "scripts/", ".gitea/")
+    if any(p == protected[0] or p.startswith(protected[1:]) for p in paths):
+        print("needs_approval")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()

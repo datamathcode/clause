@@ -1,0 +1,32 @@
+```python
+import sys
+import json
+
+def main():
+    raw = sys.stdin.read()
+    if not raw.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    # Extract seat from various possible structures
+    seat = ""
+    if isinstance(data, dict):
+        seat = data.get("seat", "")
+    elif isinstance(data, list) and data and isinstance(data[0], dict):
+        seat = data[0].get("seat", "")
+    
+    seat = seat.strip() if isinstance(seat, str) else ""
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

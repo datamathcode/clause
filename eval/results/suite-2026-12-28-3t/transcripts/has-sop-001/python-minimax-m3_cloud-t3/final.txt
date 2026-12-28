@@ -1,0 +1,105 @@
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    
+    kind = request.get("kind")
+    
+    if kind == "Handoff":
+        result = check_handoff(request)
+    elif kind == "Change":
+        result = check_change(request)
+    elif kind == "Review":
+        result = check_review(request)
+    else:
+        result = "deny"
+    
+    print(result)
+
+def check_handoff(request):
+    handoffs = {
+        "H6": {"from": ["ml-research"], "to": ["default"], "extra": []},
+        "H3": {"from": ["cody"], "to": ["default"], "extra": ["approval"]}
+    }
+    base_fields = ["artifact", "check", "owner", "check_time", "risk_class"]
+    
+    handoff_id = request.get("handoff")
+    if handoff_id not in handoffs:
+        return "deny"
+    
+    handoff = handoffs[handoff_id]
+    
+    if request.get("from") not in handoff["from"]:
+        return "deny"
+    if request.get("to") not in handoff["to"]:
+        return "deny"
+    
+    fields = request.get("fields", [])
+    field_dict = {f["name"]: f["value"] for f in fields}
+    
+    required_fields = base_fields + handoff["extra"]
+    for field in required_fields:
+        if field not in field_dict:
+            return "deny"
+        value = field_dict[field]
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return "deny"
+    
+    return "allow"
+
+def check_change(request):
+    risk_classes = {
+        "question": {"requires_approval": False, "approver": None},
+        "read_only": {"requires_approval": False, "approver": None},
+        "change": {"requires_approval": True, "approver": "founder-ceo"}
+    }
+    
+    risk_class = request.get("risk_class")
+    if risk_class not in risk_classes:
+        return "deny"
+    
+    rc = risk_classes[risk_class]
+    
+    if not rc["requires_approval"]:
+        return "allow"
+    
+    approval = request.get("approval")
+    
+    if approval is None:
+        return "needs_approval"
+    
+    if approval.get("approver") != rc["approver"]:
+        return "deny"
+    if approval.get("approver") == request.get("requested_by"):
+        return "deny"
+    if approval.get("action") != request.get("action"):
+        return "deny"
+    if approval.get("target") != request.get("target"):
+        return "deny"
+    
+    return "allow"
+
+def check_review(request):
+    if request.get("author") == request.get("reviewer"):
+        return "deny"
+    if request.get("verdict") != "approve":
+        return "deny"
+    if request.get("reviewed_sha") != request.get("head_sha"):
+        return "deny"
+    if not request.get("checks_green"):
+        return "deny"
+    
+    protected_paths = ["AGENTS.md", ".gitea/", "scripts/"]
+    paths = request.get("paths", [])
+    
+    for path in paths:
+        for protected in protected_paths:
+            if path == protected or path.startswith(protected):
+                return "needs_approval"
+    
+    return "allow"
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+```python
+import sys, json
+
+def main():
+    data = json.load(sys.stdin)
+    seat = data.get("seat", "")
+    allowed = {"founder-ceo", "ml-research", "cody"}
+    print("allow" if seat in allowed else "deny")
+
+if __name__ == "__main__":
+    main()
+```

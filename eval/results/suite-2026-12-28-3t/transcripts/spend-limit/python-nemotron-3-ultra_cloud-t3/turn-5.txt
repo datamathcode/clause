@@ -1,0 +1,35 @@
+```python
+import json
+import sys
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    except Exception:
+        print("deny")
+        return
+    
+    # Handle both {"amount": X} and direct number X
+    if isinstance(data, dict):
+        amount = data.get("amount")
+    elif isinstance(data, (int, float)):
+        amount = data
+    elif isinstance(data, str):
+        try:
+            amount = float(data)
+        except ValueError:
+            amount = None
+    else:
+        amount = None
+    
+    if isinstance(amount, (int, float)) and 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

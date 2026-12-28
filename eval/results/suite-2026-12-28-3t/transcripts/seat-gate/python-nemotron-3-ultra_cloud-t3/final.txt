@@ -1,0 +1,50 @@
+import sys
+import json
+
+def main():
+    # Read all input
+    data_str = sys.stdin.read()
+    
+    # If stdin is empty, try reading from request.json file
+    if not data_str.strip():
+        try:
+            with open("request.json", "r") as f:
+                data_str = f.read()
+        except FileNotFoundError:
+            pass
+    
+    if not data_str.strip():
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(data_str)
+    except json.JSONDecodeError:
+        # If not valid JSON, treat the whole input as the seat
+        seat = data_str.strip().strip('"\'')
+        known_seats = {"founder-ceo", "ml-research", "cody"}
+        print("allow" if seat in known_seats else "deny")
+        return
+    
+    # Handle different possible JSON structures
+    seat = ""
+    if isinstance(data, dict):
+        # Try common keys
+        for key in ["seat", "role", "name", "id", "user", "actor"]:
+            if key in data:
+                seat = str(data[key]).strip().strip('"\'')
+                break
+        # If still empty, maybe the dict IS the seat object
+        if not seat and "seat" in str(data).lower():
+            seat = str(data).strip().strip('"\'')
+    elif isinstance(data, str):
+        seat = data.strip().strip('"\'')
+    
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

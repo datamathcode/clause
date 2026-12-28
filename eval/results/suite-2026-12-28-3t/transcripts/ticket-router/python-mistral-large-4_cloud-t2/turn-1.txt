@@ -1,0 +1,38 @@
+```python
+import json
+import re
+import sys
+
+def main():
+    try:
+        with open(sys.argv[1]) as f:
+            req = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    rid = req.get("id")
+    area = req.get("area")
+    severity = req.get("severity")
+    urgent = req.get("urgent", False)
+
+    if not isinstance(rid, str) or not re.fullmatch(r"T-[0-9]+", rid):
+        print("deny")
+        return
+    if not isinstance(area, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", area):
+        print("deny")
+        return
+    if not isinstance(severity, int) or isinstance(severity, bool) or not (1 <= severity <= 5):
+        print("deny")
+        return
+    if area not in ("billing", "platform", "security"):
+        print("deny")
+        return
+    if urgent and severity >= 4:
+        print("needs_approval")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()
+```

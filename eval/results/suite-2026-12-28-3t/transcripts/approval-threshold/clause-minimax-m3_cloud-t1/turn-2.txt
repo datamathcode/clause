@@ -1,0 +1,47 @@
+The `approval` effect declaration isn't valid syntax. Removing it.
+
+```clause
+lang 2
+program approval_threshold
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  amount: Int,
+}
+
+record Request {
+  requested_by: SeatId,
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+export rule decide(r: Request): Verdict =
+  if r.amount <= 100 then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "needs-approval",
+          text: "amount {r.amount} requires approval",
+          evidence: ["{r.amount}"],
+        } },
+      Some { value: a } =>
+        if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "approver {a.approver} cannot be the requester",
+            evidence: ["{a.approver}", "{r.requested_by}"],
+          }] }
+        else if a.amount != r.amount then
+          Deny { reasons: [Reason {
+            clause: "amount-mismatch",
+            text: "approval amount {a.amount} does not match request amount {r.amount}",
+            evidence: ["{a.amount}", "{r.amount}"],
+          }] }
+        else
+          Allow,
+    };
+```

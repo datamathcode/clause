@@ -1,0 +1,42 @@
+```clause
+lang 2
+program approval_threshold
+
+record Approval {
+  approver: Text(pat: "^[a-z][a-z0-9-]*$"),
+  amount: Int,
+}
+
+record Request {
+  requested_by: Text(pat: "^[a-z][a-z0-9-]*$"),
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.amount <= 100 then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "request for {r.amount} from {r.requested_by} needs approval",
+          evidence: ["{r.requested_by}", "{r.amount}"],
+        } },
+      Some { value: approval } =>
+        if approval.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "same-seat-approval",
+            text: "approval by {approval.approver} for own request from {r.requested_by}",
+            evidence: ["{approval.approver}", "{r.requested_by}"],
+          }] }
+        else if approval.amount != r.amount then
+          Deny { reasons: [Reason {
+            clause: "approval-amount-mismatch",
+            text: "approved amount {approval.amount} does not match requested amount {r.amount}",
+            evidence: ["{approval.amount}", "{r.amount}"],
+          }] }
+        else Allow,
+    };
+```

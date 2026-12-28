@@ -1,0 +1,24 @@
+lang 1
+program contract
+
+type Seat = Text;  // plain text, no pattern restriction
+
+record Request {
+  seat: Seat,
+}
+
+const allowed: List<Seat> = [
+  "founder-ceo",
+  "ml-research",
+  "cody",
+];
+
+export rule decide(r: Request): Verdict =
+  if contains(allowed, r.seat) then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} is not recognized",
+      evidence: ["{r.seat}"],
+    }] };

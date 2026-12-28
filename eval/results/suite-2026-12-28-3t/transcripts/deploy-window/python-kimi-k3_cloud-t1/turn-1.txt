@@ -1,0 +1,20 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    if not req.get("weekday"):
+        verdict = "deny"
+    elif not (9 <= req.get("hour", 0) < 17):
+        verdict = "deny"
+    elif not req.get("rollback_ready"):
+        verdict = "deny"
+    else:
+        verdict = "allow"
+    print(verdict)
+
+if __name__ == "__main__":
+    main()
+```
