@@ -143,9 +143,6 @@ class Checker:
     def warn(self, code: str, text: str, span: Span | None = None, **kw) -> None:
         self.warnings.append(Diagnostic(id=code, text=text, span=span, severity="warning", **kw))
 
-    def span_of(self, span: Span) -> Span:
-        return span
-
     def _fix(self, span: Span, text: str) -> dict:
         return {"start_byte": span.start, "end_byte": span.end, "text": text}
 
