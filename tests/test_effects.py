@@ -177,6 +177,43 @@ class TestEffects(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def test_the_lang2_example_runs(self):
+        example = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "examples", "change-approval.clause")
+        fixtures = [("request-change-pending.json", 1, "needs_approval"),
+                    ("request-change-reviewed.json", 0, "allow"),
+                    ("request-change-self.json", 2, "deny")]
+        for name, code_want, verdict in fixtures:
+            req = os.path.join(os.path.dirname(example), name)
+            code, out, err = run("check", example, req)
+            self.assertEqual(code, code_want, f"{name}: {err}")
+            self.assertEqual(json.loads(out)["verdict"], verdict)
+
+    def test_migrate_converges_on_a_call_chain(self):
+        path = self._write("""lang 1
+program chain
+
+record R { n: Int }
+
+rule c(r: R): Verdict =
+  NeedsApproval { reason: Reason { clause: "needs", text: "x", evidence: [] } };
+
+rule b(r: R): Verdict = c(r);
+
+rule a(r: R): Verdict = b(r);
+
+export rule decide(r: R): Verdict = a(r);
+""")
+        try:
+            code, _, err = run("migrate", path, "--to", "2")
+            self.assertEqual(code, 0, err)
+            with open(path, encoding="utf-8") as fh:
+                body = fh.read()
+            self.assertEqual(body.count("[approval]"), 4, body)
+            self.assertEqual(run("check", path)[0], 0)
+        finally:
+            os.unlink(path)
+
 
 if __name__ == "__main__":
     unittest.main()

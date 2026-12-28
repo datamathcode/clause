@@ -185,7 +185,9 @@ def _one_line(s: str) -> bool:
 
 def _list(expr: ast.ListLit, base: int) -> str:
     items = [_expr(i, base + 2) for i in expr.items]
-    if items and all(_one_line(i) for i in items):
+    if not items:
+        return "[]"
+    if all(_one_line(i) for i in items):
         return "[" + ", ".join(items) + "]"
     lines = ["["]
     for i, item in enumerate(items):

@@ -65,8 +65,7 @@ const handoffs: List<HandoffSpec> = [
     id: HandoffId("H6"),
     from: [SeatId("ml-research")],
     to: [SeatId("default")],
-    extra_fields: [
-    ]
+    extra_fields: []
   },
   HandoffSpec {
     id: HandoffId("H3"),

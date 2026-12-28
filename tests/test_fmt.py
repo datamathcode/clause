@@ -153,7 +153,8 @@ class TestDiff(unittest.TestCase):
 
 CANONICAL = ROOT / "examples" / "canonical"
 PAIRS = [(Path(EXAMPLE), CANONICAL / "has-sop-001.clause"),
-         (REFERENCE, CANONICAL / "solution.clause")]
+         (REFERENCE, CANONICAL / "solution.clause"),
+         (Path(EXAMPLES) / "change-approval.clause", CANONICAL / "change-approval.clause")]
 
 
 class TestCanonicalCopies(unittest.TestCase):
@@ -161,7 +162,7 @@ class TestCanonicalCopies(unittest.TestCase):
 
     def test_the_expected_copies_exist(self):
         self.assertEqual(sorted(p.name for p in CANONICAL.glob("*.clause")),
-                         ["has-sop-001.clause", "solution.clause"])
+                         ["change-approval.clause", "has-sop-001.clause", "solution.clause"])
 
     def test_copies_are_canonical(self):
         for copy in sorted(CANONICAL.glob("*.clause")):
@@ -179,6 +180,23 @@ class TestCanonicalCopies(unittest.TestCase):
             code, out, _ = run("diff", str(src), str(copy))
             self.assertEqual(code, 0)
             self.assertIn("No semantic differences", out)
+
+
+class TestPrinterEdgeCases(unittest.TestCase):
+    def test_empty_list_is_inline(self):
+        text = ("lang 1\nprogram t\nrecord R { xs: List<Text> }\n"
+                "const xs: List<Text> = [];\n"
+                "export rule decide(r: R): Verdict = Allow;\n")
+        with tempfile.NamedTemporaryFile("w", suffix=".clause", delete=False) as fh:
+            fh.write(text)
+            path = fh.name
+        try:
+            code, out, _ = run("fmt", path)
+            self.assertEqual(code, 0)
+            self.assertIn("= [];", out)
+            self.assertNotIn("[\n", out)
+        finally:
+            os.unlink(path)
 
 
 if __name__ == "__main__":

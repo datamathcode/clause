@@ -13,7 +13,7 @@ from .diag import DiagError, Diagnostic, Source
 from .parser import parse
 
 SCHEMA = "fix/v1"
-MAX_ROUNDS = 10
+MAX_ROUNDS = 200
 
 
 def _apply_once(text: str, diags: list[Diagnostic]) -> tuple[str, list[dict]]:
@@ -46,6 +46,7 @@ def fix_text(path: str, text: str, max_rounds: int = MAX_ROUNDS) -> dict:
     applied: list[dict] = []
     rounds = 0
     diags: list[Diagnostic] = []
+    seen = {text}
     while True:
         src = Source(path, text)
         try:
@@ -58,8 +59,9 @@ def fix_text(path: str, text: str, max_rounds: int = MAX_ROUNDS) -> dict:
         if not fixable or rounds >= max_rounds:
             break
         new_text, plan = _apply_once(text, fixable)
-        if not plan or new_text == text:
+        if not plan or new_text in seen:
             break
+        seen.add(new_text)
         applied.extend(plan)
         text = new_text
         rounds += 1

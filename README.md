@@ -199,11 +199,11 @@ it was decided against —
 ```
 src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tables, CLI
 docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
-examples/     the HAS-SOP-001 program and its request fixtures
+examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 141 tests
+tests/        stdlib unittest — 144 tests
 ```
 
 ## Eval
