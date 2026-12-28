@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clause-lang"
+version = "0.1.0"
+description = "A small, total, deterministic language for contracts that decide, built for agents to write"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "David Moore", email = "david@datamathcode.dev" }]
+dependencies = []
+keywords = ["language", "agents", "policy", "contracts"]
+
+[project.scripts]
+clause = "clause.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clause"]

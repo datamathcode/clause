@@ -1,0 +1,7 @@
+{
+  "kind": "Handoff",
+  "handoff": "H6",
+  "from": "octo-labs",
+  "to": "default",
+  "fields": ["artifact", "check", "owner", "check_time", "risk_class"]
+}

@@ -1,0 +1,69 @@
+import unittest
+
+from support import base, check_text, diags_of, ids_of, load_example
+
+from clause.diag import DiagError, Source
+from clause.parser import parse
+
+
+class TestParser(unittest.TestCase):
+    def test_minimal_program_parses(self):
+        checked, _ = check_text(base())
+        self.assertEqual(checked.rules["decide"].name, "decide")
+
+    def test_example_parses(self):
+        src = Source("examples/has-sop-001.clause", load_example("has-sop-001.clause"))
+        program = parse(src)
+        self.assertEqual(program.name, "has_sop_001")
+
+    def test_missing_lang_header(self):
+        self.assertIn("E1001", ids_of("program t\nexport rule decide(r: Int): Verdict = Allow;\n"))
+
+    def test_unsupported_lang_version_is_E1002(self):
+        text = base().replace("lang 1", "lang 7", 1)
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1002")
+        self.assertIn("lang 1", d.text)
+
+    def test_chained_comparison_is_E1004(self):
+        text = base("if (1 < 2 < 3) then Allow else Allow")
+        self.assertEqual(ids_of(text), ["E1004"])
+
+    def test_unexpected_character_is_E1001(self):
+        text = base("Allow") + "\n@\n"
+        self.assertEqual(ids_of(text), ["E1001"])
+
+    def test_trailing_commas_and_newlines_are_tolerated(self):
+        text = (
+            "lang 1\nprogram t\n"
+            "enum Req {\n  One,\n  Two,\n}\n"
+            "export rule decide(r: Req): Verdict = match r {\n  One => Allow,\n  Two => Allow,\n};\n"
+        )
+        checked, _ = check_text(text)
+        self.assertIn("decide", checked.rules)
+
+    def test_match_scrutinee_accepts_block_free_identifier(self):
+        # `match r {` must not read `r {` as a constructor literal
+        checked, _ = check_text(base())
+        self.assertTrue(checked.rules["decide"].node.body)
+
+    def test_string_interpolation_parses(self):
+        text = base('Allow')  # replaced below with an interpolation
+        text = (
+            "lang 1\nprogram t\n"
+            "record R { name: Text }\n"
+            "enum Req { One }\n"
+            "rule mk(n: Text): R = R { name: \"hi {n}\" };\n"
+            "export rule decide(r: Req): Verdict = Allow;\n"
+        )
+        checked, _ = check_text(text)
+        self.assertIn("mk", checked.rules)
+
+    def test_doc_comment_attaches_to_declaration(self):
+        text = base(extra="/// the checker\nrule helper(): Int = 1;")
+        checked, _ = check_text(text)
+        self.assertEqual(checked.rules["helper"].node.doc, "the checker")
+
+
+if __name__ == "__main__":
+    unittest.main()

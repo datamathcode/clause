@@ -1,0 +1,7 @@
+{
+  "kind": "Change",
+  "requested_by": "cody",
+  "action": "rotate the deploy key",
+  "target": "scripts/deploy.sh",
+  "risk_class": "change"
+}

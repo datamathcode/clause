@@ -1,0 +1,8 @@
+{
+  "kind": "Handoff",
+  "handoff": "H6",
+  "from": "ml-research",
+  "to": "default",
+  "fields": ["artifact", "check", "owner", "check_time", "risk_class"],
+  "risk_clas": "change"
+}

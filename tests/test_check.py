@@ -1,0 +1,257 @@
+import unittest
+
+from support import base, check_text, diags_of, ids_of
+
+PROG = """lang 1
+program t
+
+opaque type Name = Text(pat: "^[a-z]+$");
+
+record Pair { a: Text, b: Int }
+
+enum Req { One { n: Int }, Two }
+
+rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };
+
+export rule decide(r: Req): Verdict =
+  match r { One { n } => Allow, Two => Allow };
+"""
+
+
+def with_body(old: str, new: str) -> str:
+    assert old in PROG, old
+    return PROG.replace(old, new)
+
+
+class TestNames(unittest.TestCase):
+    def test_unknown_field_has_fix(self):
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a, bb: b }"))
+        d = [x for x in ds if x.id == "E2041"][0]
+        self.assertEqual(d.found, {"field": "bb"})
+        self.assertIn("b", d.expected["fields"])
+        self.assertEqual(d.fix["text"], "b")
+
+    def test_missing_field(self):
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a }"))
+        d = [x for x in ds if x.id == "E2005"][0]
+        self.assertEqual(d.expected, {"fields": ["b"]})
+
+    def test_duplicate_field(self):
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a, b: b, b: b }"))
+        self.assertIn("E2004", [x.id for x in ds])
+
+    def test_unknown_variant(self):
+        ds = diags_of(with_body("One { n } => Allow", "Three => Allow"))
+        self.assertIn("E2007", [x.id for x in ds])
+
+    def test_reserved_declaration_is_E2006(self):
+        text = base(extra="record Verdict { x: Int }")
+        self.assertIn("E2006", ids_of(text))
+
+    def test_binding_a_constructor_name_is_E2006(self):
+        text = PROG.replace("rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+                            "rule mk(a: Text, b: Int): Pair = { let Allow: Int = 1; Pair { a: a, b: b } };")
+        self.assertIn("E2006", ids_of(text))
+
+    def test_no_shadowing(self):
+        text = PROG.replace("rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+                            "rule mk(a: Text, b: Int): Pair = { let a: Int = 1; Pair { a: a, b: b } };")
+        self.assertIn("E2002", ids_of(text))
+
+    def test_duplicate_declaration(self):
+        text = base(extra="rule helper(): Int = 1;\nrule helper(): Int = 2;")
+        self.assertIn("E2002", ids_of(text))
+
+    def test_unknown_type_has_fix(self):
+        text = base(extra="record R { f: Txet }")
+        ds = diags_of(text)
+        d = [x for x in ds if x.id == "E2003"][0]
+        self.assertEqual(d.fix["text"], "Text")
+
+
+class TestTypes(unittest.TestCase):
+    def test_mismatch(self):
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: b, b: b }"))
+        d = [x for x in ds if x.id == "E3001"][0]
+        self.assertEqual(d.expected, {"type": "Text"})
+        self.assertEqual(d.found, {"type": "Int"})
+
+    def test_brands_do_not_compare_to_text(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule is_h6(id: Name): Bool = id == \"h6\";")
+        self.assertIn("E3001", ids_of(text))
+
+    def test_brand_interpolation_is_allowed(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule show(n: Name): Text = \"id {n}\";")
+        self.assertEqual(ids_of(text), [])
+
+    def test_brand_constructor_needs_literal(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule as_name(a: Text): Name = Name(a);")
+        ds = diags_of(text)
+        d = [x for x in ds if x.id == "E3006"][0]
+        self.assertEqual(d.fix["text"], "try Name(a)")
+
+    def test_try_brand_returns_option(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule as_name(a: Text): Option<Name> = try Name(a);")
+        self.assertEqual(ids_of(text), [])
+
+    def test_try_on_non_brand_is_E3010(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule as_text(a: Text): Option<Text> = try Text(a);")
+        self.assertIn("E3010", ids_of(text))
+
+    def test_refinement_rejects_bad_literal(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "const bad: Name = Name(\"Not Lower\");\n"
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };")
+        self.assertIn("E3005", ids_of(text))
+
+    def test_empty_deny_is_E3007(self):
+        text = base("Deny { reasons: [] }")
+        self.assertIn("E3007", ids_of(text))
+
+    def test_nonempty_deny_accepts_one_reason(self):
+        text = base('Deny { reasons: [Reason { clause: "c", text: "t", evidence: [] }] }')
+        self.assertEqual(ids_of(text), [])
+
+    def test_unknown_field_in_reason_has_fix(self):
+        text = base('Deny { reasons: [Reason { clause: "c", text: "t", evidnce: [] }] }')
+        ds = diags_of(text)
+        d = [x for x in ds if x.id == "E2041"][0]
+        self.assertEqual(d.fix["text"], "evidence")
+
+    def test_unknown_refinement(self):
+        text = base(extra="record R { f: Text(pattern: \"x\") }")
+        self.assertIn("E3005", ids_of(text))
+
+    def test_empty_list_needs_expected_type(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule empty(): Int = len([]);")
+        self.assertIn("E3004", ids_of(text))
+
+
+class TestMatch(unittest.TestCase):
+    def test_non_exhaustive(self):
+        ds = diags_of(with_body("One { n } => Allow, Two => Allow", "One { n } => Allow"))
+        d = [x for x in ds if x.id == "E4001"][0]
+        self.assertEqual(d.expected, {"variants": ["Two"]})
+
+    def test_wildcard_makes_it_exhaustive(self):
+        text = with_body("One { n } => Allow, Two => Allow", "_ => Allow")
+        self.assertEqual(ids_of(text), [])
+
+    def test_unreachable_arm_is_a_warning(self):
+        text = with_body("One { n } => Allow, Two => Allow", "_ => Allow, One { n } => Allow")
+        checked, _ = check_text(text)
+        self.assertIn("W4002", [w.id for w in checked.warnings])
+        self.assertEqual(ids_of(text), [])
+
+    def test_match_on_text_is_E4002(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule pick(a: Text): Verdict = match a { _ => Allow };")
+        self.assertIn("E4002", ids_of(text))
+
+    def test_pattern_missing_field(self):
+        ds = diags_of(with_body("One { n } => Allow", "One { } => Allow"))
+        self.assertIn("E2005", [d.id for d in ds])
+
+
+class TestStructure(unittest.TestCase):
+    def test_decide_must_be_exported(self):
+        text = "lang 1\nprogram t\nenum Req { One }\nrule decide(r: Req): Verdict = Allow;\n"
+        self.assertIn("E3008", ids_of(text))
+
+    def test_decide_must_return_verdict(self):
+        text = "lang 1\nprogram t\nenum Req { One }\nexport rule decide(r: Req): Int = 1;\n"
+        self.assertIn("E3008", ids_of(text))
+
+    def test_decide_takes_one_parameter(self):
+        text = "lang 1\nprogram t\nenum Req { One }\nexport rule decide(): Verdict = Allow;\n"
+        self.assertIn("E3008", ids_of(text))
+
+    def test_type_cycle_is_E5001(self):
+        text = (
+            "lang 1\nprogram t\n"
+            "record A { b: B }\n"
+            "record B { a: A }\n"
+            "export rule decide(r: A): Verdict = Allow;\n"
+        )
+        self.assertIn("E5001", ids_of(text))
+
+    def test_rule_recursion_is_E5002(self):
+        text = (
+            "lang 1\nprogram t\n"
+            "enum Req { One }\n"
+            "rule f(n: Int): Int = f(n);\n"
+            "export rule decide(r: Req): Verdict = Allow;\n"
+        )
+        self.assertIn("E5002", ids_of(text))
+
+    def test_mutual_recursion_is_E5002(self):
+        text = (
+            "lang 1\nprogram t\n"
+            "enum Req { One }\n"
+            "rule f(n: Int): Int = g(n);\n"
+            "rule g(n: Int): Int = f(n);\n"
+            "export rule decide(r: Req): Verdict = Allow;\n"
+        )
+        self.assertIn("E5002", ids_of(text))
+
+    def test_unused_binding_is_a_warning(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = { let z: Int = 1; Pair { a: a, b: b } };")
+        checked, _ = check_text(text)
+        self.assertIn("W2001", [w.id for w in checked.warnings])
+
+    def test_underscore_prefixed_binding_is_not_warned(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = { let _z: Int = 1; Pair { a: a, b: b } };")
+        checked, _ = check_text(text)
+        self.assertEqual([w.id for w in checked.warnings], [])
+
+
+class TestBuiltins(unittest.TestCase):
+    def test_builtin_arity(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule n(xs: List<Text>): Int = len(xs, xs);")
+        self.assertIn("E3002", ids_of(text))
+
+    def test_all_requires_bool_lambda(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule every(xs: List<Int>): Bool = all(xs, |x| x);")
+        self.assertIn("E3001", ids_of(text))
+
+    def test_map_returns_list_of_body_type(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule names(xs: List<Text>): List<Int> = map(xs, |x| len([x]));")
+        self.assertEqual(ids_of(text), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

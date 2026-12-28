@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python
+        run: uv venv --python ${{ matrix.python-version }} .venv
+      - name: Install
+        run: uv pip install -e . --python .venv/bin/python
+      - name: Unit tests
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Example verdicts
+        run: |
+          set +e
+          C=.venv/bin/clause
+          E=examples/has-sop-001.clause
+          $C check $E; [ $? -eq 0 ] || exit 1
+          $C check $E examples/request-allow.json > /dev/null; [ $? -eq 0 ] || exit 1
+          $C check $E examples/request-approval.json > /dev/null; [ $? -eq 1 ] || exit 1
+          $C check $E examples/request-deny.json > /dev/null; [ $? -eq 2 ] || exit 1
+          $C check $E examples/request-unknown-field.json > /dev/null 2>&1; [ $? -eq 3 ] || exit 1
+          echo "all four verdicts and the decode failure behave as documented"
