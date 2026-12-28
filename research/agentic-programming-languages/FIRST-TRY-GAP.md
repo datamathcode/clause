@@ -74,6 +74,18 @@ artifact bucket.
 
 ## What the field says
 
+For context, how the class compares to Python on the numbers its own pages
+report (accessed 2026-12-28):
+
+| language / benchmark | metric | vs Python |
+|---|---|---:|
+| Vera — VeraBench, 60 problems, 9 models | % solved, single run, spec given | +2.0 pp (98.7 vs 96.7; TypeScript 99.7) |
+| Vera NL — same benchmark | % solved, English spec only | −4.4 pp (92.3 vs 96.7) |
+| AILANG — own dashboard, latest v1.6.4 | pass rate | +1.6 pp (95.7 vs 94.1) |
+| AILANG — PyLang, 251 problems | first-try pass | −14 pp; −5…−7 after one repair turn |
+| clause — suite, 8 tasks × 7 models × 3 trials | pass@1 (single submission) | −20 pp (55% vs 75%) |
+| clause — same run | solved within the 6-turn cap | +1 pp (94% vs 93%) |
+
 The published results and open issues line up with that reading:
 
 - **PyLang — "Syntax Without Semantics" (COLM 2026).** On an unseen language,
