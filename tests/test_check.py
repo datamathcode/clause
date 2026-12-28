@@ -178,6 +178,24 @@ class TestMatch(unittest.TestCase):
         ds = diags_of(with_body("One { n } => Allow", "One { } => Allow"))
         self.assertIn("E2005", [d.id for d in ds])
 
+    def test_arm_body_ending_in_a_brace_needs_no_comma(self):
+        text = base('match r { One => Deny { reasons: [Reason { clause: "c", text: "t", evidence: [] }] } Two => Allow }')
+        self.assertEqual(ids_of(text), [])
+
+    def test_block_tolerates_a_trailing_semicolon(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = { let z: Int = 1; Pair { a: a, b: b }; };")
+        self.assertEqual(ids_of(text), [])
+
+    def test_unknown_pattern_field_does_not_cascade(self):
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule pick(o: Option<Pair>): Verdict = match o { None => Allow, Some { nope: x } => Allow };")
+        ds = diags_of(text)
+        self.assertEqual([d.id for d in ds], ["E2041"])
+
 
 class TestStructure(unittest.TestCase):
     def test_decide_must_be_exported(self):

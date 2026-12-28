@@ -58,9 +58,10 @@ Every rule below is justified by one of those rows, not by taste.
    first token; nothing is context-sensitive.
 2. **Braces, never indentation.** Whitespace and newlines are insignificant. There is
    no dedent error class.
-3. **Trailing commas are accepted; the canonical printer drops them.** The parser is
-   tolerant exactly where writers are inconsistent (whitespace, trailing comma, CRLF,
-   BOM) and strict everywhere else.
+3. **Tolerance is listed, not guessed.** The parser accepts a trailing comma in
+   any list, a trailing `;` after a block's last expression, a match arm whose
+   body ends with `}` without a comma, CRLF, and a BOM — and is strict everywhere
+   else. The canonical printer drops the first two.
 4. **Every conditional is closed.** `if` has an `else`; `match` must be exhaustive.
    There is no truthy value and no statement whose missing else-arm is the bug.
 5. **One canonical printed form.** The canonical printer inserts parentheses around
@@ -152,6 +153,10 @@ variable. A `lower_snake` name binds, and binding a constructor's name is an err
 
 A constructor literal is not a valid `match` scrutinee without parentheses
 (`match r {` would otherwise be read as `r { … }`); write `match (Some { … }) {`.
+
+Match arms are separated by commas; the comma may be omitted after an arm whose
+body ends with `}`. Any other missing comma is a syntax error that names the
+separator (`expected `,` between match arms`).
 
 ## 6. Type system
 

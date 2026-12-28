@@ -581,7 +581,10 @@ class Checker:
         if t is ERR or expected is ERR:
             return
         if not assignable(t, expected):
-            self.error("E3001", f"expected `{show(expected)}`, found `{show(t)}`", expr.span,
+            text = f"expected `{show(expected)}`, found `{show(t)}`"
+            if isinstance(expected, Refined):
+                text += "; a refined field takes a literal that matches, or a value of that type"
+            self.error("E3001", text, expr.span,
                        found={"type": show(t)}, expected={"type": show(expected)})
 
     def check_refined_literal(self, expr: ast.Expr, expected: Refined, scope: Scope) -> bool:
@@ -1054,8 +1057,10 @@ class Checker:
                 covered.add(pat.name)
                 ftypes = dict(by_name[pat.name])
                 seen: set[str] = set()
+                unknown = False
                 for fname, sub, fspan in pat.pids:
                     if fname not in ftypes:
+                        unknown = True
                         d = Diagnostic(id="E2041", text=f"unknown field `{fname}` on `{pat.name}`",
                                        span=fspan, found={"field": fname},
                                        expected={"fields": list(ftypes)})
@@ -1063,11 +1068,12 @@ class Checker:
                         if near:
                             d.fix = self._fix(fspan, near)
                         self.diags.append(d)
+                        self.bind_unknown(sub, inner)
                         continue
                     seen.add(fname)
                     self.bind_pattern(sub, ftypes[fname], inner)
                 missing = [n for n in ftypes if n not in seen]
-                if missing:
+                if missing and not unknown:
                     self.error("E2005",
                                f"`{pat.name}` pattern is missing {', '.join(f'`{m}`' for m in missing)}",
                                pat.span, expected={"missing": missing})
@@ -1099,6 +1105,18 @@ class Checker:
                 first = t
         return first
 
+    def bind_unknown(self, pat: ast.Pattern, scope: Scope) -> None:
+        """Bind names from a pattern whose field was unknown, typed ERR so uses do not cascade."""
+        if isinstance(pat, ast.VarPat):
+            if pat.name[:1].isupper() or scope.lookup(pat.name) is not None:
+                return
+            b = Binding(name=pat.name, type=ERR, span=pat.span, warn_unused=False)
+            scope.vars[pat.name] = b
+            self.all_bindings.append(b)
+        elif isinstance(pat, ast.CtorPat):
+            for _, sub, _ in pat.pids:
+                self.bind_unknown(sub, scope)
+
     def bind_pattern(self, pat: ast.Pattern, t: Any, scope: Scope) -> None:
         if isinstance(pat, ast.WildPat):
             return
@@ -1126,6 +1144,7 @@ class Checker:
                 if fname not in ftypes:
                     self.error("E2041", f"unknown field `{fname}` on `{pat.name}`", fspan,
                                expected={"fields": list(ftypes)})
+                    self.bind_unknown(sub, scope)
                     continue
                 seen.add(fname)
                 self.bind_pattern(sub, ftypes[fname], scope)

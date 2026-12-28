@@ -318,7 +318,11 @@ class Parser:
             if self.at_sym(","):
                 self.next()
                 continue
-            break
+            if self.at_sym("}"):
+                break
+            if self.toks[self.i - 1].text == "}":
+                continue  # a brace-terminated arm body needs no comma
+            raise self.err(self.peek(), "expected `,` between match arms")
         end = self.expect_sym("}")
         return ast.Match(scrutinee=scrut, arms=arms, span=self.span(start, end))
 
@@ -369,6 +373,8 @@ class Parser:
             self.expect_sym(";")
             stmts.append(ast.LetStmt(name=name.text, type=ty, expr=expr, span=self.span(ltok)))
         body = self.parse_expr()
+        if self.at_sym(";"):
+            self.next()  # a trailing `;` after the block's last expression is tolerated
         end = self.expect_sym("}")
         return ast.Block(stmts=stmts, expr=body, span=self.span(start, end))
 
