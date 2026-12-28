@@ -236,6 +236,7 @@ clause errors [--json]
 clause holes FILE [--json]
 clause fill FILE HOLE EXPR
 clause migrate FILE [--to 2]
+clause mcp
 clause version
 ```
 
@@ -273,6 +274,12 @@ expression into one, re-checks, and writes the file only if the result checks.
 `clause migrate FILE [--to 2]` rewrites the `lang` header and applies the `fix` loop,
 so a `lang 1` contract that returns `NeedsApproval` gets the `[approval]` effect row
 its rules need.
+
+`clause mcp` (installed as `clause-mcp` too) runs an MCP server over stdio:
+newline-delimited JSON-RPC 2.0, tools `clause_check`, `clause_fmt`, `clause_diff`,
+`clause_reference`, `clause_errors`, `clause_holes`, `clause_fill`,
+`clause_migrate` — each the CLI verb unchanged, returning `{exit_code, stdout,
+stderr}` in a text content block.
 
 | exit | meaning |
 |---|---|

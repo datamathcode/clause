@@ -118,6 +118,7 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 | `clause holes FILE [--json]` | list typed holes (`_`) and the type each one must have |
 | `clause fill FILE HOLE EXPR` | put an expression in a hole, re-check, write the file |
 | `clause migrate FILE [--to 2]` | rewrite the `lang` header (adds `[approval]` where needed) |
+| `clause mcp` | run the MCP stdio server (`clause-mcp` is the same) |
 | `clause version` | print the version |
 
 `clause fmt` is idempotent, and `clause diff` compares canonical forms, so
@@ -129,6 +130,29 @@ nothing).
 Canonical form is semantic-only — it drops `//` comments — so the readable
 examples keep theirs, and `examples/canonical/` holds comment-free canonical
 copies that CI's `fmt-check` job gates on.
+
+## MCP server
+
+`clause mcp` (also installed as `clause-mcp`) serves the same CLI verbs as MCP
+tools over stdio — newline-delimited JSON-RPC 2.0, stdlib only:
+
+| tool | arguments |
+|---|---|
+| `clause_check` | `file`, `request?`, `fix?`, `dry_run?`, `format?` |
+| `clause_fmt` | `file`, `check?`, `in_place?` |
+| `clause_diff` | `old`, `new` |
+| `clause_reference` | — |
+| `clause_errors` | — |
+| `clause_holes` | `file` |
+| `clause_fill` | `file`, `hole`, `expr` |
+| `clause_migrate` | `file`, `to?` |
+
+Each returns `{exit_code, stdout, stderr}` as the text content: the same JSON the
+CLI prints (`verdict/v1`, `diag/v1`, `fix/v1`, `holes/v1`, `reference/v1`).
+
+```json
+{"mcpServers": {"clause": {"command": "clause-mcp"}}}
+```
 
 ## For agents
 
@@ -203,7 +227,7 @@ examples/     the HAS-SOP-001 program and its request fixtures; change-approval.
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 144 tests
+tests/        stdlib unittest — 163 tests
 ```
 
 ## Eval
@@ -217,7 +241,8 @@ injected semantic defects `clause check` rejects before any fixture runs. See
 ## Status
 
 v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI (`check`,
-`fmt`, `diff`, `reference`, `errors`, `holes`, `fill`, `migrate`, `version`);
+`fmt`, `diff`, `reference`, `errors`, `holes`, `fill`, `migrate`, `version`,
+`mcp`) plus the `clause-mcp` MCP stdio server;
 `lang 2` adds effect rows. Deferred: doc-comment export and the shared `diag/v1`
 emitter.
 

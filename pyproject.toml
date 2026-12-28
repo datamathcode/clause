@@ -15,6 +15,7 @@ keywords = ["language", "agents", "policy", "contracts"]
 
 [project.scripts]
 clause = "clause.cli:main"
+clause-mcp = "clause.mcp:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/clause"]

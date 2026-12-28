@@ -364,6 +364,13 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(_args: argparse.Namespace) -> int:
+    """Run the MCP stdio server (`clause-mcp` is the same thing)."""
+    from .mcp import serve
+
+    return serve(sys.stdin, sys.stdout)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clause", description="a small language for contracts that decide")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -405,6 +412,9 @@ def build_parser() -> argparse.ArgumentParser:
     mig.add_argument("file")
     mig.add_argument("--to", type=int, default=2, help="target lang version (default 2)")
     mig.set_defaults(func=cmd_migrate)
+
+    mcp = sub.add_parser("mcp", help="run the MCP stdio server")
+    mcp.set_defaults(func=cmd_mcp)
     
     fmt = sub.add_parser("fmt", help="format a program in canonical form")
     fmt.add_argument("file")
