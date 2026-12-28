@@ -1,0 +1,304 @@
+# clause — design
+
+Date: 2026-12-28
+Status: approved direction (David, 2026-12-28: "Write the spec file and create a repo
+under datamathcode on GitHub, public. We'll develop in public. Then proceed with building it.")
+Origin: the step-2 design deferred by `dmc-contracts` §3 ("A programming language, a
+grammar, or a parser" was a non-goal of v0.1).
+
+## 1. Intent
+
+A small, total, deterministic language whose first authors are AI agents and whose
+first job is a governance contract that returns a verdict.
+
+Three readers, and the language owes each one something specific:
+
+| reader | what they do | what the language owes them |
+|---|---|---|
+| agent | writes the program, then reads an error and edits | every defect localised to one span, with a machine-applicable fix |
+| evaluator | runs it with no model, no clock, no network | totality and determinism as type-level properties |
+| auditor | reads what was decided | one canonical printed form, and a verdict that names the rule that fired |
+
+Every rule below is justified by one of those rows, not by taste.
+
+## 2. Goals
+
+1. A syntax with no optional-meaning punctuation and no indentation significance.
+2. A type system that is decidable without a solver, local in its errors, and
+   structurally incapable of expressing a nondeterministic or partial program.
+3. One diagnostic object (`diag/v1`) shared by compile errors, boundary-decode
+   errors and adjudication reasons.
+4. A reference implementation that is stdlib-only Python: lexer, parser, checker,
+   JSON boundary decoder, evaluator, CLI.
+5. An example program that encodes the `dmc-contracts` handoff rules and returns
+   the same verdict shape.
+
+## 3. Non-goals (v0.1)
+
+- Scripting, I/O, loops, networking, concurrency.
+- A package or module system. One file is one program.
+- A formatter, an LSP, or a migration tool (see §9). `lang 1` is checked; `clause fmt`
+  and `clause migrate` are specified here and deferred.
+- Any evaluation against a model, an LLM, or a clock.
+
+## 4. Anti-goals (a failure even if the code works)
+
+- A construct with two readings.
+- A type that a reader has to hold in their head across a file to check.
+- A diagnostic that makes an agent guess which of two errors caused the other.
+- A verdict that does not name the clause that fired.
+- A grammar that changes without the header saying so.
+
+## 5. Syntax
+
+### 5.1 Laws
+
+1. **One keyword opens every declaration and statement.** `type`, `record`, `enum`,
+   `const`, `rule`, `let`, plus `if` / `match` / `try`. The parser is LL(1) after the
+   first token; nothing is context-sensitive.
+2. **Braces, never indentation.** Whitespace and newlines are insignificant. There is
+   no dedent error class.
+3. **Trailing commas are accepted; the canonical printer drops them.** The parser is
+   tolerant exactly where writers are inconsistent (whitespace, trailing comma, CRLF,
+   BOM) and strict everywhere else.
+4. **Every conditional is closed.** `if` has an `else`; `match` must be exhaustive.
+   There is no truthy value and no statement whose missing else-arm is the bug.
+5. **One canonical printed form.** The canonical printer inserts parentheses around
+   every nested operator, so precedence is never something a reader reconstructs.
+   (Printer deferred to v0.2; the parse-time precedence table is fixed here.)
+6. **`//` only; no block comments.** `///` attaches to the declaration below it and
+   is reserved for export into the audit document.
+
+Identifiers are ASCII: `lower_snake` for values, functions and fields;
+`UpperCamel` for types and constructors.
+
+### 5.2 File structure
+
+```
+file     := "lang" INT "program" IDENT decl* EOF
+decl     := type_decl | record_decl | enum_decl | const_decl | rule_decl
+```
+
+One file is one program. There are no imports; the prelude (§8) is implicit.
+The `lang` header is the grammar version and is the first token of the file.
+
+### 5.3 Grammar
+
+```
+type_decl   := ["opaque"] "type" IDENT "=" type ";"
+record_decl := "record" IDENT "{" [field ("," field)* [","]] "}"
+enum_decl   := "enum" IDENT "{" [variant ("," variant)* [","]] "}"
+const_decl  := "const" IDENT ":" type "=" expr ";"
+rule_decl   := ["export"] "rule" IDENT "(" [param ("," param)* [","]] ")"
+               ":" type "=" expr ";"
+
+field   := IDENT ":" type
+variant := IDENT ["{" [field ("," field)* [","]] "}"]
+param   := IDENT ":" type
+
+type    := IDENT ["<" type ("," type)* ">"] { "(" refine_arg ("," refine_arg)* [","] ")" }
+refine_arg := IDENT [":" literal]
+
+expr    := "if" expr "then" expr "else" expr
+         | "match" expr "{" arm ("," arm)* [","] "}"
+         | "{" let_stmt* expr "}"
+         | or
+or      := and ("or" and)*
+and     := unary ("and" unary)*
+unary   := "not" unary | cmp
+cmp     := add (("==" | "!=" | "<" | "<=" | ">" | ">=") add)?     // non-associative
+add     := neg (("+" | "-") neg)*
+neg     := "-" neg | postfix
+postfix := atom ("." IDENT)*
+
+let_stmt := "let" IDENT [":" type] "=" expr ";"
+
+atom    := literal
+         | "[" [expr ("," expr)* [","]] "]"
+         | "(" expr ")"
+         | "try" IDENT "(" expr ")"
+         | "|" IDENT ("," IDENT)* "|" expr
+         | IDENT "{" [init ("," init)* [","]] "}"
+         | IDENT "(" [expr ("," expr)* [","]] ")"
+         | IDENT
+
+init    := IDENT ":" expr
+arm     := pattern "=>" expr
+pattern := "_" | "true" | "false" | IDENT
+         | IDENT "{" [pid ("," pid)* [","]] "}"
+pid     := IDENT [":" pattern]
+literal := INT | STRING | "true" | "false"
+```
+
+Precedence, loosest first: `if`/`match`/block, `or`, `and`, `not`, comparisons,
+`+ -`, `.field`, atoms. Comparisons do not chain: `a < b < c` is a syntax error
+(`E1004`), not a guess.
+
+`STRING` is double-quoted, with `\" \\ \n \t \{` escapes. `{expr}` inside a string is
+interpolation; it is the one place a brand widens to `Text` (T2).
+
+### 5.4 Construction and patterns never bind positionally
+
+A variant's fields are named. Construction is `Variant { field: expr }` and matching
+is `Variant { field: pattern }`; both allow punning (`Handoff { from, to }`). There is
+no positional constructor or pattern form, so swapping two same-typed fields cannot
+compile into a silent bug. Unit variants (`Allow`, `None`) are written bare.
+
+A bare identifier in pattern position is a unit variant if the scrutinee's type has
+one by that name. An `UpperCamel` name that is **not** a variant of the scrutinee is
+an error (`E2007`) — never a binding — so a mistyped variant cannot pass as a
+variable. A `lower_snake` name binds, and binding a constructor's name is an error
+(`E2006`), so the two readings never collide in a valid program.
+
+A constructor literal is not a valid `match` scrutinee without parentheses
+(`match r {` would otherwise be read as `r { … }`); write `match (Some { … }) {`.
+
+## 6. Type system
+
+Types: `Bool`, `Int`, `Text`, `List<T>`, `Option<T>`, `record`, `enum`, and an opaque
+brand (`opaque type X = Base(…)`). Built-in parametric types are `List` and `Option`;
+there are no user generics.
+
+| id | rule | what it prevents |
+|---|---|---|
+| T1 | `record` and `enum` are **nominal**. Two records with identical fields are different types. | swapping a `HandoffSpec` for a `Seat` |
+| T2 | **No implicit conversion**, with two exceptions and no others: (a) refinement forgetting — a value of `Text(pat: …)` or `List<T>(nonempty)` may be used where `Text` / `List<T>` is expected; (b) `{x}` interpolation accepts any displayable value and yields `Text`. A **brand never forgets**. | `Int`→`Text` coercion; losing the proof that a name is a valid `SeatId` |
+| T3 | **Brands**: `opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$")`. `SeatId("ml-research")` is checked at compile time (literal argument only); `try SeatId(e)` returns `Option<SeatId>` and checks at run time. | `SeatId` and `HandoffId` are both strings and must not be interchangeable |
+| T4 | **Total**: no `null`, no exceptions, no `panic`. Absence is `Option<T>`. `match` is exhaustive. No user recursion; the rule call graph is acyclic; types may not be recursive. | the evaluator never dies mid-contract |
+| T5 | **Deterministic by construction**: no effect syntax exists — no clock, env, I/O, randomness. No map type: only order-bearing collections. No floats. | same contract + same request = same verdict on every seat |
+| T6 | **Local typing**: every signature is written. `let` inference is bottom-up and monomorphic. Function types occur only in builtin signatures; a lambda may only be a builtin argument and cannot escape. | solver-style "expected X because somewhere far away Y" errors |
+| T7 | **No shadowing**: a name is bound once on a scope chain. An unused `let` is a warning. | losing track of which `from` is which |
+| T8 | **Refinements come from a closed catalogue**: `pat` on `Text`, `min`/`max` on `Int`, `nonempty` on `List`. There are no user predicates. | undecidable checks and vague errors |
+| T9 | Constraints that matter are types: the prelude's `Deny { reasons: List<Reason>(nonempty) }`. | "a deny must name a reason" stops being a convention |
+
+A refinement is satisfied only by (a) a literal that validates at compile time,
+(b) a value decoded at the JSON boundary, or (c) the brand constructor under `try`.
+There is no cast.
+
+**Checking** is bidirectional with no unification variables: synthesis upward from
+atoms, checking downward from declared types. Every type error is therefore
+`expected T, found U` where `expected` carries the span it came from.
+
+## 7. Prelude, entry point, CLI
+
+The prelude is written in the language itself and parsed with it:
+
+```
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+```
+
+A program must export exactly one rule:
+
+```
+export rule decide(req: <T>): Verdict
+```
+
+`<T>` is any decodable type (record, enum, primitive, `List`, `Option`, brand). The
+request JSON is decoded at the boundary: an enum decodes from an object whose
+`kind` names a variant, a record from an object of its fields, and a brand from its
+base followed by a refinement check. Unknown fields are an error: a typo must not pass.
+
+CLI (v0.1):
+
+```
+clause check FILE [REQUEST.json] [--format json|text]
+clause version
+```
+
+| exit | meaning |
+|---|---|
+| 0 | allow (or, without a request, the program checks) |
+| 1 | needs_approval |
+| 2 | deny |
+| 3 | compile or decode error; diagnostics on stderr |
+
+Verdict on stdout:
+
+```json
+{"verdict": "deny", "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}]}
+```
+
+## 8. Error format — `diag/v1`
+
+One object for compile errors, decode errors and adjudication reasons.
+
+```json
+{
+  "schema": "diag/v1",
+  "id": "E2041",
+  "severity": "error",
+  "text": "unknown field `RiskClasss` on record `Change`",
+  "span": { "file": "examples/has-sop-001.clause",
+            "start_byte": 1121, "end_byte": 1131, "line": 41, "col": 12 },
+  "found":    { "field": "RiskClasss" },
+  "expected": { "fields": ["requested_by", "action", "target", "risk_class"] },
+  "fix":      { "start_byte": 1121, "end_byte": 1131, "text": "risk_class" },
+  "related":  [{ "span": { "file": "examples/has-sop-001.clause", "line": 12, "col": 3 },
+                 "text": "`Change` declared here" }]
+}
+```
+
+Rules:
+
+- **R1 one defect per diagnostic.** Cascades are suppressed: a node whose type failed
+  is poisoned and errors that depend on it are not reported.
+- **R2 `id` and the structured fields are the API; `text` is not.** Tests assert on
+  `id`, `found`, `expected`, never on prose.
+- **R3 `fix` is present iff the repair is unambiguous**, and is a byte-span
+  replacement — never an instruction in prose.
+- **R4 deterministic order** (file, then start byte), capped at 10 per file and 50 per
+  run, with `"truncated": true` and `total`.
+- **R5 byte offsets are authoritative**; line and col are derived, 1-based.
+- **R6 both renderings come from the one object.** `--format json` is the default
+  (the agent is the first reader); `--format text` is the human rendering.
+- **R7 ASCII, no colour.** Carets, not box drawing.
+- **R8 exit codes** as §7.
+
+Code map (append-only; a code is never reused):
+
+| range | meaning |
+|---|---|
+| `E1xxx` | syntax: `E1001` unexpected token, `E1002` unsupported `lang` version, `E1003` bad literal, `E1004` chained comparison |
+| `E2xxx` | names: `E2001` unknown name, `E2002` duplicate declaration, `E2003` unknown type, `E2004` duplicate field, `E2005` missing field, `E2006` reserved name, `E2007` unknown variant, `E2041` unknown field |
+| `E3xxx` | types: `E3001` mismatch, `E3002` arity, `E3004` empty list needs an expected type, `E3005` refinement rejected, `E3006` brand constructor needs a literal, `E3007` empty where `nonempty` required, `E3008` bad `decide` signature, `E3009` field access on non-record, `E3010` `try` on a non-brand |
+| `E4xxx` | `E4001` non-exhaustive match, `E4002` match on a type that cannot be matched, `W4002` unreachable arm, `W2001` unused binding |
+| `E5xxx` | `E5001` type cycle, `E5002` rule recursion |
+| `D1xxx` | decode: `D1000` malformed JSON, `D1001` missing field, `D1002` wrong JSON type, `D1003` unknown field, `D1004` refinement rejected, `D1005` unknown variant, `D1006` type is not decodable |
+
+`fix` is populated for: unknown field (`E2041`), unknown name (`E2001`), unknown type
+(`E2003`), unknown variant (`E2007`), and a brand constructor that needs `try`
+(`E3006`, as `try ` wrapped around the call).
+
+## 9. Versioning
+
+`lang 1` is checked against the compiler's supported set; a newer version fails with
+`E1002` naming the versions the compiler supports, never a parse error.
+
+Grammar changes increment `lang` and ship with a migration (`clause migrate --from 1
+--to 2`), which is deferred. Diagnostic codes are append-only across grammar versions.
+
+## 10. Deferred to v0.2
+
+`clause fmt` and `clause fmt --check` · `clause migrate` · doc-comment export into the
+audit document · `Int` division and `Text` ordering · more builtins (each addition is a
+spec change) · a shared `diag/v1` emitter in `dmc-contracts` so both implementations
+print the same diagnostics.
+
+## 11. Open questions
+
+- Should `diag/v1` be adopted by the `dmc-contracts` JSON Schema validator too? (§10)
+- Is the `clause` name settled for a public repository, or a working title? The PyPI
+  distribution name is `clause-lang`; the import name and CLI are `clause`.
+- The claim that lower grammar ambiguity reduces agent repair turns is unmeasured.
+  The test: N models write the ten `dmc-contracts` §5.4 rules; count compile errors,
+  repair turns and tokens-to-green.
