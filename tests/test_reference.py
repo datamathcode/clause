@@ -30,22 +30,24 @@ class TestReference(unittest.TestCase):
         self.assertEqual(code, 0)
         doc = json.loads(out)
         self.assertEqual(doc["schema"], "reference/v1")
-        self.assertEqual(doc["lang"], 1)
+        self.assertEqual(doc["lang"], 2)
+        self.assertEqual(doc["langs"], [1, 2])
         self.assertEqual(doc["checker"], __version__)
         self.assertEqual(doc["entry"], "export rule decide(r: <RequestType>): Verdict")
         self.assertEqual(doc["exit_codes"], {"0": "allow", "1": "needs_approval",
                                              "2": "deny", "3": "diagnostics"})
         self.assertEqual(doc["refinements"], ["pat", "min", "max", "nonempty"])
+        self.assertEqual(doc["effects"], ["approval"])
         self.assertIn("enum Verdict", doc["prelude"])
         self.assertEqual(len(doc["builtins"]), 9)
-        self.assertEqual(len(doc["errors"]), 36)
+        self.assertEqual(len(doc["errors"]), 39)
 
     def test_errors_json_matches_the_reference_section(self):
         code, out = run("errors", "--json")
         self.assertEqual(code, 0)
         doc = json.loads(out)
         self.assertEqual(doc["schema"], "errors/v1")
-        self.assertEqual(doc["lang"], 1)
+        self.assertEqual(doc["lang"], 2)
         self.assertEqual(doc["checker"], __version__)
         self.assertEqual(doc["errors"], reference()["errors"])
 

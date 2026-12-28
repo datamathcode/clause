@@ -117,6 +117,7 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 | `clause errors [--json]` | the diagnostic-code registry, with which codes carry a `fix` |
 | `clause holes FILE [--json]` | list typed holes (`_`) and the type each one must have |
 | `clause fill FILE HOLE EXPR` | put an expression in a hole, re-check, write the file |
+| `clause migrate FILE [--to 2]` | rewrite the `lang` header (adds `[approval]` where needed) |
 | `clause version` | print the version |
 
 `clause fmt` is idempotent, and `clause diff` compares canonical forms, so
@@ -135,7 +136,7 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 36 error codes, ~4.8 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 39 error codes, ~5.2 KB
 clause errors --json       # errors/v1: id, kind, text, fix
 clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
@@ -144,6 +145,12 @@ clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and spa
 context expects (the goal), and a program with holes type-checks but cannot be
 evaluated. `clause holes` lists the goals; `clause fill` puts an expression in one
 and re-checks.
+
+`lang 2` adds **effect rows**: `rule f(x: T): R [approval] = …` declares the only
+effect, `approval` — the right to return `NeedsApproval`, a capability and not an
+operation. A rule without it may not return `NeedsApproval`, and calling a rule
+carries the effect. `clause migrate FILE --to 2` rewrites the header and adds the
+row where it is needed.
 
 Diagnostics are `diag/v1` objects on stderr. Structured fields (`id`, `span`,
 `found`, `expected`, `fix`) are the API; `text` is not. A `fix` is a byte-span
@@ -181,7 +188,7 @@ it was decided against —
 | T2 | no implicit conversion; refinement forgetting and `{expr}` interpolation are the only two |
 | T3 | `opaque type X = Text(pat: …)` is a brand: `X("lit")` is checked at compile time, `try X(e)` returns `Option<X>` |
 | T4 | total: no null, no exceptions, exhaustive `match`, no recursion, types may not cycle |
-| T5 | deterministic: no effect syntax exists; no map type; no floats |
+| T5 | deterministic: no effectful primitive exists (no clock, env, I/O, randomness); the only effect a row may grant is `approval`, a right to return NeedsApproval (lang 2) |
 | T6 | local typing: every signature written, no solver, no user generics |
 | T7 | no shadowing |
 | T8 | refinements come from a closed catalogue: `pat`, `min`, `max`, `nonempty` |
@@ -196,7 +203,7 @@ examples/     the HAS-SOP-001 program and its request fixtures
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 131 tests
+tests/        stdlib unittest — 141 tests
 ```
 
 ## Eval
@@ -210,8 +217,9 @@ injected semantic defects `clause check` rejects before any fixture runs. See
 ## Status
 
 v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI (`check`,
-`fmt`, `diff`, `reference`, `errors`, `version`). Deferred: `clause migrate`,
-doc-comment export, and the shared `diag/v1` emitter.
+`fmt`, `diff`, `reference`, `errors`, `holes`, `fill`, `migrate`, `version`);
+`lang 2` adds effect rows. Deferred: doc-comment export and the shared `diag/v1`
+emitter.
 
 ## Develop
 

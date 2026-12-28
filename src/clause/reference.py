@@ -24,6 +24,8 @@ EXIT_CODES = {"0": "allow", "1": "needs_approval", "2": "deny", "3": "diagnostic
 
 REFINEMENTS = ["pat", "min", "max", "nonempty"]
 
+EFFECTS = ["approval"]
+
 BUILTINS = [
     {"name": "len", "signature": "len(xs: List<T>) -> Int"},
     {"name": "contains", "signature": "contains(xs: List<T>, x: T) -> Bool"},
@@ -42,6 +44,7 @@ ERRORS = [
     {"id": "E1002", "kind": "syntax", "text": "unsupported `lang` version", "fix": False},
     {"id": "E1003", "kind": "syntax", "text": "bad literal", "fix": False},
     {"id": "E1004", "kind": "syntax", "text": "chained comparison", "fix": False},
+    {"id": "E1005", "kind": "syntax", "text": "an effect row needs `lang 2`", "fix": False},
     {"id": "E2001", "kind": "name", "text": "unknown name", "fix": True},
     {"id": "E2002", "kind": "name", "text": "duplicate declaration", "fix": False},
     {"id": "E2003", "kind": "name", "text": "unknown type", "fix": True},
@@ -61,6 +64,8 @@ ERRORS = [
     {"id": "E3010", "kind": "type", "text": "`try` on a non-brand", "fix": False},
     {"id": "E3011", "kind": "type", "text": "a hole needs an expected type", "fix": False},
     {"id": "E3012", "kind": "type", "text": "cannot evaluate a program that still has holes", "fix": False},
+    {"id": "E3013", "kind": "type", "text": "an effect is required and not declared", "fix": False},
+    {"id": "E3014", "kind": "type", "text": "unknown effect", "fix": False},
     {"id": "E4001", "kind": "match", "text": "non-exhaustive match", "fix": False},
     {"id": "E4002", "kind": "match", "text": "match on a type that cannot be matched", "fix": False},
     {"id": "W4002", "kind": "warning", "text": "unreachable arm", "fix": False},
@@ -95,7 +100,9 @@ def reference() -> dict:
         "checker": __version__,
         "entry": ENTRY,
         "exit_codes": EXIT_CODES,
+        "langs": sorted(SUPPORTED_LANG),
         "refinements": REFINEMENTS,
+        "effects": EFFECTS,
         "builtins": BUILTINS,
         "prelude": PRELUDE,
         "errors": ERRORS,

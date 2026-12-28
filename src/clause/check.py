@@ -35,6 +35,11 @@ enum Verdict {
 """
 
 
+# lang 2: the closed set of effects a rule may declare. `approval` is the right
+# to return NeedsApproval — a capability, never an operation.
+KNOWN_EFFECTS = {"approval"}
+
+
 class _ErrType:
     def __repr__(self) -> str:
         return "<error>"
@@ -80,6 +85,7 @@ class RuleInfo:
     ret: Any
     node: ast.RuleDecl
     exported: bool = False
+    effects: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -144,6 +150,11 @@ class Checker:
         self.diags: list[Diagnostic] = []
         self.warnings: list[Diagnostic] = []
         self.holes: list[HoleInfo] = []
+        self.current_effects: frozenset[str] = frozenset()
+        self.current_rule = None
+
+    def _lang(self) -> int:
+        return getattr(getattr(self, "program", None), "lang", 1)
 
     # -- diagnostics --------------------------------------------------------
 
@@ -160,6 +171,15 @@ class Checker:
         """The leading identifier's own span when the node span also covers arguments."""
         return self.src.span(span.cs, span.cs + len(name))
 
+    def _approval_fix(self) -> dict | None:
+        """` [approval]` appended to the current rule's return type."""
+        rule = getattr(self, "current_rule", None)
+        if rule is None:
+            return None
+        span = rule.ret.span
+        return {"start_byte": span.start, "end_byte": span.end,
+                "text": self.src.text[span.cs:span.ce] + " [approval]"}
+
     # -- entry --------------------------------------------------------------
 
     def run(self, program: ast.Program) -> Checked:
@@ -173,6 +193,7 @@ class Checker:
         self.all_bindings: list[Binding] = []
         self._alias_stack: list[str] = []
         self.holes = []
+        self.current_effects = frozenset()
 
         self.load_prelude()
         self.register(program.decls)
@@ -339,6 +360,15 @@ class Checker:
                     info.ret = ret
                     info.node = d
                     info.exported = d.exported
+                    effects = set()
+                    for eff in d.effects:
+                        if eff not in KNOWN_EFFECTS:
+                            self.error("E3014",
+                                       f"unknown effect `{eff}`; the effects are "
+                                       f"{', '.join(sorted(KNOWN_EFFECTS))}", d.span)
+                        else:
+                            effects.add(eff)
+                    info.effects = frozenset(effects)
             elif isinstance(d, ast.ConstDecl):
                 t = self.resolve(d.type)
                 info = self.consts.get(d.name)
@@ -498,7 +528,11 @@ class Checker:
                 b = Binding(name=name, type=t, span=span, warn_unused=False)
                 scope.vars[name] = b
                 self.all_bindings.append(b)
+            self.current_effects = info.effects
+            self.current_rule = d
             self.check(d.body, info.ret, scope)
+            self.current_effects = frozenset()
+            self.current_rule = None
             for b in self.all_bindings:
                 if b.warn_unused and not b.used and not b.name.startswith("_"):
                     self.warn("W2001", f"`{b.name}` is bound but never used", b.span)
@@ -823,6 +857,11 @@ class Checker:
             info = self.decls[expr.name]
             self.check_inits(expr, [(n, t) for n, t, _ in info.fields], scope)
             return Named(expr.name)
+        if (expr.name == "NeedsApproval" and self._lang() >= 2
+                and "approval" not in self.current_effects):
+            self.error("E3013",
+                       "`NeedsApproval` needs the `approval` effect; add `[approval]` to its row",
+                       expr.span, fix=self._approval_fix())
         if expr.name in self.variants:
             v = self.variants[expr.name]
             self.check_inits(expr, [(n, t) for n, t, _ in v.fields], scope)
@@ -894,6 +933,11 @@ class Checker:
                 return ERR
             for arg, (_, pt, _) in zip(expr.args, info.params):
                 self.check(arg, pt, scope)
+            if self._lang() >= 2 and not info.effects <= self.current_effects:
+                missing = ", ".join(sorted(info.effects - self.current_effects))
+                self.error("E3013",
+                           f"calling `{name}` needs the effect {missing}; add it to its row",
+                           expr.span, fix=self._approval_fix())
             return info.ret
         if name in ("len", "contains", "all", "any", "find", "filter", "map",
                     "starts_with", "ends_with"):

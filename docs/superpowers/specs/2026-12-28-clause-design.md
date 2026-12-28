@@ -37,9 +37,9 @@ Every rule below is justified by one of those rows, not by taste.
 
 - Scripting, I/O, loops, networking, concurrency.
 - A package or module system. One file is one program.
-- An LSP or a migration tool (see §9). `lang 1` is checked; `clause migrate` is
-  specified here and deferred. The canonical printer (`clause fmt`) and semantic
-  comparison (`clause diff`) are implemented — see §7.
+- An LSP (see §9). `lang 1` and `lang 2` are checked; `clause migrate` rewrites the
+  header. The canonical printer (`clause fmt`) and semantic comparison
+  (`clause diff`) are implemented — see §7.
 - Any evaluation against a model, an LLM, or a clock.
 
 ## 4. Anti-goals (a failure even if the code works)
@@ -93,7 +93,7 @@ record_decl := "record" IDENT "{" [field ("," field)* [","]] "}"
 enum_decl   := "enum" IDENT "{" [variant ("," variant)* [","]] "}"
 const_decl  := "const" IDENT ":" type "=" expr ";"
 rule_decl   := ["export"] "rule" IDENT "(" [param ("," param)* [","]] ")"
-               ":" type "=" expr ";"
+               ":" type ["[" effect ("," effect)* [","] "]"] "=" expr ";"   // row needs lang 2
 
 field   := IDENT ":" type
 variant := IDENT ["{" [field ("," field)* [","]] "}"]
@@ -140,6 +140,16 @@ Precedence, loosest first: `if`/`match`/block, `or`, `and`, `not`, comparisons,
 `STRING` is double-quoted, with `\" \\ \n \t \{` escapes. `{expr}` inside a string is
 interpolation; it is the one place a brand widens to `Text` (T2).
 
+**Effect rows (lang 2).** A rule declaration may carry an effect row after its
+return type: `rule sender_ok(from: SeatId): Bool [approval] = …`. The effects are a
+closed set with exactly one member — `approval`, the right to return
+`NeedsApproval`. A rule without `approval` in its row may not construct
+`NeedsApproval`, and calling a rule that has it requires it in the caller's row
+(`E3013`, with a `fix` that appends `[approval]` to the rule). An unknown effect is
+`E3014`; an effect row in a `lang 1` file is `E1005`. An effect is a capability, not
+an operation — nothing was added that reads a clock, the environment, a file or the
+network.
+
 ### 5.4 Construction and patterns never bind positionally
 
 A variant's fields are named. Construction is `Variant { field: expr }` and matching
@@ -172,7 +182,7 @@ there are no user generics.
 | T2 | **No implicit conversion**, with two exceptions and no others: (a) refinement forgetting — a value of `Text(pat: …)` or `List<T>(nonempty)` may be used where `Text` / `List<T>` is expected; (b) `{x}` interpolation accepts any displayable value and yields `Text`. A **brand never forgets**. | `Int`→`Text` coercion; losing the proof that a name is a valid `SeatId` |
 | T3 | **Brands**: `opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$")`. `SeatId("ml-research")` is checked at compile time (literal argument only); `try SeatId(e)` returns `Option<SeatId>` and checks at run time. | `SeatId` and `HandoffId` are both strings and must not be interchangeable |
 | T4 | **Total**: no `null`, no exceptions, no `panic`. Absence is `Option<T>`. `match` is exhaustive. No user recursion; the rule call graph is acyclic; types may not be recursive. | the evaluator never dies mid-contract |
-| T5 | **Deterministic by construction**: no effect syntax exists — no clock, env, I/O, randomness. No map type: only order-bearing collections. No floats. | same contract + same request = same verdict on every seat |
+| T5 | **Deterministic by construction**: no effectful primitive exists — no clock, env, I/O, randomness. An effect row (lang 2) can only grant `approval`, the right to return `NeedsApproval` — a capability, never an operation. No map type: only order-bearing collections. No floats. | same contract + same request = same verdict on every seat |
 | T6 | **Local typing**: every signature is written. `let` inference is bottom-up and monomorphic. Function types occur only in builtin signatures; a lambda may only be a builtin argument and cannot escape. | solver-style "expected X because somewhere far away Y" errors |
 | T7 | **No shadowing**: a name is bound once on a scope chain. An unused `let` is a warning. | losing track of which `from` is which |
 | T8 | **Refinements come from a closed catalogue**: `pat` on `Text`, `min`/`max` on `Int`, `nonempty` on `List`. There are no user predicates. | undecidable checks and vague errors |
@@ -225,6 +235,7 @@ clause reference [--json]
 clause errors [--json]
 clause holes FILE [--json]
 clause fill FILE HOLE EXPR
+clause migrate FILE [--to 2]
 clause version
 ```
 
@@ -258,6 +269,10 @@ A program with holes still type-checks, but cannot be evaluated: `clause check
 FILE REQUEST` fails with `E3012`. `clause holes FILE [--json]` prints each hole
 (`id`, `goal`, `span`, as `holes/v1`), and `clause fill FILE HOLE EXPR` puts an
 expression into one, re-checks, and writes the file only if the result checks.
+
+`clause migrate FILE [--to 2]` rewrites the `lang` header and applies the `fix` loop,
+so a `lang 1` contract that returns `NeedsApproval` gets the `[approval]` effect row
+its rules need.
 
 | exit | meaning |
 |---|---|
@@ -344,15 +359,17 @@ Code map (append-only; a code is never reused):
 
 ## 9. Versioning
 
-`lang 1` is checked against the compiler's supported set; a newer version fails with
-`E1002` naming the versions the compiler supports, never a parse error.
+`lang 1` and `lang 2` are supported; any other version fails with `E1002` naming the
+versions the compiler supports, never a parse error.
 
-Grammar changes increment `lang` and ship with a migration (`clause migrate --from 1
---to 2`), which is deferred. Diagnostic codes are append-only across grammar versions.
+`lang 2` adds effect rows (§5.3). `clause migrate FILE --to 2` rewrites the header and
+runs the fix loop, so a `lang 1` contract that returns `NeedsApproval` gets the
+`[approval]` row its rules need. Diagnostic codes are append-only across grammar
+versions.
 
 ## 10. Deferred to v0.2
 
-`clause migrate` · doc-comment export into the
+doc-comment export into the
 audit document · `Int` division and `Text` ordering · more builtins (each addition is a
 spec change) · a shared `diag/v1` emitter in `dmc-contracts` so both implementations
 print the same diagnostics.

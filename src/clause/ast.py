@@ -84,6 +84,7 @@ class RuleDecl:
     exported: bool
     span: Span
     doc: str | None = None
+    effects: list[str] = field(default_factory=list)
 
 
 @dataclass

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 
 from . import __version__
@@ -12,7 +13,7 @@ from .check import check_program
 from .decode import decode
 from .diag import Diagnostic, DiagError, Source, order, render_text
 from .eval import EXIT_CODE, Evaluator
-from .parser import parse
+from .parser import SUPPORTED_LANG, parse
 from .printer import print_program
 
 
@@ -323,6 +324,46 @@ def cmd_fill(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_migrate(args: argparse.Namespace) -> int:
+    """Rewrite a program's `lang` header to another supported grammar version."""
+    try:
+        with open(args.file, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    src = Source(args.file, text)
+    try:
+        program = parse(src)
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src}, "json")
+        return 3
+    target = args.to
+    if target not in SUPPORTED_LANG:
+        print(f"clause: lang {target} is not supported; this compiler implements "
+              f"{', '.join(str(v) for v in sorted(SUPPORTED_LANG))}", file=sys.stderr)
+        return 3
+    if program.lang == target:
+        return 0
+    new_text = re.sub(r"^(\s*lang\s+)\d+", rf"\g<1>{target}", text, count=1, flags=re.M)
+    from .fix import fix_text
+
+    new_text = fix_text(args.file, new_text)["text"]
+    src2 = Source(args.file, new_text)
+    try:
+        check_program(src2, parse(src2))
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src2}, "json")
+        return 3
+    try:
+        with open(args.file, "w", encoding="utf-8") as fh:
+            fh.write(new_text)
+    except OSError as exc:
+        print(f"clause: cannot write {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clause", description="a small language for contracts that decide")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -359,6 +400,11 @@ def build_parser() -> argparse.ArgumentParser:
     fill.add_argument("expr", help="the expression to put in the hole")
     fill.add_argument("--format", choices=["json", "text"], default="json")
     fill.set_defaults(func=cmd_fill)
+
+    mig = sub.add_parser("migrate", help="rewrite a program's `lang` header")
+    mig.add_argument("file")
+    mig.add_argument("--to", type=int, default=2, help="target lang version (default 2)")
+    mig.set_defaults(func=cmd_migrate)
     
     fmt = sub.add_parser("fmt", help="format a program in canonical form")
     fmt.add_argument("file")

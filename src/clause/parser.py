@@ -10,7 +10,7 @@ from .lexer import Token, lex
 
 CMP_OPS = {"==", "!=", "<", "<=", ">", ">="}
 ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "{": "{", "}": "}"}
-SUPPORTED_LANG = {1}
+SUPPORTED_LANG = {1, 2}
 
 
 def _span_of(src, left, right):
@@ -25,6 +25,7 @@ class Parser:
         self.pending_docs: list[str] = []
         self.text = src.text
         self._no_ctor = 0  # >0 while parsing a match scrutinee: a bare `{` opens the arms
+        self.lang = 1
 
     # -- token helpers ------------------------------------------------------
 
@@ -98,6 +99,7 @@ class Parser:
                 f"{', '.join(str(v) for v in sorted(SUPPORTED_LANG))}",
                 code="E1002",
             )
+        self.lang = n
         self.expect_kw("program")
         name = self.expect_ident("program name")
         decls = []
@@ -208,11 +210,25 @@ class Parser:
         self.expect_sym(")")
         self.expect_sym(":")
         ret = self.parse_type()
+        effects: list[str] = []
+        if self.at_sym("["):
+            if self.lang < 2:
+                raise self.err(self.peek(), "an effect row needs `lang 2`", code="E1005")
+            self.next()
+            while not self.at_sym("]"):
+                etok = self.expect_ident("effect name")
+                effects.append(etok.text)
+                if self.at_sym(","):
+                    self.next()
+                    continue
+                break
+            self.expect_sym("]")
         self.expect_sym("=")
         body = self.parse_expr()
         end = self.expect_sym(";")
         return ast.RuleDecl(name=name.text, params=params, ret=ret, body=body,
-                            exported=exported, span=self.span(start, end))
+                            exported=exported, effects=effects,
+                            span=self.span(start, end))
 
     # -- types --------------------------------------------------------------
 

@@ -94,7 +94,8 @@ def _print_const(decl: ast.ConstDecl, base: int) -> str:
 def _print_rule(decl: ast.RuleDecl, base: int) -> list[str]:
     export = "export " if decl.exported else ""
     params = ", ".join(f"{p.name}: {_type(p.type)}" for p in decl.params)
-    head = f"{export}rule {decl.name}({params}): {_type(decl.ret)} ="
+    row = f" [{', '.join(decl.effects)}]" if decl.effects else ""
+    head = f"{export}rule {decl.name}({params}): {_type(decl.ret)}{row} ="
     body = _expr(decl.body, base + 2)
     body_lines = body.split("\n")
     out = [head, f"{_pad(base + 2)}{body_lines[0]}"]
