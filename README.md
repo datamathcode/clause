@@ -135,6 +135,14 @@ it without inventing syntax.
 
 See the design doc for the full code map and grammar.
 
+## Eval
+
+`eval/` measures the hypothesis behind the design: how many repair turns and
+tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus in
+Python, on the same 25 fixtures, with the same checker loop. See
+[`eval/README.md`](eval/README.md), and [`eval/results/`](eval/results/) for the
+runs.
+
 ## Status
 
 v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
