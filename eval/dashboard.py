@@ -74,6 +74,58 @@ def load_defects(results_dir: Path) -> dict:
     return json.loads((results_dir / "defects.json").read_text(encoding="utf-8"))
 
 
+def load_suite_summaries(results_dir: Path) -> list[tuple[str, dict]]:
+    out = []
+    for path in sorted(results_dir.glob("suite-*/summary.json")):
+        out.append((path.parent.name, json.loads(path.read_text(encoding="utf-8"))))
+    return out
+
+
+def _suite_section(suites: list[tuple[str, dict]], manifest: dict) -> str:
+    tasks = manifest.get("tasks", [])
+    tier_names = list(dict.fromkeys(t.get("tier", "?") for t in tasks))
+    if not suites:
+        return (
+            "  <section>\n"
+            "    <h2>Multi-task suite</h2>\n"
+            f"    <p>The suite is in <code>eval/tasks/</code> — {len(tasks)} tasks across "
+            f"{len(tier_names)} tiers ({esc(', '.join(tier_names))}). No model run has been "
+            "recorded yet: <code>python3 eval/suite.py --run</code> writes "
+            "<code>eval/results/suite-&lt;date&gt;/summary.json</code>, which this section "
+            "renders as a solved-rate (pass@1) table.</p>\n"
+            "  </section>\n"
+        )
+    name, summary = suites[-1]
+    rows = []
+    for g in summary.get("overall", []):
+        tiers = ", ".join(f"{t} {v['passed']}/{v['trials']}"
+                          for t, v in (g.get("by_tier") or {}).items())
+        rows.append(
+            "<tr>"
+            f"<td>{esc(g['arm'])}</td><td><code>{esc(g['model'])}</code></td>"
+            f"<td>{g['trials']}</td>"
+            f"<td>{g['passed']}/{g['trials']}</td>"
+            f"<td>{g['first_try_passes']}/{g['trials']}</td>"
+            f"<td>{esc(tiers)}</td>"
+            "</tr>")
+    return (
+        "  <section>\n"
+        f"    <h2>Multi-task suite · {esc(name)}</h2>\n"
+        "    <p>Solved within the repair-turn cap and pass@1 (first try), from "
+        "<code>eval/suite.py</code>.</p>\n"
+        "    <div class=\"wrap\">\n"
+        "    <table>\n"
+        "      <thead><tr><th>arm</th><th>model</th><th>trials</th>"
+        "<th>solved</th><th>pass@1</th><th>by tier</th></tr></thead>\n"
+        "      <tbody>\n"
+        + "\n".join(rows) + "\n"
+        "      </tbody>\n"
+        "    </table>\n"
+        "    </div>\n"
+        "  </section>\n"
+    )
+
+
 def arm_totals(summary: dict, arm: str) -> dict:
     groups = [g for g in summary["groups"] if g["arm"] == arm]
     return {
@@ -133,6 +185,9 @@ def render(results_dir: Path | None = None) -> str:
     results_dir = results_dir or RESULTS
     runs = load_runs(results_dir)
     defects = load_defects(results_dir)
+    suites = load_suite_summaries(results_dir)
+    manifest = json.loads((results_dir.parent / "tasks" / "manifest.json")
+                          .read_text(encoding="utf-8"))
     fixtures = len(json.loads((results_dir.parent / "fixtures" / "verdicts.json").read_text(
         encoding="utf-8"))["fixtures"])
 
@@ -175,13 +230,14 @@ def render(results_dir: Path | None = None) -> str:
   <code>eval/results/</code> — no number on this page is typed by hand.</p>
 
   <div class="note">
-    <strong>What this is — and is not.</strong> One contract (HAS-SOP-001,
-    {fixtures} fixtures) across {len(models)} models, two arms (clause and
-    python), {trials} trials per cell. It measures <em>authoring cost</em> — turns
-    to green, first-try passes, tokens — and <em>defect detection</em>. It is
-    <strong>not</strong> a solved-rate leaderboard: there is no multi-task suite
-    yet, so these numbers are not comparable with a 60-problem suite such as
-    VeraBench.
+    <strong>What this is — and is not.</strong> The single-contract eval below
+    (HAS-SOP-001, {fixtures} fixtures, {len(models)} models, two arms,
+    {trials} trials per cell) measures <em>authoring cost</em> and
+    <em>defect detection</em>. The multi-task suite is in <code>eval/tasks/</code>
+    ({len(manifest.get('tasks', []))} tasks across {len({t.get('tier') for t in manifest.get('tasks', [])})} tiers) and
+    runs through <code>eval/suite.py</code>; its solved-rate table appears below
+    when a run exists. Neither is comparable with a 60-problem suite such as
+    VeraBench yet.
   </div>
 
   <section>
@@ -222,6 +278,8 @@ def render(results_dir: Path | None = None) -> str:
     </table>
     </div>
   </section>
+
+{_suite_section(suites, manifest)}
 
   <section>
     <h2>Defect detection · {defects['defects']} injected defects</h2>

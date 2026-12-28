@@ -199,3 +199,18 @@ The benchmark also found a checker bug on its first run: a brand with no
 refinement (`opaque type SeatId = Text;`) crashed the checker with an
 `AttributeError` instead of reporting a diagnostic. Fixed (`brand_refs`), with
 regression tests in `tests/test_check.py` and `tests/test_defects.py`.
+
+## Multi-task suite — first run (`results/suite-2026-12-28/`)
+
+The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1
+frontier) was run once: one model, one trial per task per arm.
+
+| arm | model | solved (within repair turns) | pass@1 (first try) |
+|---|---|---|---|
+| clause | deepseek-v4.1-flash:cloud | 8/8 | 6/8 (75%) |
+| python | deepseek-v4.1-flash:cloud | 8/8 | 5/8 (62%) |
+
+One model, one trial per cell — a smoke test of the suite, not a verdict. The
+clause pass@1 misses were `spend-limit` and `approval-threshold` (which reached
+green after repair turns). `eval/suite.py` computes per-tier rates and
+`eval/dashboard.py` renders them.

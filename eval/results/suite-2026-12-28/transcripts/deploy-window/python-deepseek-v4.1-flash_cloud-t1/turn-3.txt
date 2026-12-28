@@ -1,0 +1,31 @@
+```python
+import json
+import os
+import sys
+
+def main():
+    source = sys.argv[1] if len(sys.argv) > 1 else None
+    if source is not None and os.path.exists(source):
+        with open(source) as f:
+            request = json.load(f)
+    elif source is not None and source.strip():
+        request = json.loads(source)
+    else:
+        request = json.load(sys.stdin)
+
+    weekday = request.get("weekday", False)
+    hour = request.get("hour", 0)
+    rollback_ready = request.get("rollback_ready", False)
+
+    if not weekday:
+        print("deny")
+    elif not (9 <= hour < 17):
+        print("deny")
+    elif not rollback_ready:
+        print("deny")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()
+```

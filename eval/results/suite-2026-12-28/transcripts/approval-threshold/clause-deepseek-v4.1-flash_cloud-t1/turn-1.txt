@@ -1,0 +1,45 @@
+```clause
+lang 2
+program spend_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  amount: Int
+}
+
+record Request {
+  requested_by: SeatId,
+  amount: Int,
+  approval: Option<Approval>
+}
+
+export rule decide(r: Request): Verdict effect approval =
+  if r.amount <= 100 then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "spend of {r.amount} requires approval",
+          evidence: ["{r.amount}"]
+        } },
+      Some { value } =>
+        if value.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "seat {r.requested_by} may not approve its own spend of {r.amount}",
+            evidence: ["{r.requested_by}"]
+          }] }
+        else if value.amount != r.amount then
+          Deny { reasons: [Reason {
+            clause: "approval-amount",
+            text: "approval amount {value.amount} does not match spend amount {r.amount}",
+            evidence: ["{value.amount}", "{r.amount}"]
+          }] }
+        else
+          Allow,
+    };
+```

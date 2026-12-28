@@ -1,0 +1,324 @@
+{
+ "schema": "suite-summary/v1",
+ "trials": 16,
+ "tasks": [
+  {
+   "id": "seat-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "spend-limit",
+   "tier": "smoke"
+  },
+  {
+   "id": "merge-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "deploy-window",
+   "tier": "core"
+  },
+  {
+   "id": "review-gate",
+   "tier": "core"
+  },
+  {
+   "id": "approval-threshold",
+   "tier": "stretch"
+  },
+  {
+   "id": "ticket-router",
+   "tier": "stretch"
+  },
+  {
+   "id": "has-sop-001",
+   "tier": "frontier"
+  }
+ ],
+ "groups": [
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 5,
+   "median_tokens_to_green": 28852,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 636,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2907,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3,
+   "median_tokens_to_green": 3455,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 15228,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 6283,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2721,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 1695,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 6966,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1174,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2481,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 831,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 5344,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 486,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3673,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 2072,
+   "median_diagnostics_initial": null
+  }
+ ],
+ "overall": [
+  {
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 8,
+   "passed": 8,
+   "pass_rate": 1.0,
+   "first_try_passes": 6,
+   "first_try_rate": 0.75,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 4508.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 3,
+     "trials": 3
+    },
+    "core": {
+     "passed": 2,
+     "trials": 2
+    },
+    "stretch": {
+     "passed": 2,
+     "trials": 2
+    },
+    "frontier": {
+     "passed": 1,
+     "trials": 1
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 8,
+   "passed": 8,
+   "pass_rate": 1.0,
+   "first_try_passes": 5,
+   "first_try_rate": 0.625,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 1434.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 3,
+     "trials": 3
+    },
+    "core": {
+     "passed": 2,
+     "trials": 2
+    },
+    "stretch": {
+     "passed": 2,
+     "trials": 2
+    },
+    "frontier": {
+     "passed": 1,
+     "trials": 1
+    }
+   }
+  }
+ ]
+}

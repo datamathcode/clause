@@ -53,7 +53,8 @@ class TestDashboard(unittest.TestCase):
         self.assertIn(f"{defects['defects']} injected defects", page)
         self.assertIn("D01", page)
         self.assertIn("C04", page)
-        self.assertIn("solved-rate leaderboard", page)
+        self.assertIn("Multi-task suite", page)
+        self.assertIn("6/8", page)
         self.assertIn("VeraBench", page)
 
     def test_a_stale_input_changes_the_output(self):
@@ -65,11 +66,19 @@ class TestDashboard(unittest.TestCase):
                 (dst / stamp).mkdir(parents=True)
                 (dst / stamp / "summary.json").write_text(
                     (src / stamp / "summary.json").read_text(encoding="utf-8"), encoding="utf-8")
+            for sm in src.glob("suite-*/summary.json"):
+                (dst / sm.parent.name).mkdir(parents=True, exist_ok=True)
+                (dst / sm.parent.name / "summary.json").write_text(
+                    sm.read_text(encoding="utf-8"), encoding="utf-8")
             (dst / "defects.json").write_text((src / "defects.json").read_text(encoding="utf-8"),
                                               encoding="utf-8")
             (Path(d) / "fixtures").mkdir()
             (Path(d) / "fixtures" / "verdicts.json").write_text(
                 (Path(ROOT) / "eval" / "fixtures" / "verdicts.json").read_text(encoding="utf-8"),
+                encoding="utf-8")
+            (Path(d) / "tasks").mkdir()
+            (Path(d) / "tasks" / "manifest.json").write_text(
+                (Path(ROOT) / "eval" / "tasks" / "manifest.json").read_text(encoding="utf-8"),
                 encoding="utf-8")
             out = Path(d) / "page.html"
             self.assertEqual(run("--results", str(dst), "--out", str(out)).returncode, 0)

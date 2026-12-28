@@ -1,0 +1,19 @@
+import json
+import sys
+
+KNOWN_SEATS = {"founder-ceo", "ml-research", "cody"}
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+
+    seat = request.get("seat")
+
+    if seat in KNOWN_SEATS:
+        print("allow")
+    else:
+        print("deny")
+        print(f"denied: unknown seat {seat!r}", file=sys.stderr)
+
+if __name__ == "__main__":
+    main()
