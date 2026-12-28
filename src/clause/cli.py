@@ -186,6 +186,40 @@ def print_decl(decl) -> list[str]:
     return print_decl_func(decl, 0)
 
 
+def cmd_reference(args: argparse.Namespace) -> int:
+    """Emit the language reference as data (or a compact text summary)."""
+    from .reference import reference
+
+    doc = reference()
+    if args.json:
+        print(json.dumps(doc, ensure_ascii=False, indent=1))
+        return 0
+    print(f"clause {doc['checker']} — lang {doc['lang']}")
+    print(f"entry: {doc['entry']}")
+    print(f"refinements: {', '.join(doc['refinements'])}")
+    print("builtins:")
+    for b in doc["builtins"]:
+        print(f"  {b['signature']}")
+    print(f"errors: {len(doc['errors'])} codes; use `clause errors --json`")
+    print()
+    print(doc["prelude"], end="")
+    return 0
+
+
+def cmd_errors(args: argparse.Namespace) -> int:
+    """List the diagnostic codes (or emit the errors/v1 registry)."""
+    from .reference import errors
+
+    doc = errors()
+    if args.json:
+        print(json.dumps(doc, ensure_ascii=False, indent=1))
+        return 0
+    for e in doc["errors"]:
+        fix = "  [fixable]" if e["fix"] else ""
+        print(f"{e['id']}  {e['kind']:<8s} {e['text']}{fix}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clause", description="a small language for contracts that decide")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -198,6 +232,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     version = sub.add_parser("version", help="print the version")
     version.set_defaults(func=cmd_version)
+
+    ref = sub.add_parser("reference", help="print the language reference")
+    ref.add_argument("--json", action="store_true", help="emit reference/v1 JSON")
+    ref.set_defaults(func=cmd_reference)
+
+    errs = sub.add_parser("errors", help="list the diagnostic codes")
+    errs.add_argument("--json", action="store_true", help="emit errors/v1 JSON")
+    errs.set_defaults(func=cmd_errors)
     
     fmt = sub.add_parser("fmt", help="format a program in canonical form")
     fmt.add_argument("file")

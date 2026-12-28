@@ -221,6 +221,8 @@ CLI:
 clause check FILE [REQUEST.json] [--format json|text]
 clause fmt FILE [--check] [--in-place]
 clause diff FILE1 FILE2
+clause reference [--json]
+clause errors [--json]
 clause version
 ```
 
@@ -230,6 +232,15 @@ is not canonical (0 otherwise, 3 on a parse error); `--in-place` rewrites it.
 by canonical form, so reformatting is never a semantic change (exit 0 when identical,
 1 when they differ, 3 on a parse error). `fmt` and `diff` are tooling over the same
 grammar; neither changes `lang`.
+
+`clause reference --json` emits `reference/v1`: the prelude source, builtin
+signatures, the refinement catalogue, exit codes, and the diagnostic registry —
+stamped with `checker` and `lang` so a consumer can tell whether the reference
+matches the compiler that produced it. `clause errors --json` emits `errors/v1`,
+the registry alone (`id`, `kind`, `text`, `fix`). The tables live in
+`src/clause/reference.py`; a test asserts the registry is exactly the set of codes
+the compiler raises and that the JSON stays under 6000 characters, so the whole
+language fits in a prompt.
 
 | exit | meaning |
 |---|---|
