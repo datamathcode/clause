@@ -113,3 +113,52 @@ procedure that is total, deterministic and type-checked, where `Deny { reasons:
 [] }` cannot compile and a verdict names the clause that fired. That is what
 Python + JSON Schema has to be taught per repository. If that is worth a new
 language, it is worth it for the guarantees, not the turn count.
+
+## Read it as an agent language
+
+The headline above compares clause to Python at the thing Python is for: a
+program a human writes. clause is not for that. Its writer is a model, its
+reader is a model, its judge is a checker. On that objective the run says
+something different — and the half that matters was not measured.
+
+| question | what the run says |
+|---|---|
+| Is the diagnostic enough to repair from? | Yes. In the final run 9 of 12 first submissions were green; the 3 that were not reached green after 1–2 repair turns, with the `diag/v1` array as the only feedback. |
+| Can the whole language be carried in one page? | 5.8 KB of reference was enough for four of five models to produce a compiling contract. gpt-oss:120b could not enter the language at all (0/3). |
+| Does the checker catch what a test suite would? | **Not measured.** The grader was 25 well-formed fixtures for both arms. |
+| Does the verdict carry what an auditor needs? | **Not measured, and not asked.** `task.md` asks for allow / needs_approval / deny only. The clause arm carried `clause`, `text`, `evidence` anyway; the python arm returned a bare string. |
+| Is authoring cost a problem? | Absolute numbers: 28 s vs 7 s per contract. The 4× is a ratio; the difference is 21 seconds. |
+
+The eval was built to test a claim ("a purpose-built grammar cuts repair
+turns") that the agent-language objective does not make. It measured fluency —
+a property of the model, not of the language. The criteria that matter when both
+writer and reader are models were not in the instrument.
+
+### What the objective asks that the instrument missed
+
+1. **Defect detection at zero test cost.** Inject K semantic defects into the
+   reference contract (drop a rule, flip a comparison, remove a match arm, leave
+   a field unset) and count how many `clause check` rejects before any fixture
+   runs — and how many lines of tests Python needs to catch the same K.
+2. **Provenance.** A verdict that names the clause that fired and the evidence
+   it used is what the next agent consumes. That needs `task.md` to ask for
+   reasons in both arms; today it asks for a verdict string only.
+3. **Malformed input.** Add fixtures with an unknown field and a wrong type.
+   The decoder is already in the clause contract (55 lines, 16% of it) and had
+   nothing to earn.
+4. **Edit, not only write.** Agents maintain contracts. Ask for a risk class to
+   be added to an existing contract and measure turns to green.
+
+### What follows for the language
+
+- The reference is part of the language's interface. Keep the grammar
+  specifiable in one page, and write it so the first guess is right: 8 of 13
+  diagnostics in the final run were one prior conflict (`Some { approver: … }`),
+  and gpt-oss's 0/3 was the same problem at full strength.
+- The diagnostic is the only feedback an agent gets. `fix` coverage, cascade
+  suppression, and a `clause check --fix` that applies the `fix` payload are
+  language features, not tooling.
+- Provenance is the product: a verdict is `{clause, text, evidence}`, and its
+  reasons cannot be empty. Auditing another agent's contract is what clause
+  exists for.
+- Authoring speed is a budget, not a goal. 28 s per contract is not a problem.
