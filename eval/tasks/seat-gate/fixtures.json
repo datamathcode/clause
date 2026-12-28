@@ -1,0 +1,39 @@
+{
+ "fixtures": [
+  {
+   "id": "sg-allow-cody",
+   "expect": "allow",
+   "request": {
+    "seat": "cody"
+   }
+  },
+  {
+   "id": "sg-allow-ml",
+   "expect": "allow",
+   "request": {
+    "seat": "ml-research"
+   }
+  },
+  {
+   "id": "sg-allow-ceo",
+   "expect": "allow",
+   "request": {
+    "seat": "founder-ceo"
+   }
+  },
+  {
+   "id": "sg-deny-intern",
+   "expect": "deny",
+   "request": {
+    "seat": "intern"
+   }
+  },
+  {
+   "id": "sg-deny-empty",
+   "expect": "deny",
+   "request": {
+    "seat": ""
+   }
+  }
+ ]
+}

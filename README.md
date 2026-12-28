@@ -225,9 +225,9 @@ src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tab
 docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
-eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
+eval/         the authoring eval (clause vs Python), the defect-detection benchmark, the multi-task suite (tasks/)
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 168 tests
+tests/        stdlib unittest — 174 tests
 ```
 
 ## Eval
@@ -239,7 +239,9 @@ injected semantic defects `clause check` rejects before any fixture runs. See
 [`eval/README.md`](eval/README.md) and [`eval/RESULTS.md`](eval/RESULTS.md). The
 numbers are rendered by [`eval/dashboard.py`](eval/dashboard.py) into
 [`eval/results/dashboard.html`](eval/results/dashboard.html); every figure comes
-from the JSON and CI fails if the page is stale.
+from the JSON and CI fails if the page is stale. The tiered multi-task suite
+(`eval/tasks/` — 8 tasks across smoke, core, stretch and frontier; `eval/suite.py`)
+is the solved-rate benchmark; `eval/suite.py --selftest` validates it in CI.
 
 ## Status
 

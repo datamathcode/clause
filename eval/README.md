@@ -69,6 +69,27 @@ rejected it, whether the 25 fixtures caught it, and whether the Python fixtures
 did. `tests/test_defects.py` runs the same benchmark in CI so the numbers cannot
 drift silently. Results: `RESULTS.md` § "Defect detection".
 
+## Multi-task suite
+
+`eval/tasks/` holds a tiered suite — 8 tasks: 3 `smoke`, 2 `core`, 2 `stretch`
+and 1 `frontier` (HAS-SOP-001). Each task is a directory with `task.md`,
+`fixtures.json`, `solution.clause` and `solution.py`; `eval/tasks/manifest.json`
+declares the tiers.
+
+```bash
+python3 eval/suite.py --selftest        # validate the suite; both references pass every fixture
+python3 eval/suite.py --run --models deepseek-v4.1-flash:cloud --trials 3 \
+    --out eval/results/suite-2026-12-28
+python3 eval/suite.py --summarise eval/results/suite-2026-12-28
+```
+
+Grading is the same protocol as `run_eval.py`. `pass@1` is the first-try pass
+rate; `pass_rate` counts a trial solved if it gets there within the repair-turn
+cap. `eval/dashboard.py` renders the latest `suite-*/summary.json` as a
+solved-rate table. The frontier task is a copy of the single-contract eval
+(`task.md`, `solution.*`, fixtures); `tests/test_suite.py` fails if the copy
+drifts.
+
 ## Dashboard
 
 `eval/dashboard.py` renders `eval/results/dashboard.html` from

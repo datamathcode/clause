@@ -1,0 +1,46 @@
+{
+ "fixtures": [
+  {
+   "id": "sl-allow-zero",
+   "expect": "allow",
+   "request": {
+    "amount": 0
+   }
+  },
+  {
+   "id": "sl-allow-mid",
+   "expect": "allow",
+   "request": {
+    "amount": 250
+   }
+  },
+  {
+   "id": "sl-allow-max",
+   "expect": "allow",
+   "request": {
+    "amount": 500
+   }
+  },
+  {
+   "id": "sl-deny-over",
+   "expect": "deny",
+   "request": {
+    "amount": 501
+   }
+  },
+  {
+   "id": "sl-deny-negative",
+   "expect": "deny",
+   "request": {
+    "amount": -1
+   }
+  },
+  {
+   "id": "sl-deny-huge",
+   "expect": "deny",
+   "request": {
+    "amount": 100000
+   }
+  }
+ ]
+}

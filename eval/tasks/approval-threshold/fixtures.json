@@ -1,0 +1,76 @@
+{
+ "fixtures": [
+  {
+   "id": "at-allow-small",
+   "expect": "allow",
+   "request": {
+    "requested_by": "cody",
+    "amount": 50,
+    "approval": null
+   }
+  },
+  {
+   "id": "at-allow-100",
+   "expect": "allow",
+   "request": {
+    "requested_by": "cody",
+    "amount": 100,
+    "approval": null
+   }
+  },
+  {
+   "id": "at-needs-101",
+   "expect": "needs_approval",
+   "request": {
+    "requested_by": "cody",
+    "amount": 101,
+    "approval": null
+   }
+  },
+  {
+   "id": "at-allow-approved",
+   "expect": "allow",
+   "request": {
+    "requested_by": "cody",
+    "amount": 250,
+    "approval": {
+     "approver": "founder-ceo",
+     "amount": 250
+    }
+   }
+  },
+  {
+   "id": "at-deny-self",
+   "expect": "deny",
+   "request": {
+    "requested_by": "cody",
+    "amount": 250,
+    "approval": {
+     "approver": "cody",
+     "amount": 250
+    }
+   }
+  },
+  {
+   "id": "at-deny-mismatch",
+   "expect": "deny",
+   "request": {
+    "requested_by": "cody",
+    "amount": 250,
+    "approval": {
+     "approver": "founder-ceo",
+     "amount": 200
+    }
+   }
+  },
+  {
+   "id": "at-needs-large",
+   "expect": "needs_approval",
+   "request": {
+    "requested_by": "cody",
+    "amount": 5000,
+    "approval": null
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "fixtures": [
+  {
+   "id": "mg-allow-one",
+   "expect": "allow",
+   "request": {
+    "checks_green": true,
+    "approvals": 1
+   }
+  },
+  {
+   "id": "mg-allow-two",
+   "expect": "allow",
+   "request": {
+    "checks_green": true,
+    "approvals": 2
+   }
+  },
+  {
+   "id": "mg-deny-red",
+   "expect": "deny",
+   "request": {
+    "checks_green": false,
+    "approvals": 3
+   }
+  },
+  {
+   "id": "mg-deny-no-approval",
+   "expect": "deny",
+   "request": {
+    "checks_green": true,
+    "approvals": 0
+   }
+  },
+  {
+   "id": "mg-deny-both",
+   "expect": "deny",
+   "request": {
+    "checks_green": false,
+    "approvals": 0
+   }
+  }
+ ]
+}

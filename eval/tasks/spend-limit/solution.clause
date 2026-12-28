@@ -1,0 +1,22 @@
+lang 1
+program spend_limit
+
+record Request {
+  amount: Int,
+}
+
+export rule decide(r: Request): Verdict =
+  if r.amount < 0 then
+    Deny { reasons: [Reason {
+      clause: "amount-negative",
+      text: "amount {r.amount} cannot be negative",
+      evidence: ["{r.amount}"],
+    }] }
+  else if r.amount <= 500 then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "over-limit",
+      text: "amount {r.amount} is over the 500 limit",
+      evidence: ["{r.amount}"],
+    }] };

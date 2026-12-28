@@ -1,0 +1,74 @@
+{
+ "fixtures": [
+  {
+   "id": "tr-allow",
+   "expect": "allow",
+   "request": {
+    "id": "T-101",
+    "area": "billing",
+    "severity": 3,
+    "urgent": false
+   }
+  },
+  {
+   "id": "tr-allow-urgent-low",
+   "expect": "allow",
+   "request": {
+    "id": "T-102",
+    "area": "platform",
+    "severity": 2,
+    "urgent": true
+   }
+  },
+  {
+   "id": "tr-allow-high-calm",
+   "expect": "allow",
+   "request": {
+    "id": "T-103",
+    "area": "security",
+    "severity": 5,
+    "urgent": false
+   }
+  },
+  {
+   "id": "tr-needs-4",
+   "expect": "needs_approval",
+   "request": {
+    "id": "T-104",
+    "area": "billing",
+    "severity": 4,
+    "urgent": true
+   }
+  },
+  {
+   "id": "tr-needs-5",
+   "expect": "needs_approval",
+   "request": {
+    "id": "T-105",
+    "area": "security",
+    "severity": 5,
+    "urgent": true
+   }
+  },
+  {
+   "id": "tr-deny-area",
+   "expect": "deny",
+   "request": {
+    "id": "T-106",
+    "area": "marketing",
+    "severity": 1,
+    "urgent": false
+   }
+  },
+  {
+   "id": "tr-allow-low",
+   "expect": "allow",
+   "request": {
+    "id": "T-107",
+    "area": "platform",
+    "severity": 1,
+    "urgent": false
+   }
+  }
+ ]
+}

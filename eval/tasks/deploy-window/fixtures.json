@@ -1,0 +1,67 @@
+{
+ "fixtures": [
+  {
+   "id": "dw-allow",
+   "expect": "allow",
+   "request": {
+    "weekday": true,
+    "hour": 12,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-allow-start",
+   "expect": "allow",
+   "request": {
+    "weekday": true,
+    "hour": 9,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-allow-end",
+   "expect": "allow",
+   "request": {
+    "weekday": true,
+    "hour": 16,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-deny-early",
+   "expect": "deny",
+   "request": {
+    "weekday": true,
+    "hour": 8,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-deny-late",
+   "expect": "deny",
+   "request": {
+    "weekday": true,
+    "hour": 17,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-deny-weekend",
+   "expect": "deny",
+   "request": {
+    "weekday": false,
+    "hour": 12,
+    "rollback_ready": true
+   }
+  },
+  {
+   "id": "dw-deny-no-rollback",
+   "expect": "deny",
+   "request": {
+    "weekday": true,
+    "hour": 12,
+    "rollback_ready": false
+   }
+  }
+ ]
+}

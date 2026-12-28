@@ -1,0 +1,45 @@
+{
+ "schema": "suite/v1",
+ "tasks": [
+  {
+   "id": "seat-gate",
+   "tier": "smoke",
+   "title": "Allow a known seat"
+  },
+  {
+   "id": "spend-limit",
+   "tier": "smoke",
+   "title": "Spend amount within the limit"
+  },
+  {
+   "id": "merge-gate",
+   "tier": "smoke",
+   "title": "Checks green and one approval"
+  },
+  {
+   "id": "deploy-window",
+   "tier": "core",
+   "title": "Weekday, 09:00-17:00, rollback ready"
+  },
+  {
+   "id": "review-gate",
+   "tier": "core",
+   "title": "Self-review, approval, protected paths"
+  },
+  {
+   "id": "approval-threshold",
+   "tier": "stretch",
+   "title": "Threshold with an approval (lang 2, effect rows)"
+  },
+  {
+   "id": "ticket-router",
+   "tier": "stretch",
+   "title": "Brands, refinements and queues"
+  },
+  {
+   "id": "has-sop-001",
+   "tier": "frontier",
+   "title": "HAS-SOP-001 end to end"
+  }
+ ]
+}

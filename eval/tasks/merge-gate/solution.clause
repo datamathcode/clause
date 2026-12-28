@@ -1,0 +1,17 @@
+lang 1
+program merge_gate
+
+record Request {
+  checks_green: Bool,
+  approvals: Int,
+}
+
+export rule decide(r: Request): Verdict =
+  if r.checks_green and r.approvals >= 1 then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "merge-blocked",
+      text: "merge needs green checks and at least one approval",
+      evidence: ["{r.checks_green}", "{r.approvals}"],
+    }] };

@@ -1,0 +1,82 @@
+{
+ "fixtures": [
+  {
+   "id": "rg-allow",
+   "expect": "allow",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": true,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "rg-deny-self",
+   "expect": "deny",
+   "request": {
+    "author": "cody",
+    "reviewer": "cody",
+    "approved": true,
+    "paths": []
+   }
+  },
+  {
+   "id": "rg-deny-not-approved",
+   "expect": "deny",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": false,
+    "paths": []
+   }
+  },
+  {
+   "id": "rg-needs-agents",
+   "expect": "needs_approval",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": true,
+    "paths": [
+     "AGENTS.md"
+    ]
+   }
+  },
+  {
+   "id": "rg-needs-scripts",
+   "expect": "needs_approval",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": true,
+    "paths": [
+     "scripts/deploy.sh"
+    ]
+   }
+  },
+  {
+   "id": "rg-needs-gitea",
+   "expect": "needs_approval",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": true,
+    "paths": [
+     ".gitea/workflows/ci.yml"
+    ]
+   }
+  },
+  {
+   "id": "rg-allow-empty",
+   "expect": "allow",
+   "request": {
+    "author": "cody",
+    "reviewer": "lemma",
+    "approved": true,
+    "paths": []
+   }
+  }
+ ]
+}
