@@ -1,0 +1,168 @@
+==============================================================================
+QUERY: abs:"agentic programming language"
+  2019-11-14  1911.05908v1       Tractable reasoning about Agent Programming in Dynamic Preference Logic
+  2024-06-25  2406.17206v1       Model Checking of vGOAL
+  2011-10-31  1111.0041v1        On the Formal Semantics of Speech-Act Based Communication in an Agent-Oriented Programming Language
+  2015-08-11  1508.02685v1       Augmenting Agent Platforms to Facilitate Conversation Reasoning
+  2019-11-12  1911.04710v1       Aplib: Tactical Programming of Intelligent Agents
+  2015-08-11  1508.02677v1       Call Graph Profiling for Multi Agent Systems
+  2003-11-20  cs/0311024v1       Logic-Based Specification Languages for Intelligent Software Agents
+  2015-03-18  1503.05317v1       Model Checking AORTA: Verification of Organization-Aware Agents
+  2024-10-09  2410.14712v1       Abstracting Situation Calculus Action Theories
+  2017-09-08  1709.02557v1       A Rational Agent Controlling an Autonomous Vehicle: Implementation and Formal Verification
+==============================================================================
+QUERY: abs:"programming language" AND abs:"LLM agents"
+  2026-01-21  2601.15232v3       When Agents Fail: A Comprehensive Study of Bugs in LLM Agents with Automated Labeling
+  2026-04-20  2604.17699v1       SelfHeal: Empirical Fix Pattern Analysis and Bug Repair in LLM Agents
+  2024-11-04  2411.01747v3       DynaSaur: Large Language Agents Beyond Predefined Actions
+  2024-02-25  2402.16910v2       NeSy is alive and well: A LLM-driven symbolic approach for better code comment data generation and classificat
+  2026-01-01  2601.00227v1       FlashInfer-Bench: Building the Virtuous Cycle for AI-driven LLM Systems
+  2026-01-24  2601.17471v2       PatchIsland: Orchestration of LLM Agents for Continuous Vulnerability Repair
+  2026-12-15  2612.24169v1       PL-Bench: Can LLM Agents Construct Mechanized Proofs of Type System Metatheory?
+  2023-07-16  2307.07924v5       ChatDev: Communicative Agents for Software Development
+  2026-11-30  2612.00291v1       An Empirical Study of Vulnerability Localization with Third-Party Reports
+  2026-11-02  2611.03523v2       DistDebug-Bench: Can LLM Agents Diagnose Bugs in Distributed Systems?
+  2024-10-28  2410.21071v1       Automatic Generation of Benchmarks and Reliable LLM Judgment for Code Tasks
+  2026-04-30  2604.27643v1       HAVEN: Hybrid Automated Verification ENgine for UVM Testbench Synthesis with LLMs
+  2025-04-06  2504.04365v5       AutoPDL: Automatic Prompt Optimization for LLM Agents
+  2026-03-12  2603.11862v1       You Told Me to Do It: Measuring Instructional Text-induced Private Data Leakage in LLM Agents
+  2024-05-18  2405.11403v1       MapCoder: Multi-Agent Code Generation for Competitive Problem Solving
+==============================================================================
+QUERY: abs:"LLM-friendly" AND abs:"programming language"
+==============================================================================
+QUERY: abs:"language design" AND abs:"language models"
+  2024-06-11  2406.07259v1       Scientific Computing with Large Language Models
+  2011-07-23  1107.4687v2        Fence - An Efficient Parser with Ambiguity Support for Model-Driven Language Specification
+  2026-03-15  2603.14563v1       Multilingual TinyStories: A Synthetic Combinatorial Corpus of Indic Children's Stories for Training Small Lang
+  2024-09-26  2409.17892v3       EMMA-500: Enhancing Massively Multilingual Adaptation of Large Language Models
+  2023-06-05  2306.03197v1       AutoScrum: Automating Project Planning Using Large Language Models
+  2025-08-10  2508.07295v3       CCFQA: A Benchmark for Cross-Lingual and Cross-Modal Speech and Text Factuality Evaluation
+  2026-05-19  2605.19704v1       RefiningGPT: Specialized language Models for Automated Refinery Unit-level Process Diagram Synthesis
+  2026-02-14  2605.04050v1       LCM: Lossless Context Management
+  2026-12-06  2612.09503v2       HarnessArch: An Agentic Framework for Requirement-driven Architecture Design and Exploration
+  2026-02-11  2603.29592v1       Bioinspired123D: Generative 3D Modeling System for Bioinspired Structures
+  2025-12-15  2512.13298v1       MiniLingua: A Small Open-Source LLM for European Languages
+  2026-03-16  2603.15295v1       Datasets for Verb Alternations across Languages: BLM Templates and Data Augmentation Strategies
+  2025-08-22  2508.16821v2       PuzzleJAX: A Benchmark for Reasoning and Learning
+  2024-02-19  2402.11755v1       SPML: A DSL for Defending Language Models Against Prompt Attacks
+  2026-02-02  2602.02320v5       MolLangData: A Large-Scale Dataset for Molecular Structure-Language Description via a Rule-Regularized Method
+==============================================================================
+QUERY: abs:"compiler feedback" AND abs:"code generation"
+  2022-03-10  2203.05132v1       Compilable Neural Code Generation with Compiler Feedback
+  2026-01-21  2601.15188v1       Benchmarking Large Language Models for ABAP Code Generation: An Empirical Study on Iterative Improvement by Co
+  2024-05-27  2405.17057v2       ReflectionCoder: Learning from Reflection Sequence for Enhanced One-off Code Generation
+  2024-03-25  2403.16792v3       Iterative Refinement of Project-Level Code Context for Precise Code Generation with Compiler Feedback
+  2024-02-02  2402.01391v2       StepCoder: Improve Code Generation with Reinforcement Learning from Compiler Feedback
+  2026-05-14  2605.15238v2       Trellis: Bringing Compiler-Guided Repair into Agentic Code Generation
+  2025-07-25  2507.22080v2       CodeEvo: Interaction-Driven Synthesis of Code-centric Data through Hybrid and Iterative Feedback
+  2024-07-23  2407.16237v2       OriGen:Enhancing RTL Code Generation with Code-to-Code Augmentation and Self-Reflection
+  2024-07-08  2407.06153v2       What's Wrong with Your Code Generated by Large Language Models? An Extensive Study
+  2025-02-27  2502.19852v1       ConvCodeWorld: Benchmarking Conversational Code Generation in Reproducible Feedback Environments
+  2023-03-09  2303.05061v2       A Syntax-Guided Multi-Task Learning Approach for Turducken-Style Code Generation
+  2024-10-29  2410.22159v3       Training LLMs for Generating IEC 61131-3 Structured Text with Online Feedback
+  2026-07-23  2607.21677v1       Enhancing SLMs for Sustainable Code Optimization in Radio-Astronomy
+  2026-11-09  2611.11721v1       Decalage: Uncovering the Gap Between Model-Generated Reasoning and Actual Code Implementation in Small Languag
+  2025-07-18  2507.14403v1       NPUEval: Optimizing NPU Kernels with LLMs and Open Source Compilers
+==============================================================================
+QUERY: abs:"self-repair" AND abs:"code"
+  2023-06-16  2306.09896v5       Is Self-Repair a Silver Bullet for Code Generation?
+  2011-05-02  1105.0379v1        Self-Repairing Codes for Distributed Storage - A Projective Geometric Construction
+  2011-07-15  1107.3129v1        Homomorphic Self-repairing Codes for Agile Maintenance of Distributed Storage Systems
+  2022-09-15  2209.07428v4       Astromorphic Self-Repair of Neuromorphic Hardware Systems
+  2026-04-12  2604.10508v1       How Many Tries Does It Take? Iterative Self-Repair in LLM Code Generation Across Model Scales and Benchmarks
+  2025-07-24  2507.18812v1       MemoCoder: Automated Function Synthesis using LLM-Supported Agents
+  2025-02-12  2502.18487v1       AuPair: Golden Example Pairs for Code Repair
+  2010-07-31  1008.0064v1        Self-repairing Homomorphic Codes for Distributed Storage Systems
+  2011-09-21  1109.6646v1        A Non-MDS Erasure Code Scheme For Storage Applications
+  2011-09-11  1109.2317v2        An Overview of Codes Tailor-made for Better Repairability in Networked Distributed Storage Systems
+  2025-11-24  2511.18782v2       Code Summaries as Diagnostic Context for LLM-Based Program Repair
+  2025-09-29  2509.24488v1       Sanitize Your Responses: Mitigating Privacy Leakage in Large Language Models
+  2025-10-21  2510.18327v1       InspectCoder: Dynamic Analysis-Enabled Self Repair through interactive LLM-Debugger Collaboration
+  2024-03-12  2403.07974v2       LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code
+  2024-06-05  2406.03636v4       Synthetic Programming Elicitation for Text-to-Code in Very Low-Resource Programming and Formal Languages
+==============================================================================
+QUERY: abs:"type checker" AND abs:"language model"
+  2025-09-24  2509.20208v1       Play by the Type Rules: Inferring Constraints for LLM Functions in Declarative Programs
+  2025-05-20  2505.13938v4       CLEVER: A Curated Benchmark for Formally Verified Code Generation
+  2026-08-11  2608.10906v3       GitSkills: A Dataset of Agent Skills on GitHub
+  2026-07-13  2607.22683v2       Imprompt: A Language Framework for Prompt Programming
+  2026-11-22  2611.29800v1       Generating Safety-Critical Driving Scenarios from Role-Typed Signal Temporal Logic Specifications Drafted by L
+  2026-05-17  2605.17626v2       Verifiers in the Loop: Decoding Time Verification for Code Translation
+  2026-12-22  2612.36265v1       Polarized Contract Synthesis
+  2024-01-12  2401.06619v1       PyTy: Repairing Static Type Errors in Python
+==============================================================================
+QUERY: abs:"constrained decoding" AND abs:"code"
+  2024-04-30  2405.00218v3       Constrained Decoding for Secure Code Generation
+  2025-10-20  2510.17376v1       AdapTrack: Constrained Decoding without Distorting LLM's Output Intent
+  2025-08-13  2508.10111v2       Constrained Decoding of Diffusion LLMs with Context-Free Grammars
+  2026-10-26  2610.35328v2       Constrained Decoding: Harmful or Beneficial? Revisiting Its Impact on LLM Performance
+  2023-12-06  2312.03367v1       Lazy-k: Decoding for Constrained Token Classification
+  2026-06-19  2606.21619v2       When Constraints Backfire: Alignment and Incompleteness Bias in Code Generation
+  2025-04-12  2504.09246v2       Type-Constrained Code Generation with Language Models
+  2024-05-31  2405.21047v4       Grammar-Aligned Decoding
+  2026-10-26  2610.36105v1       AGDecode: Semantic Attribute Grammar Derivatives for Safety-Constrained Decoding of Large Language Models
+  2025-06-17  2506.14901v2       Combining Constrained and Unconstrained Decoding via Boosting: BoostCD and Its Application to Information Extr
+  2023-09-18  2309.09826v2       Efficient Avoidance of Vulnerabilities in Auto-completed Smart Contract Code Using Vulnerability-constrained D
+  2026-11-24  2611.32807v1       From Grammar Deltas to Token Masks: Incremental Constrained Decoding under Runtime Grammar Evolution
+  2026-01-31  2602.00612v3       Lookahead-then-Verify: Reliable Constrained Decoding for Diffusion LLMs under Context-Free Grammars
+  2026-01-12  2601.07525v2       Thinking Before Constraining: A Unified Decoding Framework for Large Language Models
+  2025-06-01  2506.00815v2       Chandomitra: Towards Generating Structured Sanskrit Poetry from Natural Language Inputs
+==============================================================================
+QUERY: abs:"verifiable code generation"
+  2025-05-29  2505.23135v3       VERINA: Benchmarking Verifiable Code Generation
+  2026-05-08  2605.08553v2       VeriContest: A Competitive-Programming Benchmark for Verifiable Code Generation
+  2026-09-30  2609.39568v1       Self-Spec Verifiable Code Generation
+  2025-10-29  2510.25975v2       SymCode: A Neurosymbolic Approach to Mathematical Reasoning via Verifiable Code Generation
+  2026-10-05  2610.05701v2       Second-Order Problem Solving for Recursive Self-Improvement in Formal Verification
+  2023-10-26  2310.17807v4       Clover: Closed-Loop Verifiable Code Generation
+  2026-05-22  2605.23772v2       Isomorphism Is Not Enough: An Agentic Audit of Verified Code Generation in Lean
+  2026-06-10  2606.12608v1       Shopping Reasoning Bench: An Expert-Authored Benchmark for Multi-Turn Conversational Shopping Assistants
+  2026-07-15  2609.18959v1       LangSelect: Cost-Aware Target-Language Routing for LLM Code Generation
+  2026-10-26  2610.36328v1       How Stable Are LLM-Generated Proofs Under Program Refactoring? A Stress Test for Verifiable Code Generation
+  2026-11-01  2611.02028v1       LARK: Lean-Assisted Reasoning for LLM-Generated GPU Kernels
+  2026-08-10  2608.09277v1       P$^{3}$: Joint Program-and-Proof Planning for Verified Code Generation
+  2024-12-09  2412.06176v1       AlphaVerus: Bootstrapping Formally Verified Code Generation through Self-Improving Translation and Treefinemen
+  2025-12-20  2512.18160v1       Propose, Solve, Verify: Self-Play Through Formal Verification
+  2025-05-20  2505.13938v4       CLEVER: A Curated Benchmark for Formally Verified Code Generation
+==============================================================================
+QUERY: abs:"policy as code"
+  2026-02-22  2602.19360v2       Compliance Management for Federated Data Processing
+  2026-05-08  2605.07728v1       SARC: A Governance-by-Architecture Framework for Agentic AI Systems
+  2025-12-29  2512.23618v1       Verifiable Off-Chain Governance
+  2016-07-12  1607.03445v3       Liquid Information Flow Control
+  2025-02-04  2502.01966v2       Optimizing Spot Instance Reliability and Security Using Cloud-Native Data and Tools
+  2026-12-23  2612.39463v1       How Safe Is Your Terraform Pipeline? A Study of CI/CD Gating Practices in Public GitHub Workflows
+  2026-03-16  2603.15799v1       Prose2Policy (P2P): A Practical LLM Pipeline for Translating Natural-Language Access Policies into Executable 
+  2026-08-12  2608.11905v1       Policy-as-logic for robust reasoning over rules
+  2026-01-10  2601.09744v1       A Governance Model for IoT Data in Global Manufacturing
+  2026-11-26  2611.35981v2       Stage by Stage: Coordinating Vision-Language-Action Policy and Code-as-Policy for Long-Horizon Manipulation
+  2025-08-16  2508.11867v1       AI-Augmented CI/CD Pipelines: From Code Commit to Production with Autonomous Decisions
+  2026-07-22  2607.20065v1       TRUST-ESD: A Risk-Calibrated and Governance-Aware AI Framework for Enterprise Strategic Decision Support Under
+  2026-08-01  2608.00660v1       Improving the Security of Containerized Workloads using Transparency and Traceability Services
+  2025-09-28  2509.23994v2       Policy-as-Prompt: Turning AI Governance Rules into Guardrails for AI Agents
+  2025-12-07  2512.11878v3       A Technical Policy Blueprint for Trustworthy Decentralized AI
+==============================================================================
+QUERY: abs:"agentic coding"
+  2026-11-03  2611.05665v1       Construct Validity of Coding Benchmarks for LLM-based Agentic Coding Tools
+  2026-06-10  2606.11864v3       CORE-Bench: A Comprehensive Benchmark for Code Retrieval in the Era of Agentic Coding
+  2026-11-11  2611.15436v1       AgentTorrent: A Dataset of Context and Harness Engineering Artifacts on GitHub
+  2026-07-15  2607.14037v2       Early Adoption of Agentic Coding Tools by GitHub Projects
+  2026-08-07  2608.07440v3       Blast Radius
+  2026-02-11  2602.10975v1       FeatureBench: Benchmarking Agentic Coding for Complex Feature Development
+  2026-09-20  2609.23859v1       Vibe-GUIDE: A Graph-based User Interface in IDEs for Oversight in Vibe Coding
+  2026-03-29  2603.27703v1       KAT-Coder-V2 Technical Report
+  2026-05-26  2605.26494v2       The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence
+  2026-12-04  2612.07467v1       Lean-Blockchain Agentic Coding: Certifying Existing Python in Lean 4
+  2026-12-14  2612.23300v1       How Programmers Express Emotions About Coding Agents: An Exploratory Analysis of Comments on Critical YouTube 
+  2026-11-13  2611.17797v1       Vision-as-a-Tool: Visual Harness for Multimodal Agentic Coding
+  2025-05-26  2505.19443v1       Vibe Coding vs. Agentic Coding: Fundamentals and Practical Implications of Agentic AI
+  2026-08-05  2608.04505v1       K-EXAONE 2.0 Technical Report
+  2026-10-26  2610.35348v1       Toward Evidence-Based Agentic Software Engineering
+==============================================================================
+QUERY: abs:"programming language for agents"
+  2020-04-11  2004.05363v1       WES: Agent-based User Interaction Simulation on Real Infrastructure
+  2015-08-11  1508.02685v1       Augmenting Agent Platforms to Facilitate Conversation Reasoning
+  2024-04-11  2404.07439v1       Behavior Trees Enable Structured Programming of Language Model Agents
+  2025-05-29  2505.23671v3       GSO: Challenging Software Optimization Tasks for Evaluating SWE-Agents
+  2021-03-14  2103.08057v1       RecSim NG: Toward Principled Uncertainty Modeling for Recommender Ecosystems
+  2024-12-24  2412.18093v1       Molly: Making Large Language Model Agents Solve Python Problem More Logically

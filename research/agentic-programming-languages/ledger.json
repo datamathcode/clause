@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://agentlanguages.dev",
+      "title": "agentlanguages.dev — Programming languages designed for AI agents to write",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 2,
+      "url": "https://negroniventurestudios.com/2026/05/20/three-camps-alike-in-dignity",
+      "title": "Three camps alike in dignity — Negroni Venture Studios",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 3,
+      "url": "https://agentlanguages.dev/languages/vera",
+      "title": "Vera — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 4,
+      "url": "https://agentlanguages.dev/languages/mog",
+      "title": "Mog — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 5,
+      "url": "https://agentlanguages.dev/languages/zero",
+      "title": "Zero — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 6,
+      "url": "https://agentlanguages.dev/languages/rattle",
+      "title": "Rattle — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 7,
+      "url": "https://agentlanguages.dev/languages/blood",
+      "title": "Blood — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 8,
+      "url": "https://agentlanguages.dev/languages/ailang",
+      "title": "AILANG — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 9,
+      "url": "https://agentlanguages.dev/languages/moonbit",
+      "title": "MoonBit — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 10,
+      "url": "https://agentlanguages.dev/languages/thermite",
+      "title": "Thermite — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 11,
+      "url": "https://agentlanguages.dev/languages/jacquard",
+      "title": "Jacquard — agentlanguages.dev",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 12,
+      "url": "https://arxiv.org/abs/2611.21298",
+      "title": "Agent-Native by Design: A Programming Language for Agentic Applications (Jac)",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 13,
+      "url": "https://arxiv.org/abs/2605.15238",
+      "title": "Trellis: Bringing Compiler-Guided Repair into Agentic Code Generation",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 14,
+      "url": "https://arxiv.org/abs/2504.09246",
+      "title": "Type-Constrained Code Generation with Language Models",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 15,
+      "url": "https://arxiv.org/abs/2606.21619",
+      "title": "When Constraints Backfire: Alignment and Incompleteness Bias in Code Generation",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 16,
+      "url": "https://arxiv.org/abs/2610.35328",
+      "title": "Constrained Decoding: Harmful or Beneficial? Revisiting Its Impact on LLM Performance",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 17,
+      "url": "https://arxiv.org/abs/2509.20208",
+      "title": "Play by the Type Rules: Inferring Constraints for LLM Functions in Declarative Programs",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 18,
+      "url": "https://arxiv.org/abs/2604.10508",
+      "title": "How Many Tries Does It Take? Iterative Self-Repair in LLM Code Generation",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 19,
+      "url": "https://arxiv.org/abs/2306.09896",
+      "title": "Is Self-Repair a Silver Bullet for Code Generation?",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 20,
+      "url": "https://arxiv.org/abs/2406.03636",
+      "title": "Synthetic Programming Elicitation for Text-to-Code in Very Low-Resource Programming and Formal Languages",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 21,
+      "url": "https://arxiv.org/abs/2603.15799",
+      "title": "Prose2Policy (P2P): A Practical LLM Pipeline for Translating Natural-Language Access Policies into Executable Rego",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 22,
+      "url": "https://arxiv.org/abs/2608.11905",
+      "title": "Policy-as-logic for robust reasoning over rules",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 23,
+      "url": "https://arxiv.org/abs/2509.23994",
+      "title": "Policy-as-Prompt: Turning AI Governance Rules into Guardrails for AI Agents",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 24,
+      "url": "https://arxiv.org/abs/2605.07728",
+      "title": "SARC: A Governance-by-Architecture Framework for Agentic AI Systems",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 25,
+      "url": "https://arxiv.org/abs/2612.24169",
+      "title": "PL-Bench: Can LLM Agents Construct Mechanized Proofs of Type System Metatheory?",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 26,
+      "url": "https://arxiv.org/abs/2612.36265",
+      "title": "Polarized Contract Synthesis (Wick)",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 27,
+      "url": "https://arxiv.org/abs/2610.35348",
+      "title": "Toward Evidence-Based Agentic Software Engineering",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 28,
+      "url": "https://arxiv.org/abs/2402.01030",
+      "title": "Executable Code Actions Elicit Better LLM Agents (CodeAct)",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 29,
+      "url": "https://arxiv.org/abs/2508.11126",
+      "title": "AI Agentic Programming: A Survey of Techniques, Challenges, and Opportunities",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 30,
+      "url": "https://arxiv.org/abs/2208.08227",
+      "title": "MultiPL-E: A Scalable and Extensible Approach to Benchmarking Neural Code Generation",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 31,
+      "url": "https://lucumr.pocoo.org/2026/2/9/a-language-for-agents",
+      "title": "A Language For Agents — Armin Ronacher",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 32,
+      "url": "https://kirancodes.me/posts/log-lang-design-llms.html",
+      "title": "Programming Language Design in the Era of LLMs: A Return to Mediocrity?",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": 33,
+      "url": "https://github.com/WyattAu/morph",
+      "title": "WyattAu/morph — specification for an agentic programming language (Lean 4)",
+      "accessed": "2026-12-28"
+    }
+  ]
+}
