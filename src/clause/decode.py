@@ -8,7 +8,7 @@ from .check import BrandInfo, Checked, EnumInfo, RecordInfo
 from .diag import Diagnostic, DiagError
 from .eval import NONE, VEnum, VRec, VSome
 from .types import (ListT, Named, OptionT, Prim, Refined,
-                    check_refinements, describe_refinement, show)
+                    brand_refs, check_refinements, describe_refinement, show)
 
 
 class Decoder:
@@ -65,11 +65,11 @@ class Decoder:
         info = self.c.decls.get(t.name)
         if isinstance(info, BrandInfo):
             value = self.decode(info.base, data, path)
-            if not check_refinements(info.base.refs, value):
+            if not check_refinements(brand_refs(info.base), value):
                 raise self.error(
                     "D1004", f"{path}: `{data}` does not satisfy `{t.name}`",
                     path, found={"value": data},
-                    expected={"refinements": describe_refinement(info.base.refs)})
+                    expected={"refinements": describe_refinement(brand_refs(info.base))})
             return value
         if isinstance(info, RecordInfo):
             return self.decode_fields(t.name, info.fields, data, path, tag=None)

@@ -33,7 +33,44 @@ class TestCli(unittest.TestCase):
     def test_allow(self):
         code, out, err = run("check", EXAMPLE, req("request-allow.json"))
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out), {"verdict": "allow", "reasons": []})
+        body = json.loads(out)
+        self.assertEqual(body["verdict"], "allow")
+        self.assertEqual(body["reasons"], [])
+        self.assertEqual(sorted(body["proof"]), ["checker", "contract", "contract_sha256",
+                                                 "lang", "request_sha256"])
+
+    def test_proof_names_the_contract_and_the_request(self):
+        import hashlib
+
+        code, out, _ = run("check", EXAMPLE, req("request-deny.json"))
+        self.assertEqual(code, 2)
+        proof = json.loads(out)["proof"]
+        with open(EXAMPLE, "rb") as fh:
+            self.assertEqual(proof["contract_sha256"], hashlib.sha256(fh.read()).hexdigest())
+        with open(req("request-deny.json"), "rb") as fh:
+            self.assertEqual(proof["request_sha256"], hashlib.sha256(fh.read()).hexdigest())
+        self.assertEqual(proof["contract"], "has_sop_001")
+        self.assertEqual(proof["lang"], 1)
+
+    def test_a_changed_contract_changes_the_proof(self):
+        import hashlib
+        import tempfile
+
+        with open(EXAMPLE, encoding="utf-8") as fh:
+            body = fh.read()
+        with tempfile.NamedTemporaryFile("w", suffix=".clause", delete=False) as fh:
+            fh.write(body + "\n// a comment changes the file\n")
+            path = fh.name
+        try:
+            code, out, _ = run("check", path, req("request-allow.json"))
+            self.assertEqual(code, 0)
+            proof = json.loads(out)["proof"]
+            with open(path, "rb") as fh:
+                self.assertEqual(proof["contract_sha256"], hashlib.sha256(fh.read()).hexdigest())
+            self.assertNotEqual(proof["contract_sha256"],
+                                json.loads(run("check", EXAMPLE, req("request-allow.json"))[1])["proof"]["contract_sha256"])
+        finally:
+            os.unlink(path)
 
     def test_deny(self):
         code, out, err = run("check", EXAMPLE, req("request-deny.json"))

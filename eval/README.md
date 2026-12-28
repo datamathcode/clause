@@ -53,6 +53,22 @@ Ollama at `http://192.168.0.185:30068/v1/chat/completions`; no key needed).
 models reason before they answer and a 4k budget truncates them before the code
 block (`finish_reason: length`, recorded in `history`).
 
+## Defect detection
+
+`eval/defects.py` answers the other half of the question — not "can a model write
+it" but "does the checker catch a wrong contract before any test runs":
+
+```bash
+python3 eval/defects.py --json eval/results/defects.json --md eval/results/defects.md
+```
+
+It injects 16 semantic defects into `solution.clause` and `solution.py` (dropped
+rules, flipped comparisons, a removed match arm, a renamed field, a changed type,
+a dropped refinement) and records, per defect, whether the clause checker
+rejected it, whether the 25 fixtures caught it, and whether the Python fixtures
+did. `tests/test_defects.py` runs the same benchmark in CI so the numbers cannot
+drift silently. Results: `RESULTS.md` § "Defect detection".
+
 ## Read it honestly
 
 - A trial that never goes green is counted as unfinished (`turns_to_green: null`),

@@ -76,6 +76,11 @@ def strip_refined(t: Any) -> Any:
     return t.base if isinstance(t, Refined) else t
 
 
+def brand_refs(base: Any) -> tuple[tuple[str, Any], ...]:
+    """Refinements a brand carries. A brand over a bare base carries none."""
+    return base.refs if isinstance(base, Refined) else ()
+
+
 def refine(base: Any, refs: tuple[tuple[str, Any], ...]) -> Any:
     return Refined(base, refs) if refs else base
 

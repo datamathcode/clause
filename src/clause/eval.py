@@ -6,7 +6,7 @@ from typing import Any
 
 from . import ast
 from .check import (BrandInfo, Checked, RecordInfo, RuleInfo)
-from .types import check_refinements
+from .types import brand_refs, check_refinements
 
 
 class VRec:
@@ -91,9 +91,9 @@ class Evaluator:
 
     # -- entry --------------------------------------------------------------
 
-    def decide(self, request_value: Any) -> dict:
+    def decide(self, request_value: Any, proof: dict | None = None) -> dict:
         value = self.call_rule("decide", [request_value])
-        return verdict(value)
+        return verdict(value, proof)
 
     def call_rule(self, name: str, args: list[Any]) -> Any:
         info: RuleInfo = self.c.rules[name]
@@ -127,7 +127,7 @@ class Evaluator:
             info = self.c.decls[expr.name]
             assert isinstance(info, BrandInfo)
             value = self.eval(expr.arg, env)
-            return VSome(value) if check_refinements(info.base.refs, value) else NONE
+            return VSome(value) if check_refinements(brand_refs(info.base), value) else NONE
         if isinstance(expr, ast.Unary):
             v = self.eval(expr.operand, env)
             return (not v) if expr.op == "not" else -v
@@ -290,19 +290,24 @@ def reason_json(value: Any) -> dict:
     return {"text": display(value), "clause": "", "evidence": []}
 
 
-def verdict(value: Any) -> dict:
+def verdict(value: Any, proof: dict | None = None) -> dict:
     if not isinstance(value, VEnum) or value.type != "Verdict":
         raise EvalError("`decide` did not return a Verdict")
     name = value.variant
+    out: dict
     if name == "Allow":
-        return {"verdict": "allow", "reasons": []}
-    if name == "NeedsApproval":
-        return {"verdict": "needs_approval",
-                "reasons": [reason_json(value.fields["reason"])]}
-    if name == "Deny":
-        return {"verdict": "deny",
-                "reasons": [reason_json(r) for r in value.fields["reasons"]]}
-    raise EvalError(f"unknown Verdict variant {name}")
+        out = {"verdict": "allow", "reasons": []}
+    elif name == "NeedsApproval":
+        out = {"verdict": "needs_approval",
+               "reasons": [reason_json(value.fields["reason"])]}
+    elif name == "Deny":
+        out = {"verdict": "deny",
+               "reasons": [reason_json(r) for r in value.fields["reasons"]]}
+    else:
+        raise EvalError(f"unknown Verdict variant {name}")
+    if proof is not None:
+        out["proof"] = proof
+    return out
 
 
 EXIT_CODE = {"allow": 0, "needs_approval": 1, "deny": 2}

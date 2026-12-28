@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 
@@ -12,6 +13,21 @@ from .decode import decode
 from .diag import Diagnostic, DiagError, Source, order, render_text
 from .eval import EXIT_CODE, Evaluator
 from .parser import parse
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _proof(program, contract_text: str, request_text: str) -> dict:
+    """verdict/v1 provenance: what contract, what input, which checker decided it."""
+    return {
+        "contract": program.name,
+        "lang": program.lang,
+        "contract_sha256": _sha(contract_text),
+        "request_sha256": _sha(request_text),
+        "checker": __version__,
+    }
 
 
 def _emit(diags: list[Diagnostic], sources: dict, fmt: str) -> None:
@@ -46,7 +62,8 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     try:
         with open(args.request, encoding="utf-8") as fh:
-            data = json.loads(fh.read())
+            request_text = fh.read()
+        data = json.loads(request_text)
     except OSError as exc:
         print(f"clause: cannot read {args.request}: {exc.strerror}", file=sys.stderr)
         return 3
@@ -57,7 +74,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     try:
         value = decode(checked, data)
-        result = Evaluator(checked).decide(value)
+        result = Evaluator(checked).decide(value, _proof(program, text, request_text))
     except DiagError as exc:
         _emit(exc.diagnostics, sources, args.format)
         return 3

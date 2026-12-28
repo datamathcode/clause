@@ -91,6 +91,7 @@ class Program:
     name: str
     decls: list[Any]
     span: Span
+    lang: int = 1
 
 
 # --- expressions ------------------------------------------------------------

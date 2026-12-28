@@ -15,7 +15,7 @@ from typing import Any
 from . import ast
 from .diag import Diagnostic, DiagError, Span
 from .types import (BOOL, INT, TEXT, ListT, Named, OptionT, Prim, Refined,
-                    assignable, check_refinements, describe_refinement,
+                    assignable, brand_refs, check_refinements, describe_refinement,
                     refinement_applies, show, strip_refined)
 
 PRELUDE = """lang 1
@@ -857,10 +857,10 @@ class Checker:
                 self.error("E3006", f"`{name}` needs a literal; use `try {name}(…)`", expr.span,
                            fix=self._fix(expr.span, "try " + self._source(expr)))
                 return ERR
-            if not check_refinements(info.base.refs, value):
+            if not check_refinements(brand_refs(info.base), value):
                 self.error("E3005", f"`{value}` does not satisfy `{name}`", arg.span,
                            found={"value": value},
-                           expected={"refinements": describe_refinement(info.base.refs)})
+                           expected={"refinements": describe_refinement(brand_refs(info.base))})
                 return ERR
             return Named(name)
         if name in self.rules:

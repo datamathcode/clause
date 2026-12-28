@@ -275,6 +275,25 @@ class TestBuiltins(unittest.TestCase):
             "rule names(xs: List<Text>): List<Int> = map(xs, |x| len([x]));")
         self.assertEqual(ids_of(text), [])
 
+    def test_brand_without_refinement_is_allowed(self):
+        # a brand over a bare base carries no refinements; it must not crash the checker
+        text = ("lang 1\nprogram t\n"
+                "opaque type SeatId = Text;\n"
+                "export rule decide(r: SeatId): Verdict = Allow;\n")
+        self.assertEqual(ids_of(text), [])
+
+    def test_try_brand_without_refinement_always_succeeds(self):
+        text = ("lang 1\nprogram t\n"
+                "opaque type SeatId = Text;\n"
+                "export rule decide(r: SeatId): Verdict =\n"
+                "  match try SeatId(\"anything at all\") {\n"
+                "    Some { value: x } => Allow,\n"
+                "    None => Deny { reasons: [Reason {\n"
+                "      clause: \"never\", text: \"unreachable\", evidence: [],\n"
+                "    }] },\n"
+                "  };\n")
+        self.assertEqual(ids_of(text), [])
+
 
 if __name__ == "__main__":
     unittest.main()

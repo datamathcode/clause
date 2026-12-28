@@ -103,7 +103,7 @@ class Parser:
         decls = []
         while self.peek().kind != "eof":
             decls.append(self.parse_decl())
-        return ast.Program(name=name.text, decls=decls,
+        return ast.Program(name=name.text, decls=decls, lang=n,
                            span=self.src.span(first.start, self.peek().end))
 
     # -- declarations -------------------------------------------------------

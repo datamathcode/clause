@@ -94,9 +94,10 @@ clause" is a compile error when violated, not a convention.
 ```
 python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/clause check examples/has-sop-001.clause examples/request-allow.json
-# {"verdict": "allow", "reasons": []}
+# {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
+#   "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.0"}}
 .venv/bin/clause check examples/has-sop-001.clause examples/request-deny.json
-# {"verdict": "deny", "reasons": [{"clause": "handoff-from", ...}]}
+# {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}
 ```
 
 Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error

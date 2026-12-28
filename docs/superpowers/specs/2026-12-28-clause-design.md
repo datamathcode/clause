@@ -227,11 +227,29 @@ clause version
 | 2 | deny |
 | 3 | compile or decode error; diagnostics on stderr |
 
-Verdict on stdout:
+Verdict on stdout is `verdict/v1`:
 
 ```json
-{"verdict": "deny", "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}]}
+{
+  "verdict": "deny",
+  "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}],
+  "proof": {
+    "contract": "has_sop_001",
+    "lang": 1,
+    "contract_sha256": "<sha256 of the contract file>",
+    "request_sha256": "<sha256 of the request file>",
+    "checker": "<compiler version>"
+  }
+}
 ```
+
+The `proof` block is what makes a verdict referable rather than merely readable:
+an approval can name the contract and the request it was granted against, and a
+re-check can tell whether either side changed. Hashes are of the file as given;
+canonical form (§10) is what will make them stable across formatting. There is no
+timestamp — T5 forbids the clock, so the same inputs produce a byte-identical
+verdict on every seat. `proof` is absent when no request was supplied
+(`clause check FILE`), because there is nothing to attribute the run to.
 
 ## 8. Error format — `diag/v1`
 

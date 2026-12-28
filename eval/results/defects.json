@@ -1,0 +1,367 @@
+{
+ "defects": 16,
+ "clause_compile_caught": 3,
+ "clause_fixture_caught": 12,
+ "python_compile_caught": 0,
+ "python_fixture_caught": 12,
+ "undetected_by_everything": 1,
+ "rows": [
+  {
+   "id": "D01",
+   "description": "inverted approver check",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "c-approved",
+     "c-wrong-approver"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "c-approved",
+     "c-wrong-approver"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D02",
+   "description": "self-approval allowed",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "c-self-approval"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "c-self-approval"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D03",
+   "description": "approval/action/target match dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "c-action-mismatch",
+     "c-target-mismatch"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "c-action-mismatch",
+     "c-target-mismatch"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D04",
+   "description": "risk gate dropped (everything allowed)",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "c-approval-missing",
+     "c-wrong-approver",
+     "c-self-approval",
+     "c-action-mismatch",
+     "c-target-mismatch"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "c-approval-missing",
+     "c-wrong-approver",
+     "c-self-approval",
+     "c-action-mismatch",
+     "c-target-mismatch"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D05",
+   "description": "self-review allowed",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "r-self-review"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "r-self-review"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D06",
+   "description": "review verdict check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "r-not-approved"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "r-not-approved"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D07",
+   "description": "stale-sha check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "r-stale-sha"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "r-stale-sha"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D08",
+   "description": "checks-green dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "r-red-checks"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "r-red-checks"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D09",
+   "description": "protected-path check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "r-protected-prefix",
+     "r-protected-exact",
+     "r-protected-dir"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "r-protected-prefix",
+     "r-protected-exact",
+     "r-protected-dir"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D10",
+   "description": "handoff sender check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "h-wrong-from"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "h-wrong-from"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D11",
+   "description": "handoff receiver check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "h-wrong-to"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "h-wrong-to"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "D12",
+   "description": "handoff field check dropped",
+   "expect": "fixtures",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": [
+     "h-missing-field",
+     "h-blank-field",
+     "h-extra-required-missing"
+    ]
+   },
+   "python": {
+    "compile": false,
+    "fixture": [
+     "h-missing-field",
+     "h-blank-field",
+     "h-extra-required-missing"
+    ]
+   },
+   "caught_by": [
+    "fixtures",
+    "python-fixtures"
+   ]
+  },
+  {
+   "id": "C01",
+   "description": "pattern names a field the enum no longer has",
+   "expect": "compile",
+   "clause": {
+    "compile": true,
+    "compile_ids": [
+     "E2001",
+     "E2041"
+    ],
+    "fixture": []
+   },
+   "python": {
+    "compile": false,
+    "fixture": []
+   },
+   "caught_by": [
+    "compile"
+   ]
+  },
+  {
+   "id": "C02",
+   "description": "match arm removed (non-exhaustive)",
+   "expect": "compile",
+   "clause": {
+    "compile": true,
+    "compile_ids": [
+     "E4001"
+    ],
+    "fixture": []
+   },
+   "python": {
+    "compile": false,
+    "fixture": []
+   },
+   "caught_by": [
+    "compile"
+   ]
+  },
+  {
+   "id": "C03",
+   "description": "field type changed under a use",
+   "expect": "compile",
+   "clause": {
+    "compile": true,
+    "compile_ids": [
+     "E3001"
+    ],
+    "fixture": []
+   },
+   "python": {
+    "compile": false,
+    "fixture": []
+   },
+   "caught_by": [
+    "compile"
+   ]
+  },
+  {
+   "id": "C04",
+   "description": "refinement dropped from an opaque type",
+   "expect": "none",
+   "clause": {
+    "compile": false,
+    "compile_ids": [],
+    "fixture": []
+   },
+   "python": {
+    "compile": false,
+    "fixture": []
+   },
+   "caught_by": []
+  }
+ ]
+}

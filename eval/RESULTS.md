@@ -140,6 +140,7 @@ writer and reader are models were not in the instrument.
    reference contract (drop a rule, flip a comparison, remove a match arm, leave
    a field unset) and count how many `clause check` rejects before any fixture
    runs — and how many lines of tests Python needs to catch the same K.
+   **Measured — see `defects.py` and the section below.**
 2. **Provenance.** A verdict that names the clause that fired and the evidence
    it used is what the next agent consumes. That needs `task.md` to ask for
    reasons in both arms; today it asks for a verdict string only.
@@ -162,3 +163,39 @@ writer and reader are models were not in the instrument.
   reasons cannot be empty. Auditing another agent's contract is what clause
   exists for.
 - Authoring speed is a budget, not a goal. 28 s per contract is not a problem.
+
+## Defect detection — what the checker catches before any test runs
+
+`eval/defects.py` injects 16 semantic defects into the reference contract
+(`solution.clause`) and into the Python baseline (`solution.py`), then asks per
+defect: does `clause check` reject it, does the 25-fixture suite catch it, and
+does Python's suite catch it. Results in `results/defects.md`.
+
+| class | n | clause checker | clause + fixtures | python + fixtures |
+|---|---|---|---|---|
+| structural (type, exhaustiveness, field) | 3 | **3 rejected, no fixtures** | 3 | 0 |
+| behavioural (dropped rule, flipped comparison) | 12 | 0 | 12 | 12 |
+| weakened contract (refinement dropped) | 1 | 0 | **0** | **0** |
+
+Three findings:
+
+1. **The checker earns its keep on structural defects.** A renamed field
+   (`E2001`/`E2041`), a removed match arm (`E4001`) and a changed field type
+   (`E3001`) are rejected before a single fixture runs. Python has no
+   equivalent: the same edits are syntax-valid and only fail when a test
+   happens to touch them.
+2. **Behavioural defects are nobody's job but the fixtures'.** Dropping a rule
+   or flipping `!=` type-checks in both languages; both arms were caught by the
+   same 12 fixtures. A checker is not a substitute for tests, and claiming
+   otherwise would be the same category error as the 4×-token headline.
+3. **One defect is caught by nothing.** Dropping the refinement from
+   `opaque type SeatId = Text(pat: …)` compiles, and every fixture still
+   passes, because all fixture seat ids are valid. **A contract can be silently
+   weakened.** That is the honest limit of the current design, and the reason
+   `clause diff` (semantic diff over canonical form) is the next feature: a
+   weakening should be a reviewable change, not an invisible one.
+
+The benchmark also found a checker bug on its first run: a brand with no
+refinement (`opaque type SeatId = Text;`) crashed the checker with an
+`AttributeError` instead of reporting a diagnostic. Fixed (`brand_refs`), with
+regression tests in `tests/test_check.py` and `tests/test_defects.py`.
