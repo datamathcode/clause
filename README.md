@@ -104,6 +104,16 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 (diagnostics on stderr as `diag/v1` JSON). Pass `--format text` for a caret
 rendering.
 
+`clause fmt` prints a program in canonical form; `--check` exits 1 if a file is
+not canonical and `--in-place` rewrites it. `clause diff` compares two programs by
+canonical form, so reformatting is never a semantic change:
+
+```
+.venv/bin/clause fmt --check examples/has-sop-001.clause   # exit 1: not canonical
+.venv/bin/clause fmt --in-place examples/has-sop-001.clause
+.venv/bin/clause diff old.clause new.clause                 # Added/Removed/Changed decls
+```
+
 ## The type system in one table
 
 | id | rule |
@@ -147,7 +157,7 @@ runs.
 ## Status
 
 v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
-(`check`, `version`). Deferred: `clause fmt`, `clause migrate`, doc-comment
+(`check`, `fmt`, `diff`, `version`). Deferred: `clause migrate`, doc-comment
 export, and the shared `diag/v1` emitter.
 
 ## Develop

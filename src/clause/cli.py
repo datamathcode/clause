@@ -1,4 +1,4 @@
-"""Command line: `clause check FILE [REQUEST]`, `clause version`."""
+"""Command line: `clause check FILE [REQUEST]`, `clause fmt`, `clause diff`, `clause version`."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .decode import decode
 from .diag import Diagnostic, DiagError, Source, order, render_text
 from .eval import EXIT_CODE, Evaluator
 from .parser import parse
+from .printer import print_program
 
 
 def _sha(text: str) -> str:
@@ -88,6 +89,103 @@ def cmd_version(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fmt(args: argparse.Namespace) -> int:
+    """Format a clause program in canonical form."""
+    try:
+        with open(args.file, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
+        return 3
+    
+    src = Source(args.file, text)
+    try:
+        program = parse(src)
+    except DiagError as exc:
+        _emit(exc.diagnostics, {args.file: src}, args.format)
+        return 3
+    
+    canonical = print_program(program)
+    
+    if args.check:
+        if text == canonical:
+            return 0
+        else:
+            print(f"{args.file}: not in canonical form", file=sys.stderr)
+            return 1
+    
+    if args.in_place:
+        with open(args.file, "w", encoding="utf-8") as fh:
+            fh.write(canonical)
+    else:
+        print(canonical, end="")
+    
+    return 0
+
+
+def cmd_diff(args: argparse.Namespace) -> int:
+    """Compare two clause programs and report semantic differences."""
+    try:
+        with open(args.file1, encoding="utf-8") as fh:
+            text1 = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file1}: {exc.strerror}", file=sys.stderr)
+        return 3
+    
+    try:
+        with open(args.file2, encoding="utf-8") as fh:
+            text2 = fh.read()
+    except OSError as exc:
+        print(f"clause: cannot read {args.file2}: {exc.strerror}", file=sys.stderr)
+        return 3
+    
+    src1 = Source(args.file1, text1)
+    src2 = Source(args.file2, text2)
+    
+    try:
+        prog1 = parse(src1)
+        prog2 = parse(src2)
+    except DiagError as exc:
+        sources = {args.file1: src1, args.file2: src2}
+        _emit(exc.diagnostics, sources, args.format)
+        return 3
+    
+    # Compare declarations
+    decls1 = {d.name: d for d in prog1.decls}
+    decls2 = {d.name: d for d in prog2.decls}
+    
+    added = set(decls2.keys()) - set(decls1.keys())
+    removed = set(decls1.keys()) - set(decls2.keys())
+    common = set(decls1.keys()) & set(decls2.keys())
+    
+    changed = []
+    for name in sorted(common):
+        d1 = decls1[name]
+        d2 = decls2[name]
+        # Compare by printing (canonical form comparison)
+        if print_decl(d1) != print_decl(d2):
+            changed.append(name)
+    
+    if not added and not removed and not changed:
+        print("No semantic differences")
+        return 0
+    
+    if added:
+        print(f"Added: {', '.join(sorted(added))}")
+    if removed:
+        print(f"Removed: {', '.join(sorted(removed))}")
+    if changed:
+        print(f"Changed: {', '.join(changed)}")
+    
+    return 1
+
+
+def print_decl(decl) -> list[str]:
+    """Helper to print a declaration for comparison."""
+    from .printer import print_decl as print_decl_func
+    return print_decl_func(decl, 0)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clause", description="a small language for contracts that decide")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -100,6 +198,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     version = sub.add_parser("version", help="print the version")
     version.set_defaults(func=cmd_version)
+    
+    fmt = sub.add_parser("fmt", help="format a program in canonical form")
+    fmt.add_argument("file")
+    fmt.add_argument("--check", action="store_true", help="exit 1 if not canonical")
+    fmt.add_argument("--in-place", action="store_true", help="write back to file")
+    fmt.add_argument("--format", choices=["json", "text"], default="json")
+    fmt.set_defaults(func=cmd_fmt)
+    
+    diff = sub.add_parser("diff", help="compare two programs")
+    diff.add_argument("file1")
+    diff.add_argument("file2")
+    diff.add_argument("--format", choices=["json", "text"], default="json")
+    diff.set_defaults(func=cmd_diff)
+    
     return parser
 
 

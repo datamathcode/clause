@@ -37,8 +37,9 @@ Every rule below is justified by one of those rows, not by taste.
 
 - Scripting, I/O, loops, networking, concurrency.
 - A package or module system. One file is one program.
-- A formatter, an LSP, or a migration tool (see §9). `lang 1` is checked; `clause fmt`
-  and `clause migrate` are specified here and deferred.
+- An LSP or a migration tool (see §9). `lang 1` is checked; `clause migrate` is
+  specified here and deferred. The canonical printer (`clause fmt`) and semantic
+  comparison (`clause diff`) are implemented — see §7.
 - Any evaluation against a model, an LLM, or a clock.
 
 ## 4. Anti-goals (a failure even if the code works)
@@ -64,9 +65,10 @@ Every rule below is justified by one of those rows, not by taste.
    else. The canonical printer drops the first two.
 4. **Every conditional is closed.** `if` has an `else`; `match` must be exhaustive.
    There is no truthy value and no statement whose missing else-arm is the bug.
-5. **One canonical printed form.** The canonical printer inserts parentheses around
-   every nested operator, so precedence is never something a reader reconstructs.
-   (Printer deferred to v0.2; the parse-time precedence table is fixed here.)
+5. **One canonical printed form.** The canonical printer (`clause fmt`) inserts
+   parentheses around every nested operator, so precedence is never something a
+   reader reconstructs. It is idempotent: `fmt(fmt(x)) == fmt(x)`, and it drops the
+   trailing comma and trailing `;` that law 3 tolerates.
 6. **`//` only; no block comments.** `///` attaches to the declaration below it and
    is reserved for export into the audit document.
 
@@ -213,12 +215,21 @@ request JSON is decoded at the boundary: an enum decodes from an object whose
 `kind` names a variant, a record from an object of its fields, and a brand from its
 base followed by a refinement check. Unknown fields are an error: a typo must not pass.
 
-CLI (v0.1):
+CLI:
 
 ```
 clause check FILE [REQUEST.json] [--format json|text]
+clause fmt FILE [--check] [--in-place]
+clause diff FILE1 FILE2
 clause version
 ```
+
+`clause fmt` prints the canonical form of a program. `--check` exits 1 if the file
+is not canonical (0 otherwise, 3 on a parse error); `--in-place` rewrites it.
+`clause diff` reports added, removed and changed declarations between two programs
+by canonical form, so reformatting is never a semantic change (exit 0 when identical,
+1 when they differ, 3 on a parse error). `fmt` and `diff` are tooling over the same
+grammar; neither changes `lang`.
 
 | exit | meaning |
 |---|---|
@@ -246,7 +257,8 @@ Verdict on stdout is `verdict/v1`:
 The `proof` block is what makes a verdict referable rather than merely readable:
 an approval can name the contract and the request it was granted against, and a
 re-check can tell whether either side changed. Hashes are of the file as given;
-canonical form (§10) is what will make them stable across formatting. There is no
+formatting a contract to canonical form (`clause fmt`) before hashing is what makes
+two semantically identical contracts hash the same. There is no
 timestamp — T5 forbids the clock, so the same inputs produce a byte-identical
 verdict on every seat. `proof` is absent when no request was supplied
 (`clause check FILE`), because there is nothing to attribute the run to.
@@ -312,7 +324,7 @@ Grammar changes increment `lang` and ship with a migration (`clause migrate --fr
 
 ## 10. Deferred to v0.2
 
-`clause fmt` and `clause fmt --check` · `clause migrate` · doc-comment export into the
+`clause migrate` · doc-comment export into the
 audit document · `Int` division and `Text` ordering · more builtins (each addition is a
 spec change) · a shared `diag/v1` emitter in `dmc-contracts` so both implementations
 print the same diagnostics.
