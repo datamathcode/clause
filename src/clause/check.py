@@ -146,6 +146,10 @@ class Checker:
     def _fix(self, span: Span, text: str) -> dict:
         return {"start_byte": span.start, "end_byte": span.end, "text": text}
 
+    def _name_span(self, name: str, span: Span) -> Span:
+        """The leading identifier's own span when the node span also covers arguments."""
+        return self.src.span(span.cs, span.cs + len(name))
+
     # -- entry --------------------------------------------------------------
 
     def run(self, program: ast.Program) -> Checked:
@@ -808,7 +812,7 @@ class Checker:
         if expr.name in self.decls:
             self.error("E2001", f"`{expr.name}` is not a record or variant", expr.span)
             return ERR
-        self.unknown_name(expr.name, expr.span)
+        self.unknown_name(expr.name, self._name_span(expr.name, expr.span))
         return ERR
 
     def check_inits(self, expr: ast.Ctor, fields: list[tuple[str, Any]], scope: Scope) -> None:
@@ -876,7 +880,7 @@ class Checker:
         if name in ("len", "contains", "all", "any", "find", "filter", "map",
                     "starts_with", "ends_with"):
             return self.synth_builtin(expr, scope)
-        self.unknown_name(name, expr.span)
+        self.unknown_name(name, self._name_span(name, expr.span))
         return ERR
 
     def synth_builtin(self, expr: ast.Call, scope: Scope) -> Any:

@@ -48,6 +48,27 @@ def cmd_check(args: argparse.Namespace) -> int:
     except OSError as exc:
         print(f"clause: cannot read {args.file}: {exc.strerror}", file=sys.stderr)
         return 3
+    if args.fix:
+        from .fix import fix_text
+
+        planned = fix_text(args.file, text)
+        if args.dry_run:
+            print(json.dumps({
+                "schema": "fix/v1",
+                "file": args.file,
+                "applied": planned["applied"],
+                "rounds": planned["rounds"],
+                "remaining": [d.to_json() for d in order(planned["remaining"])],
+            }, ensure_ascii=False))
+            return 3 if any(d.severity == "error" for d in planned["remaining"]) else 0
+        if planned["text"] != text:
+            try:
+                with open(args.file, "w", encoding="utf-8") as fh:
+                    fh.write(planned["text"])
+            except OSError as exc:
+                print(f"clause: cannot write {args.file}: {exc.strerror}", file=sys.stderr)
+                return 3
+            text = planned["text"]
     src = Source(args.file, text)
     sources = {args.file: src}
     try:
@@ -228,6 +249,10 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("file")
     check.add_argument("request", nargs="?")
     check.add_argument("--format", choices=["json", "text"], default="json")
+    check.add_argument("--fix", action="store_true",
+                       help="apply the machine fixes a diagnostic carries, in place")
+    check.add_argument("--dry-run", action="store_true",
+                       help="with --fix: print the fix/v1 plan without writing")
     check.set_defaults(func=cmd_check)
 
     version = sub.add_parser("version", help="print the version")

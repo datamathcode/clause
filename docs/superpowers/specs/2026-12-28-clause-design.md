@@ -218,7 +218,7 @@ base followed by a refinement check. Unknown fields are an error: a typo must no
 CLI:
 
 ```
-clause check FILE [REQUEST.json] [--format json|text]
+clause check FILE [REQUEST.json] [--format json|text] [--fix [--dry-run]]
 clause fmt FILE [--check] [--in-place]
 clause diff FILE1 FILE2
 clause reference [--json]
@@ -241,6 +241,14 @@ the registry alone (`id`, `kind`, `text`, `fix`). The tables live in
 `src/clause/reference.py`; a test asserts the registry is exactly the set of codes
 the compiler raises and that the JSON stays under 6000 characters, so the whole
 language fits in a prompt.
+
+`clause check FILE --fix` applies the machine fixes a diagnostic carries (the
+`fix` field is a byte-span replacement), re-checks and repeats until the program is
+clean or no diagnostic has a fix left; `--dry-run` prints the plan as `fix/v1`
+(`applied` edits, each with its diagnostic id; `rounds`; `remaining`) and writes
+nothing. Overlapping fixes are applied one per round, so no edit is lost to a
+shifted offset. A `fix` span covers exactly the text it replaces, never the
+surrounding expression.
 
 | exit | meaning |
 |---|---|
