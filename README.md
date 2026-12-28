@@ -1,13 +1,17 @@
 # clause
 
-A small, total, deterministic language for contracts that decide — built for AI
-agents to write.
+[![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> A small, total, deterministic language for contracts that decide — built for AI agents to write.
 
 `clause` programs encode a governance rule as a decision procedure: a typed
-`Request` goes in, a `Verdict` comes out (`allow`, `needs_approval`, `deny`),
+`Request` goes in, a `Verdict` comes out — `allow`, `needs_approval` or `deny` —
 with the clause that fired. There are no loops, no recursion, no effects, no
-null, and no way to fail at run time: evaluation is total by construction, so
-the same request and the same program always give the same verdict.
+`null`, and no way to fail at run time: evaluation is total by construction, so
+the same request and the same program always give the same verdict. `clause` is
+MIT-licensed, and the grant places no restriction on use of the source as
+training data.
 
 ## The idea
 
@@ -17,7 +21,7 @@ Three readers, and what the language owes each one:
 |---|---|---|
 | agent | writes the program, then reads an error and edits | every defect localised to one span, with a machine-applicable fix |
 | evaluator | runs it with no model, no clock, no network | totality and determinism as type-level properties |
-| auditor | reads what was decided | one canonical form, and a verdict that names the clause that fired |
+| auditor | reads what was decided | one canonical form, a verdict that names the clause that fired, and a proof of what it was decided against |
 
 ## A program
 
@@ -89,7 +93,7 @@ enum Verdict {
 `Deny`'s payload is a non-empty list by refinement, so "a deny must name a
 clause" is a compile error when violated, not a convention.
 
-## Try it
+## Quick start
 
 ```
 python3 -m venv .venv && .venv/bin/pip install -e .
@@ -100,19 +104,59 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 # {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}
 ```
 
-Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
-(diagnostics on stderr as `diag/v1` JSON). Pass `--format text` for a caret
-rendering.
+Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error.
 
-`clause fmt` prints a program in canonical form; `--check` exits 1 if a file is
-not canonical and `--in-place` rewrites it. `clause diff` compares two programs by
-canonical form, so reformatting is never a semantic change:
+## The CLI
+
+| command | what it does |
+|---|---|
+| `clause check FILE [REQUEST.json] [--format json\|text]` | check a program, and decide a request against it |
+| `clause fmt FILE [--check] [--in-place]` | print the canonical form; `--check` exits 1 if not canonical |
+| `clause diff FILE1 FILE2` | Added / Removed / Changed declarations, compared by canonical form |
+| `clause reference [--json]` | the language reference — prelude, builtins, refinements, errors, exit codes |
+| `clause errors [--json]` | the diagnostic-code registry, with which codes carry a `fix` |
+| `clause version` | print the version |
+
+`clause fmt` is idempotent, and `clause diff` compares canonical forms, so
+reformatting is never a semantic change.
+
+## For agents
+
+The whole language is available as data, emitted from the compiler so it cannot
+drift from it:
 
 ```
-.venv/bin/clause fmt --check examples/has-sop-001.clause   # exit 1: not canonical
-.venv/bin/clause fmt --in-place examples/has-sop-001.clause
-.venv/bin/clause diff old.clause new.clause                 # Added/Removed/Changed decls
+clause reference --json    # reference/v1: prelude, builtins, refinements, 34 error codes, ~4.6 KB
+clause errors --json       # errors/v1: id, kind, text, fix
 ```
+
+Diagnostics are `diag/v1` objects on stderr. Structured fields (`id`, `span`,
+`found`, `expected`, `fix`) are the API; `text` is not. A `fix` is a byte-span
+replacement, so an agent can apply it without inventing syntax.
+
+```json
+{"schema": "diag/v1", "id": "E2041", "severity": "error",
+ "text": "unknown field `RiskClasss` on `Change`; did you mean `risk_class`?",
+ "span": {"file": "examples/has-sop-001.clause", "start_byte": 1121, "end_byte": 1131, "line": 41, "col": 12},
+ "found": {"field": "RiskClasss"},
+ "expected": {"fields": ["requested_by", "action", "target", "risk_class"]},
+ "fix": {"start_byte": 1121, "end_byte": 1131, "text": "risk_class"}}
+```
+
+A verdict is `verdict/v1`: the `reasons` say why, and the `proof` block says what
+it was decided against —
+
+```json
+{"verdict": "deny",
+ "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}],
+ "proof": {"contract": "has_sop_001", "lang": 1,
+           "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.0"}}
+```
+
+> [!NOTE]
+> Hashes are of the file as given. Format a contract to canonical form
+> (`clause fmt`) before hashing and two semantically identical contracts hash
+> the same.
 
 ## The type system in one table
 
@@ -128,37 +172,30 @@ canonical form, so reformatting is never a semantic change:
 | T8 | refinements come from a closed catalogue: `pat`, `min`, `max`, `nonempty` |
 | T9 | constraints that matter are types (`List<Reason>(nonempty)`) |
 
-## Errors
+## Project layout
 
-Every diagnostic — compile, decode, or the reason a verdict fired — is one
-`diag/v1` object. Structured fields (`id`, `span`, `found`, `expected`, `fix`) are
-the API; `text` is not. A `fix` is a byte-span replacement, so an agent can apply
-it without inventing syntax.
-
-```json
-{"schema": "diag/v1", "id": "E2041", "severity": "error",
- "text": "unknown field `RiskClasss` on `Change`; did you mean `risk_class`?",
- "span": {"file": "examples/has-sop-001.clause", "start_byte": 1121, "end_byte": 1131, "line": 41, "col": 12},
- "found": {"field": "RiskClasss"},
- "expected": {"fields": ["requested_by", "action", "target", "risk_class"]},
- "fix": {"start_byte": 1121, "end_byte": 1131, "text": "risk_class"}}
 ```
-
-See the design doc for the full code map and grammar.
+src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tables, CLI
+docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
+examples/     the HAS-SOP-001 program and its request fixtures
+eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
+research/     the frontier survey this design was measured against
+tests/        stdlib unittest — 110 tests
+```
 
 ## Eval
 
-`eval/` measures the hypothesis behind the design: how many repair turns and
+`eval/` measures the two claims behind the design: how many repair turns and
 tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus in
-Python, on the same 25 fixtures, with the same checker loop. See
-[`eval/README.md`](eval/README.md), and [`eval/results/`](eval/results/) for the
-runs.
+Python, on the same 25 fixtures, with the same checker loop; and how many
+injected semantic defects `clause check` rejects before any fixture runs. See
+[`eval/README.md`](eval/README.md) and [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Status
 
-v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
-(`check`, `fmt`, `diff`, `version`). Deferred: `clause migrate`, doc-comment
-export, and the shared `diag/v1` emitter.
+v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI (`check`,
+`fmt`, `diff`, `reference`, `errors`, `version`). Deferred: `clause migrate`,
+doc-comment export, and the shared `diag/v1` emitter.
 
 ## Develop
 
@@ -172,7 +209,3 @@ Stdlib only, Python 3.11+. CI runs 3.11–3.13.
 
 - [`docs/superpowers/specs/2026-12-28-clause-design.md`](docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
 - [`docs/superpowers/plans/2026-12-28-clause-plan.md`](docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
-
-## License
-
-MIT.
