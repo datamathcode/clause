@@ -1,3 +1,11 @@
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/clause-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/clause-logo-light.svg">
+    <img alt="clause" src="assets/clause-logo-light.svg" height="48">
+  </picture>
+</p>
+
 # clause
 
 [![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
@@ -222,6 +230,7 @@ it was decided against —
 
 ```
 src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tables, CLI
+assets/       the light/dark clause logo SVGs used in the README header
 docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
