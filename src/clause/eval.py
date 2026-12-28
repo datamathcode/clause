@@ -16,6 +16,9 @@ class VRec:
         self.type = type_name
         self.fields = fields
 
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, VRec) and self.type == other.type and self.fields == other.fields
+
 
 class VEnum:
     __slots__ = ("type", "variant", "fields")
@@ -25,6 +28,10 @@ class VEnum:
         self.variant = variant
         self.fields = fields
 
+    def __eq__(self, other: object) -> bool:
+        return (isinstance(other, VEnum) and self.type == other.type
+                and self.variant == other.variant and self.fields == other.fields)
+
 
 class VNone:
     __slots__ = ()
@@ -32,12 +39,18 @@ class VNone:
     def __repr__(self) -> str:
         return "None"
 
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, VNone)
+
 
 class VSome:
     __slots__ = ("value",)
 
     def __init__(self, value: Any) -> None:
         self.value = value
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, VSome) and self.value == other.value
 
     def __repr__(self) -> str:
         return f"Some({self.value!r})"
