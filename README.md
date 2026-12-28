@@ -227,7 +227,7 @@ examples/     the HAS-SOP-001 program and its request fixtures; change-approval.
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 163 tests
+tests/        stdlib unittest — 168 tests
 ```
 
 ## Eval
@@ -236,7 +236,10 @@ tests/        stdlib unittest — 163 tests
 tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus in
 Python, on the same 25 fixtures, with the same checker loop; and how many
 injected semantic defects `clause check` rejects before any fixture runs. See
-[`eval/README.md`](eval/README.md) and [`eval/RESULTS.md`](eval/RESULTS.md).
+[`eval/README.md`](eval/README.md) and [`eval/RESULTS.md`](eval/RESULTS.md). The
+numbers are rendered by [`eval/dashboard.py`](eval/dashboard.py) into
+[`eval/results/dashboard.html`](eval/results/dashboard.html); every figure comes
+from the JSON and CI fails if the page is stale.
 
 ## Status
 

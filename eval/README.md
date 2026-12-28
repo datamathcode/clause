@@ -69,6 +69,20 @@ rejected it, whether the 25 fixtures caught it, and whether the Python fixtures
 did. `tests/test_defects.py` runs the same benchmark in CI so the numbers cannot
 drift silently. Results: `RESULTS.md` § "Defect detection".
 
+## Dashboard
+
+`eval/dashboard.py` renders `eval/results/dashboard.html` from
+`eval/results/*/summary.json` and `eval/results/defects.json` — one static,
+self-contained page; every number is generated, none is typed by hand (CI runs
+`python3 eval/dashboard.py --check`). It is a pilot report, not a solved-rate
+leaderboard: see `research/agentic-programming-languages/BENCHMARKS.md` for what
+the class benchmarks and why this page does not pretend to be one.
+
+```bash
+python3 eval/dashboard.py           # rewrite the page
+python3 eval/dashboard.py --check   # exit 1 if stale
+```
+
 ## Read it honestly
 
 - A trial that never goes green is counted as unfinished (`turns_to_green: null`),

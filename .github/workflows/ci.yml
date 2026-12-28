@@ -55,3 +55,5 @@ jobs:
             echo "Checking $f"
             .venv/bin/clause fmt --check "$f"
           done
+      - name: Eval dashboard is current
+        run: .venv/bin/python eval/dashboard.py --check

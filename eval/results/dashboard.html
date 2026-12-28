@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clause · eval dashboard</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --fg: #1b1f24; --muted: #5c6570; --line: #d8dde3;
+  --card: #ffffff; --accent: #1f5fbf; --ok: #1c7c54; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101214; --fg: #e6e8eb; --muted: #9aa3ad; --line: #2a2f37;
+          --card: #171a1f; --accent: #7aa7ff; --ok: #62d3a0; --bad: #ff8a80; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 40px 22px 64px; }
+.eyebrow { margin: 0; color: var(--muted); font-size: 13px; letter-spacing: .04em;
+           text-transform: uppercase; }
+h1 { margin: 4px 0 6px; font-size: 30px; letter-spacing: -0.01em; }
+h2 { margin: 40px 0 12px; font-size: 19px; }
+.lede { margin: 0; max-width: 72ch; color: var(--muted); }
+code { font-size: 13px; }
+.cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: 12px 16px; min-width: 132px; }
+.card .num { font-size: 24px; font-weight: 650; }
+.card .lbl { color: var(--muted); font-size: 12.5px; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px;
+        font-size: 13.5px; background: var(--card); }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase;
+     letter-spacing: .03em; }
+tr:last-child td { border-bottom: 0; }
+td.yes { color: var(--ok); font-weight: 600; }
+td.no { color: var(--muted); }
+.wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.note { background: var(--card); border-left: 3px solid var(--accent); padding: 10px 14px;
+        margin: 22px 0 0; }
+ul.read { padding-left: 18px; color: var(--muted); }
+ul.read li { margin: 6px 0; }
+.foot { margin-top: 42px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">datamathcode/clause · eval</p>
+  <h1>Eval dashboard</h1>
+  <p class="lede">Authoring cost across 3 runs, and what the checker
+  catches before any test runs. Generated from the JSON files in
+  <code>eval/results/</code> — no number on this page is typed by hand.</p>
+
+  <div class="note">
+    <strong>What this is — and is not.</strong> One contract (HAS-SOP-001,
+    25 fixtures) across 5 models, two arms (clause and
+    python), 3 trials per cell. It measures <em>authoring cost</em> — turns
+    to green, first-try passes, tokens — and <em>defect detection</em>. It is
+    <strong>not</strong> a solved-rate leaderboard: there is no multi-task suite
+    yet, so these numbers are not comparable with a 60-problem suite such as
+    VeraBench.
+  </div>
+
+  <section>
+    <h2>Latest run · 2026-12-28c</h2>
+    <div class="cards">
+      <div class="card"><div class="num">12/15</div>
+        <div class="lbl">clause green</div></div>
+      <div class="card"><div class="num">15/15</div>
+        <div class="lbl">python green</div></div>
+      <div class="card"><div class="num">9/15</div>
+        <div class="lbl">clause first-try</div></div>
+      <div class="card"><div class="num">15/15</div>
+        <div class="lbl">python first-try</div></div>
+      <div class="card"><div class="num">30</div>
+        <div class="lbl">trials</div></div>
+    </div>
+    <div class="wrap">
+    <table>
+      <thead><tr><th>model</th><th>arm</th><th>trials</th><th>passed</th>
+        <th>median turns to green</th><th>first-try</th>
+        <th>median tokens to green</th><th>median first-submission diagnostics</th></tr></thead>
+      <tbody>
+<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>1</td><td>3</td><td>11621</td><td>—</td></tr>
+<tr><td><code>deepseek-v4.1-flash:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>4065</td><td>—</td></tr>
+<tr><td><code>glm-5.3:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>2</td><td>1</td><td>12154</td><td>3.0</td></tr>
+<tr><td><code>glm-5.3:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>1723</td><td>—</td></tr>
+<tr><td><code>gpt-oss:120b-cloud</code></td><td>clause</td><td>3</td><td>0</td><td>—</td><td>0</td><td>—</td><td>1</td></tr>
+<tr><td><code>gpt-oss:120b-cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>1969</td><td>—</td></tr>
+<tr><td><code>kimi-k3:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>1</td><td>3</td><td>4488</td><td>—</td></tr>
+<tr><td><code>kimi-k3:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>1929</td><td>—</td></tr>
+<tr><td><code>mistral-large-4:cloud</code></td><td>clause</td><td>3</td><td>3</td><td>1</td><td>2</td><td>6798</td><td>4</td></tr>
+<tr><td><code>mistral-large-4:cloud</code></td><td>python</td><td>3</td><td>3</td><td>1</td><td>3</td><td>2525</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>All runs</h2>
+    <div class="wrap">
+    <table>
+      <thead><tr><th>run</th><th>trials</th><th>clause green</th>
+        <th>clause first-try</th><th>python green</th><th>python first-try</th></tr></thead>
+      <tbody>
+<tr><td><code>2026-12-28</code></td><td>30</td><td>12/15</td><td>5/15</td><td>15/15</td><td>15/15</td></tr>
+<tr><td><code>2026-12-28b</code></td><td>30</td><td>12/15</td><td>4/15</td><td>15/15</td><td>15/15</td></tr>
+<tr><td><code>2026-12-28c</code></td><td>30</td><td>12/15</td><td>9/15</td><td>15/15</td><td>15/15</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Defect detection · 16 injected defects</h2>
+    <div class="cards">
+      <div class="card"><div class="num">3</div>
+        <div class="lbl">rejected by clause check, no fixtures</div></div>
+      <div class="card"><div class="num">12</div>
+        <div class="lbl">caught by the clause fixtures</div></div>
+      <div class="card"><div class="num">0</div>
+        <div class="lbl">rejected by python, no tests</div></div>
+      <div class="card"><div class="num">12</div>
+        <div class="lbl">caught by the python fixtures</div></div>
+      <div class="card"><div class="num">1</div>
+        <div class="lbl">caught by nothing</div></div>
+    </div>
+    <div class="wrap">
+    <table>
+      <thead><tr><th>defect</th><th>description</th><th>clause check</th>
+        <th>clause fixtures</th><th>python fixtures</th><th>caught by</th></tr></thead>
+      <tbody>
+<tr><td>D01</td><td>inverted approver check</td><td class="no">no</td><td>2</td><td>2</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D02</td><td>self-approval allowed</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D03</td><td>approval/action/target match dropped</td><td class="no">no</td><td>2</td><td>2</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D04</td><td>risk gate dropped (everything allowed)</td><td class="no">no</td><td>5</td><td>5</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D05</td><td>self-review allowed</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D06</td><td>review verdict check dropped</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D07</td><td>stale-sha check dropped</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D08</td><td>checks-green dropped</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D09</td><td>protected-path check dropped</td><td class="no">no</td><td>3</td><td>3</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D10</td><td>handoff sender check dropped</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D11</td><td>handoff receiver check dropped</td><td class="no">no</td><td>1</td><td>1</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>D12</td><td>handoff field check dropped</td><td class="no">no</td><td>3</td><td>3</td><td>fixtures, python-fixtures</td></tr>
+<tr><td>C01</td><td>pattern names a field the enum no longer has</td><td class="yes">yes (E2001, E2041)</td><td>0</td><td>0</td><td>compile</td></tr>
+<tr><td>C02</td><td>match arm removed (non-exhaustive)</td><td class="yes">yes (E4001)</td><td>0</td><td>0</td><td>compile</td></tr>
+<tr><td>C03</td><td>field type changed under a use</td><td class="yes">yes (E3001)</td><td>0</td><td>0</td><td>compile</td></tr>
+<tr><td>C04</td><td>refinement dropped from an opaque type</td><td class="no">no</td><td>0</td><td>0</td><td>nothing</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>How to read this</h2>
+    <ul class="read">
+      <li><strong>Pilot.</strong> One contract, one fixture set, a handful of
+      models. The grammar and checker fixes in the later runs were tuned to
+      these fixtures — there is no held-out task.</li>
+      <li><strong>Cold start.</strong> Every clause arm starts on a ~5.7 KB
+      reference and no training data; python starts warm. That asymmetry is the
+      question, not a bug.</li>
+      <li><strong>Unfinished is not hidden.</strong> A trial that never goes
+      green is counted as unfinished, never averaged into a median of the ones
+      that passed.</li>
+      <li><strong>No leaderboard.</strong> There is no multi-task suite yet.
+      When one exists it will get its own section; until then this page shows
+      only what was actually measured.</li>
+    </ul>
+  </section>
+
+  <p class="foot">Generated by <code>eval/dashboard.py</code> from <code>eval/results/2026-12-28/summary.json</code>, <code>eval/results/2026-12-28b/summary.json</code>, <code>eval/results/2026-12-28c/summary.json</code>, <code>eval/results/defects.json</code>.
+  Regenerate with <code>python3 eval/dashboard.py</code>; CI runs
+  <code>--check</code> and fails if this page is stale.</p>
+</main>
+</body>
+</html>
