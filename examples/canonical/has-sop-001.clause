@@ -1,0 +1,129 @@
+lang 1
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+
+record HandoffSpec {
+  id: HandoffId,
+  from: List<SeatId>,
+  to: List<SeatId>,
+  fields: List<Text>
+}
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Text>
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    risk_class: Text
+  }
+}
+
+const handoffs: List<HandoffSpec> = [
+  HandoffSpec {
+    id: HandoffId("H6"),
+    from: [SeatId("ml-research")],
+    to: [SeatId("default")],
+    fields: ["artifact", "check", "owner", "check_time", "risk_class"]
+  }
+];
+
+/// The first rule of a handoff that fails, or None.
+rule check_handoff(s: HandoffSpec, from: SeatId, to: SeatId, fields: List<Text>): Option<Reason> =
+  if not contains(s.from, from) then
+    Some {
+      value: Reason {
+        clause: "handoff-from",
+        text: "seat {from} may not send handoff {s.id}",
+        evidence: ["{from}", "{s.id}"]
+      }
+    }
+  else
+    if not contains(s.to, to) then
+      Some {
+        value: Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {s.id}",
+          evidence: ["{to}", "{s.id}"]
+        }
+      }
+    else
+      if not all(s.fields, |f| contains(fields, f)) then
+        Some {
+          value: Reason {
+            clause: "handoff-fields",
+            text: "handoff {s.id} is missing declared fields",
+            evidence: s.fields
+          }
+        }
+      else
+        None;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff {
+      handoff: handoff,
+      from: from,
+      to: to,
+      fields: fields
+    } =>
+      match find(handoffs, |s| s.id == handoff) {
+        None =>
+          Deny {
+            reasons: [
+              Reason {
+                clause: "handoff-unknown",
+                text: "no handoff {handoff} in this contract",
+                evidence: ["{handoff}"]
+              }
+            ]
+          },
+        Some {
+          value: spec
+        } =>
+          match check_handoff(spec, from, to, fields) {
+            None => Allow,
+            Some {
+              value: reason
+            } =>
+              Deny {
+                reasons: [reason]
+              }
+          }
+      },
+    Change {
+      requested_by: who,
+      action: action,
+      target: target,
+      risk_class: risk_class
+    } =>
+      if risk_class == "read_only" then
+        Allow
+      else
+        if risk_class == "change" then
+          NeedsApproval {
+            reason: Reason {
+              clause: "change-approval",
+              text: "risk class {risk_class} needs the named approver",
+              evidence: ["{who}", action, target]
+            }
+          }
+        else
+          Deny {
+            reasons: [
+              Reason {
+                clause: "change-risk-unknown",
+                text: "unknown risk class {risk_class}",
+                evidence: ["{risk_class}"]
+              }
+            ]
+          }
+  };

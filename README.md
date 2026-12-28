@@ -123,6 +123,10 @@ byte-span `fix` each diagnostic carries, re-checks, and repeats until the progra
 is clean or no fix is left (`--dry-run` prints the `fix/v1` plan and writes
 nothing).
 
+Canonical form is semantic-only — it drops `//` comments — so the readable
+examples keep theirs, and `examples/canonical/` holds comment-free canonical
+copies that CI's `fmt-check` job gates on.
+
 ## For agents
 
 The whole language is available as data, emitted from the compiler so it cannot
@@ -181,6 +185,7 @@ it was decided against —
 src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tables, CLI
 docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures
+examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python) and the defect-detection benchmark
 research/     the frontier survey this design was measured against
 tests/        stdlib unittest — 117 tests

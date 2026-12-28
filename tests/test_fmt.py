@@ -151,5 +151,35 @@ class TestDiff(unittest.TestCase):
             os.unlink(path)
 
 
+CANONICAL = ROOT / "examples" / "canonical"
+PAIRS = [(Path(EXAMPLE), CANONICAL / "has-sop-001.clause"),
+         (REFERENCE, CANONICAL / "solution.clause")]
+
+
+class TestCanonicalCopies(unittest.TestCase):
+    """The comment-free copies that CI gates on must stay canonical and in step."""
+
+    def test_the_expected_copies_exist(self):
+        self.assertEqual(sorted(p.name for p in CANONICAL.glob("*.clause")),
+                         ["has-sop-001.clause", "solution.clause"])
+
+    def test_copies_are_canonical(self):
+        for copy in sorted(CANONICAL.glob("*.clause")):
+            code, _, err = run("fmt", "--check", str(copy))
+            self.assertEqual(code, 0, f"{copy.name}: {err}")
+
+    def test_copies_match_fmt_of_their_source(self):
+        for src, copy in PAIRS:
+            code, out, _ = run("fmt", str(src))
+            self.assertEqual(code, 0)
+            self.assertEqual(out, copy.read_text(encoding="utf-8"), copy.name)
+
+    def test_copies_are_semantically_identical_to_their_source(self):
+        for src, copy in PAIRS:
+            code, out, _ = run("diff", str(src), str(copy))
+            self.assertEqual(code, 0)
+            self.assertIn("No semantic differences", out)
+
+
 if __name__ == "__main__":
     unittest.main()

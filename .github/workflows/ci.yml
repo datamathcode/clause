@@ -32,3 +32,26 @@ jobs:
           $C check $E examples/request-deny.json > /dev/null; [ $? -eq 2 ] || exit 1
           $C check $E examples/request-unknown-field.json > /dev/null 2>&1; [ $? -eq 3 ] || exit 1
           echo "all four verdicts and the decode failure behave as documented"
+
+  fmt-check:
+    name: fmt-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python
+        run: uv venv --python 3.12 .venv
+      - name: Install
+        run: uv pip install -e . --python .venv/bin/python
+      - name: Canonical form of the committed copies
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find examples/canonical -name '*.clause' | sort)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No .clause files found."
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            echo "Checking $f"
+            .venv/bin/clause fmt --check "$f"
+          done
