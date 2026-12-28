@@ -106,7 +106,7 @@ class Decoder:
         for fname, ftype, _ in fields:
             if fname not in data:
                 raise self.error("D1001", f"{path}: `{name}` is missing field `{fname}`",
-                                 f"{path}.{fname}", expected={"fields": [fname]})
+                                 f"{path}.{fname}", expected={"missing": [fname]})
             out[fname] = self.decode(ftype, data[fname], f"{path}.{fname}")
         if tag is not None:
             return VEnum(tag[0], tag[1], out)

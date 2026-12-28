@@ -34,7 +34,12 @@ class TestNames(unittest.TestCase):
     def test_missing_field(self):
         ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a }"))
         d = [x for x in ds if x.id == "E2005"][0]
-        self.assertEqual(d.expected, {"fields": ["b"]})
+        self.assertEqual(d.expected, {"missing": ["b"]})
+
+    def test_a_typo_reports_one_diagnostic_not_two(self):
+        # R1: the unknown field is the defect; a derived "missing field" is not reported
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a, bb: b }"))
+        self.assertEqual([d.id for d in ds], ["E2041"])
 
     def test_duplicate_field(self):
         ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a, b: b, b: b }"))

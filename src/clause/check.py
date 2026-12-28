@@ -815,8 +815,10 @@ class Checker:
         names = [n for n, _ in fields]
         types = dict(fields)
         seen: set[str] = set()
+        unknown = False
         for fname, val, fspan in expr.inits:
             if fname not in types:
+                unknown = True
                 d = Diagnostic(id="E2041", text=f"unknown field `{fname}` on `{expr.name}`",
                                span=fspan, found={"field": fname}, expected={"fields": names})
                 near = _nearest(fname, names)
@@ -830,11 +832,12 @@ class Checker:
                 continue
             seen.add(fname)
             self.check(val, types[fname], scope)
+        # a missing field is only reported when nothing above it was a typo (R1: no cascades)
         missing = [n for n in names if n not in {i[0] for i in expr.inits}]
-        if missing:
+        if missing and not unknown:
             self.error("E2005",
                        f"`{expr.name}` is missing {', '.join(f'`{m}`' for m in missing)}",
-                       expr.span, expected={"fields": missing})
+                       expr.span, expected={"missing": missing})
 
     def synth_call(self, expr: ast.Call, scope: Scope) -> Any:
         name = expr.name
@@ -1070,7 +1073,7 @@ class Checker:
                 if missing:
                     self.error("E2005",
                                f"`{pat.name}` pattern is missing {', '.join(f'`{m}`' for m in missing)}",
-                               pat.span, expected={"fields": missing})
+                               pat.span, expected={"missing": missing})
             if expected is not None:
                 self.check(arm.body, expected, inner)
                 arm_types.append(expected)
@@ -1133,7 +1136,7 @@ class Checker:
             if missing:
                 self.error("E2005",
                            f"`{pat.name}` pattern is missing {', '.join(f'`{m}`' for m in missing)}",
-                           pat.span, expected={"fields": missing})
+                           pat.span, expected={"missing": missing})
 
 
 def _children(expr: ast.Expr) -> list[ast.Expr]:

@@ -139,12 +139,18 @@ def render_text(diags: list[Diagnostic], sources: dict[str, Source]) -> str:
                 lines.append("     | " + " " * (s.col - 1) + "^" * width)
         else:
             lines.append(head)
-        if d.fix is not None and d.expected is not None:
-            exp = d.expected
-            if "fields" in exp:
-                lines.append("help: expected one of " + ", ".join(f"`{f}`" for f in exp["fields"]))
+        if d.fix is not None:
+            lines.append("help: use " + "`" + d.fix["text"] + "`")
         elif d.expected is not None:
-            lines.append(f"help: expected {d.expected.get('type', '')}")
+            exp = d.expected
+            if "missing" in exp:
+                lines.append("help: add " + ", ".join(f"`{f}`" for f in exp["missing"]))
+            elif "fields" in exp:
+                lines.append("help: expected one of " + ", ".join(f"`{f}`" for f in exp["fields"]))
+            elif "type" in exp:
+                lines.append(f"help: expected `{exp['type']}`")
+            elif "refinements" in exp:
+                lines.append(f"help: must satisfy {exp['refinements']}")
         for rel in d.related:
             rs = rel.get("span")
             if rs:
