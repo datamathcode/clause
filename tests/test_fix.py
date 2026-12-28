@@ -120,8 +120,8 @@ class TestFix(unittest.TestCase):
         path = self._write("lang 1\nprogram t\nrecord R { f: Txet }\n"
                            "export rule decide(r: R): Verdict = Allow;\n")
         try:
-            code, out, err = run("check", path, "--fix",
-                                 os.path.join(EXAMPLES, "request-allow.json"))
+            code, out, err = run("check", path,
+                                 os.path.join(EXAMPLES, "request-allow.json"), "--fix")
             self.assertEqual(code, 3)  # request JSON does not match this toy program
             self.assertTrue(err.strip())
         finally:
