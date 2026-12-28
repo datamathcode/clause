@@ -1,8 +1,11 @@
 # ticket-router
 
-Route a ticket to a queue.
+Route a ticket to a queue. Name the program `ticket_router`.
 
 ## Request
+
+`decide` takes a `record Request` — the request JSON object is decoded
+field for field into it.
 
 ```json
 {"id": "T-101", "area": "billing", "severity": 3, "urgent": false}

@@ -90,6 +90,13 @@ solved-rate table. The frontier task is a copy of the single-contract eval
 (`task.md`, `solution.*`, fixtures); `tests/test_suite.py` fails if the copy
 drifts.
 
+The clause arm's reference is `eval/language-reference.md` (lang 2). Every
+`lang`, effect, refinement and builtin in `clause reference --json` must appear
+there — `tests/test_language_reference.py` gates it — and each suite summary
+pins `reference_sha256` / `reference_bytes` so a run can be matched to the
+reference it was given. `--selftest` also checks every `task.md` states the
+request type and the program name (`research/agentic-programming-languages/FIRST-TRY-GAP.md`).
+
 ## Dashboard
 
 `eval/dashboard.py` renders `eval/results/dashboard.html` from

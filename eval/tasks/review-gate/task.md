@@ -1,8 +1,11 @@
 # review-gate
 
-Decide whether a reviewed change may land.
+Decide whether a reviewed change may land. Name the program `review_gate`.
 
 ## Request
+
+`decide` takes a `record Request` — the request JSON object is decoded
+field for field into it.
 
 ```json
 {"author": "cody", "reviewer": "lemma", "approved": true, "paths": ["src/clause/lexer.py"]}

@@ -236,7 +236,7 @@ examples/     the HAS-SOP-001 program and its request fixtures; change-approval.
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python), the defect-detection benchmark, the multi-task suite (tasks/)
 research/     the frontier survey this design was measured against
-tests/        stdlib unittest — 174 tests
+tests/        stdlib unittest — 180 tests
 ```
 
 ## Eval
