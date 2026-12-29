@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F172A"/>
+  <defs>
+    <linearGradient id="fav-cyan-top" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="fav-blue-hook" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="fav-back-left" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="fav-back-right" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="fav-diag-upper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="51%" stop-color="#E2E8F0"/>
+      <stop offset="53%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="fav-diag-lower" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="47%" stop-color="#0284C7"/>
+      <stop offset="49%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="fav-cyan-bot" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="50%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <polygon points="32.00,7.22 43.50,13.86 43.50,20.66 32.00,14.02" fill="url(#fav-blue-hook)"/>
+  <polygon points="20.50,43.34 32.00,49.98 32.00,56.78 20.50,50.14" fill="url(#fav-blue-hook)"/>
+  <polygon points="15.00,26.89 28.53,19.07 28.53,25.87 15.00,33.69" fill="url(#fav-back-left)"/>
+  <polygon points="49.00,30.31 35.47,38.13 35.47,44.93 49.00,37.11" fill="url(#fav-back-right)"/>
+  <polygon points="20.50,13.86 32.00,7.22 32.00,14.02 20.50,20.66" fill="url(#fav-cyan-top)"/>
+  <polygon points="32.00,49.98 43.50,43.34 43.50,50.14 32.00,56.78" fill="url(#fav-cyan-bot)"/>
+  <polygon points="20.50,13.86 49.00,30.31 49.00,37.11 20.50,20.66" fill="url(#fav-diag-upper)"/>
+  <polygon points="15.00,26.89 43.50,43.34 43.50,50.14 15.00,33.69" fill="url(#fav-diag-lower)"/>
+</svg>

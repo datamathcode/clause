@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="88" viewBox="0 0 264 88" fill="none">
+  <defs>
+    <linearGradient id="clause-logo-dark-cyan-top" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-blue-hook" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-back-left" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-back-right" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-diag-upper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="51%" stop-color="#E2E8F0"/>
+      <stop offset="53%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-diag-lower" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="47%" stop-color="#0284C7"/>
+      <stop offset="49%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="clause-logo-dark-cyan-bot" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="50%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <polygon points="38.00,11.71 53.00,20.37 53.00,29.17 38.00,20.51" fill="url(#clause-logo-dark-blue-hook)"/>
+  <polygon points="23.00,58.83 38.00,67.49 38.00,76.29 23.00,67.63" fill="url(#clause-logo-dark-blue-hook)"/>
+  <polygon points="16.00,37.46 33.80,27.19 33.80,35.99 16.00,46.26" fill="url(#clause-logo-dark-back-left)"/>
+  <polygon points="60.00,41.74 42.20,52.01 42.20,60.81 60.00,50.54" fill="url(#clause-logo-dark-back-right)"/>
+  <polygon points="23.00,20.37 38.00,11.71 38.00,20.51 23.00,29.17" fill="url(#clause-logo-dark-cyan-top)"/>
+  <polygon points="38.00,67.49 53.00,58.83 53.00,67.63 38.00,76.29" fill="url(#clause-logo-dark-cyan-bot)"/>
+  <polygon points="23.00,20.37 60.00,41.74 60.00,50.54 23.00,29.17" fill="url(#clause-logo-dark-diag-upper)"/>
+  <polygon points="16.00,37.46 53.00,58.83 53.00,67.63 16.00,46.26" fill="url(#clause-logo-dark-diag-lower)"/>
+  <g fill="#F8FAFC">
+    <path d="M1061 57Q987 14 902.0 -7.5Q817 -29 719 -29Q460 -29 314.0 127.0Q168 283 168 559Q168 836 315.0 992.5Q462 1149 721 1149Q811 1149 894.5 1128.0Q978 1107 1061 1063V795Q997 850 920.5 879.5Q844 909 762 909Q619 909 542.0 818.0Q465 727 465 559Q465 391 542.0 301.0Q619 211 762 211Q847 211 921.0 239.5Q995 268 1061 326Z" transform="translate(76.00,58.00) scale(0.021484,-0.021484)"/>
+    <path d="M387 467V1331H90V1556H680V467Q680 335 721.0 280.0Q762 225 860 225H1094V0H778Q569 0 478.0 108.0Q387 216 387 467Z" transform="translate(101.49,58.00) scale(0.021484,-0.021484)"/>
+    <path d="M700 526Q536 526 471.0 484.0Q406 442 406 340Q406 264 451.0 219.0Q496 174 573 174Q689 174 753.0 261.5Q817 349 817 506V526ZM1108 639V0H817V125Q764 51 681.0 11.0Q598 -29 498 -29Q307 -29 200.5 72.0Q94 173 94 354Q94 550 221.0 643.5Q348 737 614 737H817V786Q817 857 765.5 893.5Q714 930 614 930Q509 930 410.5 903.5Q312 877 205 819V1069Q302 1109 402.0 1128.0Q502 1147 614 1147Q887 1147 997.5 1036.0Q1108 925 1108 639Z" transform="translate(126.98,58.00) scale(0.021484,-0.021484)"/>
+    <path d="M160 391V1120H453V436Q453 315 487.0 263.0Q521 211 600 211Q679 211 723.5 281.0Q768 351 768 477V1120H1061V0H768V166Q737 73 662.5 22.0Q588 -29 483 -29Q323 -29 241.5 77.0Q160 183 160 391Z" transform="translate(152.47,58.00) scale(0.021484,-0.021484)"/>
+    <path d="M991 1085V829Q910 881 822.5 907.5Q735 934 647 934Q549 934 499.0 905.5Q449 877 449 821Q449 741 663 691L674 688L758 668Q918 630 992.5 545.5Q1067 461 1067 317Q1067 144 953.5 57.5Q840 -29 612 -29Q511 -29 405.0 -11.5Q299 6 190 41V297Q287 242 387.5 213.0Q488 184 582 184Q685 184 738.0 214.0Q791 244 791 301Q791 357 753.5 387.0Q716 417 575 451L494 469Q326 507 249.0 588.0Q172 669 172 805Q172 967 289.0 1057.0Q406 1147 618 1147Q713 1147 807.5 1131.5Q902 1116 991 1085Z" transform="translate(177.96,58.00) scale(0.021484,-0.021484)"/>
+    <path d="M1102 55Q1000 13 894.0 -8.0Q788 -29 670 -29Q389 -29 240.5 121.5Q92 272 92 555Q92 829 235.0 988.0Q378 1147 625 1147Q874 1147 1011.5 999.5Q1149 852 1149 584V465H390Q391 333 468.0 268.0Q545 203 698 203Q799 203 897.0 232.0Q995 261 1102 324ZM854 685Q852 801 794.5 860.5Q737 920 625 920Q524 920 464.0 858.5Q404 797 393 684Z" transform="translate(203.45,58.00) scale(0.021484,-0.021484)"/>
+  </g>
+</svg>
