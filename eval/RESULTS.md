@@ -215,6 +215,11 @@ clause pass@1 misses were `spend-limit` and `approval-threshold` (which reached
 green after repair turns). `eval/suite.py` computes per-tier rates and
 `eval/dashboard.py` renders them.
 
+The 76 clause first-try misses of the 3-trial, 7-model run were classified from
+the stored transcripts (57 of 76 are reference/task-spec artifacts; 0 are logic
+errors): see
+[`research/agentic-programming-languages/FIRST-TRY-GAP.md`](../research/agentic-programming-languages/FIRST-TRY-GAP.md).
+
 ## Multi-task suite — 3 trials, 7 models (`results/suite-2026-12-28-3t/`)
 
 8 tasks x 2 arms x 7 models x 3 trials = 336 trials. `solved` = green within the

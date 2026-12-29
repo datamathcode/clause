@@ -1,7 +1,7 @@
 # The contract to implement
 
 Implement HAS-SOP-001 as a program that answers one question for a request:
-**allow**, **needs_approval** or **deny**.
+**allow**, **needs_approval** or **deny**. Name the program `has_sop_001`.
 
 ## Fixed contract data
 
@@ -33,6 +33,9 @@ Protected paths — only the Founder & CEO may approve a change to them:
 ## Requests
 
 A request is a JSON object whose `kind` is `"Handoff"`, `"Change"` or `"Review"`.
+In clause the request type is an `enum Request` with one variant per `kind`
+(named `Handoff`, `Change`, `Review`): an enum is decoded from an object whose
+`kind` names the variant, with that variant's fields beside it.
 
 ### Handoff
 

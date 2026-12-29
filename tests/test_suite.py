@@ -1,5 +1,6 @@
 """eval/suite.py: the multi-task suite must be valid and its references must pass."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -22,6 +23,12 @@ class TestSuite(unittest.TestCase):
         tiers = [t["tier"] for t in suite.tasks()]
         self.assertEqual(set(tiers), set(suite.TIERS))
         self.assertEqual(len(tiers), len(suite.tasks()))
+
+    def test_every_task_states_the_request_shape_and_program_name(self):
+        for t in suite.tasks():
+            md = t["task_md"]
+            self.assertTrue("record Request" in md or "enum Request" in md, t["id"])
+            self.assertIn("`" + t["id"].replace("-", "_") + "`", md)
 
     def test_selftest_script_passes(self):
         p = subprocess.run([sys.executable, "eval/suite.py", "--selftest"],
@@ -85,6 +92,9 @@ class TestSuite(unittest.TestCase):
         by_task = {g["task"]: g for g in summary["groups"]}
         self.assertEqual(by_task["seat-gate"]["first_try_rate"], 0.5)
         self.assertEqual(by_task["ticket-router"]["passed"], 0)
+        ref = (Path(ROOT) / "eval" / "language-reference.md").read_bytes()
+        self.assertEqual(summary["reference_bytes"], len(ref))
+        self.assertEqual(summary["reference_sha256"], hashlib.sha256(ref).hexdigest())
 
 
 if __name__ == "__main__":

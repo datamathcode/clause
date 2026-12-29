@@ -1,8 +1,11 @@
 # seat-gate
 
-Decide whether a seat may act.
+Decide whether a seat may act. Name the program `seat_gate`.
 
 ## Request
+
+`decide` takes a `record Request` — the request JSON object is decoded
+field for field into it.
 
 ```json
 {"seat": "cody"}

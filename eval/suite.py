@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import tempfile
@@ -82,6 +83,14 @@ def validate() -> list[str]:
         for name in ("task.md", "fixtures.json", "solution.clause", "solution.py"):
             if not (d / name).is_file():
                 problems.append(f"{tid}: missing {name}")
+        md_path = d / "task.md"
+        if md_path.is_file():
+            md = md_path.read_text(encoding="utf-8")
+            if "record Request" not in md and "enum Request" not in md:
+                problems.append(f"{tid}: task.md does not state the Request type")
+            ident = tid.replace("-", "_")
+            if f"`{ident}`" not in md:
+                problems.append(f"{tid}: task.md does not name the program `{ident}`")
         if not (d / "fixtures.json").is_file():
             continue
         fixtures = json.loads((d / "fixtures.json").read_text(encoding="utf-8")).get("fixtures", [])
@@ -278,7 +287,10 @@ def summarise(out_dir: Path) -> dict:
                         for t in TIERS if any(r["tier"] == t for r in rs)}
         overall.append(g)
 
+    ref_bytes = (EVAL / "language-reference.md").read_bytes()
     summary = {"schema": "suite-summary/v1", "trials": len(rows),
+               "reference_sha256": hashlib.sha256(ref_bytes).hexdigest(),
+               "reference_bytes": len(ref_bytes),
                "tasks": [{"id": e["id"], "tier": e["tier"]} for e in load_manifest()["tasks"]],
                "groups": groups, "overall": overall}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")

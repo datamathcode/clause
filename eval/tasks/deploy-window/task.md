@@ -1,8 +1,11 @@
 # deploy-window
 
-Decide whether a deploy may run at a given hour.
+Decide whether a deploy may run at a given hour. Name the program `deploy_window`.
 
 ## Request
+
+`decide` takes a `record Request` — the request JSON object is decoded
+field for field into it.
 
 ```json
 {"weekday": true, "hour": 12, "rollback_ready": true}

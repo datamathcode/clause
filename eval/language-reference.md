@@ -1,4 +1,4 @@
-# clause language reference (`lang 1`)
+# clause language reference (`lang 2`)
 
 A clause program is one file. It has no imports, no loops, no mutation, no
 exceptions, no `null`, and no I/O. It exports exactly one rule:
@@ -6,6 +6,9 @@ exceptions, no `null`, and no I/O. It exports exactly one rule:
 ```
 export rule decide(r: <RequestType>): Verdict
 ```
+
+With `lang 2` a rule may add an effect row after the return type —
+`export rule decide(r: Request): Verdict [approval] = …` (see **Effect rows**).
 
 `Verdict` and `Reason` are in the prelude:
 
@@ -23,16 +26,22 @@ enum Verdict {
 }
 ```
 
+The prelude names are **reserved**: a program may not declare its own `Reason`,
+`Verdict`, `Allow`, `NeedsApproval` or `Deny` (E2006). `Bool`, `Int`, `Text`,
+`List` and `Option` are built-in type names and cannot be declared either.
+
 ## File shape
 
 ```
-lang 1
+lang 2
 program my_program
 
 // declarations follow
 ```
 
-`lang 1` is the grammar version. `program` takes a lower_snake name.
+`lang` is the grammar version: `1` is the original grammar, `2` adds effect
+rows. `program` takes a lower_snake name — letters, digits and underscores. A
+hyphen does not parse: `program seat-gate` is an error, write `program seat_gate`.
 
 ## Declarations
 
@@ -61,6 +70,22 @@ A brand (`opaque type SeatId = Text(pat: "…")`) is a distinct type. You make o
 with `SeatId("ml-research")` — a **literal**, checked at compile time — or with
 `try SeatId(v)`, which returns `Option<SeatId>`. A brand value never becomes a
 plain `Text` except inside `"{x}"` interpolation.
+
+## Decoding the request
+
+The request JSON is decoded into the type of `decide`'s parameter:
+
+| declared type | the JSON that decodes into it |
+|---|---|
+| `Bool`, `Int`, `Text` | `true`, `1`, `"x"` |
+| `List<T>` | an array; every item decodes as `T` |
+| `Option<T>` | `null` is `None`; any other value decodes as `T` and is wrapped in `Some { value: … }` |
+| a `record R` | an object with exactly `R`'s fields — missing is `D1001`, unknown is `D1003` |
+| an `enum E` | an object whose `"kind"` string names the variant (`D1001` if `kind` is missing, `D1005` if unknown); the variant's fields sit beside `kind` |
+| a brand `B` | its base type, then the brand's refinement (`D1004` if it fails) |
+
+So `{"seat": "cody"}` decodes into `record Request { seat: Text }`. It does not
+decode into an `enum` — an enum needs `"kind"` in the object.
 
 ## Expressions
 
@@ -98,6 +123,34 @@ starts_with(text, prefix)     -> Bool
 ends_with(text, suffix)       -> Bool
 ```
 
+## Effect rows (`lang 2`)
+
+The only effect is `approval`. The row goes in square brackets after the return
+type, before `=`:
+
+```
+lang 2
+program demo
+
+record Request { reviewed: Bool }
+
+rule escalate(r: Request): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-review",
+    text: "this change awaits review",
+    evidence: [],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.reviewed then Allow else escalate(r);
+```
+
+- Constructing `NeedsApproval` requires the `approval` row (E3013), and so does
+  calling a rule that declares it.
+- The row is a static capability, not an operation: no I/O, clock or randomness.
+- A `lang 1` file cannot use an effect row (E1005); an unknown effect is E3014.
+- `clause migrate FILE --to 2` bumps the header and adds the rows the rules need.
+
 ## What the checker enforces
 
 - Every top-level signature is written; `let` types are optional.
@@ -110,6 +163,8 @@ ends_with(text, suffix)       -> Bool
   to `Reason.clause`.
 - `Deny` needs at least one `Reason` (`reasons: List<Reason>(nonempty)`); `[]` is
   an error.
+- A rule that returns `NeedsApproval` — or calls a rule that does — needs the
+  `[approval]` row.
 
 ## Checking a program
 

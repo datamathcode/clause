@@ -1,8 +1,11 @@
 # approval-threshold
 
-Decide whether a spend request may proceed.
+Decide whether a spend request may proceed. Name the program `approval_threshold`.
 
 ## Request
+
+`decide` takes a `record Request` — the request JSON object is decoded
+field for field into it.
 
 ```json
 {"requested_by": "cody", "amount": 250, "approval": null}

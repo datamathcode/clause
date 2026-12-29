@@ -116,6 +116,12 @@ performance receipts (Blood) and adopted third-party suites (AILANG).
 It cannot say solved-rate over a task suite, pass@k, or anything comparable with
 VeraBench's 60 problems. The honest page says that.
 
+**Update, later on 2026-12-28:** the multi-task suite now exists — 8 tasks in
+4 tiers in `eval/tasks/`, run by `eval/suite.py`, with a 3-trial × 7-model run
+in `eval/results/suite-2026-12-28-3t/`. The classification of its first-try
+gap, and the literature behind the remedies, are in `FIRST-TRY-GAP.md`. The
+"should show" section above is the earlier snapshot.
+
 ## What the dashboard should show, therefore
 
 - The measured numbers from the JSON, with n and the caveats printed on the page:
