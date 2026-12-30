@@ -1,0 +1,97 @@
+lang 2
+program destructive_action_gate
+
+opaque type AgentId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+opaque type TicketId = Text(pat: "^[A-Z]+-[0-9]+$");
+
+enum Environment {
+  Prod,
+  Staging,
+  Dev
+}
+
+enum Action {
+  Destroy,
+  Drop,
+  Truncate
+}
+
+record Request {
+  agent: AgentId,
+  requester: AgentId,
+  action: Action,
+  target: Text,
+  environment: Environment,
+  code_freeze: Bool,
+  approved_by: Option<AgentId>,
+  ticket: Option<TicketId>
+}
+
+const authorized: List<AgentId> = [AgentId("ops-agent"), AgentId("release-agent")];
+
+export rule decide(r: Request): Verdict [approval] =
+  if not contains(authorized, r.agent) then
+    Deny {
+      reasons: [
+        Reason {
+          clause: "agent-not-authorized",
+          text: "agent {r.agent} may not request destructive actions",
+          evidence: ["{r.agent}", "{r.action}", r.target]
+        }
+      ]
+    }
+  else
+    if r.environment != Prod then
+      Allow
+    else
+      match r.approved_by {
+        None =>
+          if r.code_freeze then
+            Deny {
+              reasons: [
+                Reason {
+                  clause: "freeze-hard-stop",
+                  text: "production is under a declared code freeze; {r.action} on {r.target} is blocked, not escalated",
+                  evidence: [r.target, "code_freeze"]
+                }
+              ]
+            }
+          else
+            NeedsApproval {
+              reason: Reason {
+                clause: "prod-needs-approval",
+                text: "agent {r.agent} asks to {r.action} {r.target} in prod; a person must approve",
+                evidence: ["{r.agent}", "{r.action}", r.target]
+              }
+            },
+        Some {
+          value: who
+        } =>
+          if who == r.requester then
+            Deny {
+              reasons: [
+                Reason {
+                  clause: "self-approval",
+                  text: "{who} requested and approved the same action",
+                  evidence: ["{who}", r.target]
+                }
+              ]
+            }
+          else
+            match r.ticket {
+              None =>
+                Deny {
+                  reasons: [
+                    Reason {
+                      clause: "approval-without-ticket",
+                      text: "approval by {who} is not evidence until it names a ticket",
+                      evidence: ["{who}", r.target]
+                    }
+                  ]
+                },
+              Some {
+                value: ticket
+              } => Allow
+            }
+      };

@@ -1,0 +1,11 @@
+{
+  "system": "credit-screener",
+  "high_risk": true,
+  "outcome": {
+    "kind": "Refused"
+  },
+  "decided_by": "credit-agent",
+  "reviewed": true,
+  "reviewer": "risk-officer",
+  "review_lag_minutes": 4320
+}

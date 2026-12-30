@@ -1,0 +1,14 @@
+{
+  "kind": "ToolCall",
+  "agent": "ops-agent",
+  "tool": "deploy",
+  "environment": {
+    "kind": "Prod"
+  },
+  "scope": {
+    "kind": "Write"
+  },
+  "data_class": {
+    "kind": "Confidential"
+  }
+}

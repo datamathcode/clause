@@ -1,0 +1,14 @@
+{
+  "kind": "ToolCall",
+  "agent": "intern-agent",
+  "tool": "repo.read",
+  "environment": {
+    "kind": "Dev"
+  },
+  "scope": {
+    "kind": "Read"
+  },
+  "data_class": {
+    "kind": "Public"
+  }
+}

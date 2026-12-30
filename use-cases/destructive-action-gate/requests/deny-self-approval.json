@@ -1,0 +1,14 @@
+{
+  "agent": "ops-agent",
+  "requester": "ops-agent",
+  "action": {
+    "kind": "Drop"
+  },
+  "target": "prod-db-1",
+  "environment": {
+    "kind": "Prod"
+  },
+  "code_freeze": false,
+  "approved_by": "ops-agent",
+  "ticket": "CHG-1042"
+}

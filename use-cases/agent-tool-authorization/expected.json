@@ -1,0 +1,38 @@
+{
+  "contract": "contract.clause",
+  "cases": {
+    "requests/allow-staging-read.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/allow-prod-write.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/approve-prod-delete.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "prod-destructive"
+    },
+    "requests/deny-unknown-agent.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "agent-unknown"
+    },
+    "requests/deny-tool.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "tool-not-granted"
+    },
+    "requests/deny-scope.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "scope-not-granted"
+    },
+    "requests/deny-data-class.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "data-class-exceeded"
+    }
+  }
+}

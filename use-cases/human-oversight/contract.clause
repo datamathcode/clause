@@ -1,0 +1,86 @@
+lang 2
+program human_oversight
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+opaque type SystemId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum Outcome {
+  Granted,
+  Refused
+}
+
+record Request {
+  system: SystemId,
+  high_risk: Bool,
+  outcome: Outcome,
+  decided_by: SeatId,
+  reviewed: Bool,
+  reviewer: Option<SeatId>,
+  review_lag_minutes: Int
+}
+
+const qualified_reviewers: List<SeatId> = [SeatId("oversight-lead"), SeatId("risk-officer")];
+
+const max_lag_minutes: Int = 1440;
+
+export rule decide(r: Request): Verdict [approval] =
+  if not r.high_risk then
+    Allow
+  else
+    if not r.reviewed then
+      NeedsApproval {
+        reason: Reason {
+          clause: "review-required",
+          text: "high-risk {r.outcome} by {r.decided_by} on {r.system} has no recorded review",
+          evidence: ["{r.system}", "{r.outcome}", "{r.decided_by}"]
+        }
+      }
+    else
+      match r.reviewer {
+        None =>
+          Deny {
+            reasons: [
+              Reason {
+                clause: "reviewer-missing",
+                text: "review is marked complete but names no reviewer",
+                evidence: ["{r.system}"]
+              }
+            ]
+          },
+        Some {
+          value: who
+        } =>
+          if not contains(qualified_reviewers, who) then
+            Deny {
+              reasons: [
+                Reason {
+                  clause: "reviewer-not-qualified",
+                  text: "{who} is not assigned to review {r.system}",
+                  evidence: ["{who}", "{r.system}"]
+                }
+              ]
+            }
+          else
+            if who == r.decided_by then
+              Deny {
+                reasons: [
+                  Reason {
+                    clause: "self-review",
+                    text: "{who} decided and reviewed the same case",
+                    evidence: ["{who}", "{r.system}"]
+                  }
+                ]
+              }
+            else
+              if r.review_lag_minutes > max_lag_minutes then
+                NeedsApproval {
+                  reason: Reason {
+                    clause: "review-stale",
+                    text: "the review by {who} came {r.review_lag_minutes} minutes after the decision; re-review is required",
+                    evidence: ["{who}", "{r.system}"]
+                  }
+                }
+              else
+                Allow
+      };

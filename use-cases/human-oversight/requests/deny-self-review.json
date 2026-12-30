@@ -1,0 +1,11 @@
+{
+  "system": "credit-screener",
+  "high_risk": true,
+  "outcome": {
+    "kind": "Refused"
+  },
+  "decided_by": "oversight-lead",
+  "reviewed": true,
+  "reviewer": "oversight-lead",
+  "review_lag_minutes": 60
+}
