@@ -42,3 +42,45 @@ CI runs the same tests on Python 3.11–3.13.
   compiler's `SUPPORTED_LANG`.
 - **Totality is not negotiable.** No exit, no throw, no unbounded loop, no
   non-exhaustive match may enter the language.
+
+## Preparing a pull request
+
+Before opening or refreshing any PR, follow the author-side procedure in
+COM-SOP-003 §4.5 (`datamathcode/dmclabs-standard-operating-procedures`): one
+declared final head in a PR comment naming its full 40-character sha, then let
+the org sweep route the review. Hermes seats also invoke the
+`dmclabs-pr-review-routing` Hermes skill (a profile skill, not a file in this
+repo) when installed; where it is not, the SOP and the self-check below are
+the source. Never open or update a PR with missing routing or metadata fields.
+Self-check:
+
+- **Branch into `main`, not draft.** Never push to `main`; open a PR from a
+  branch.
+- **Sole assignee `iamdavidmichaelmoore`.** Exactly one assignee, that login,
+  no other. The assignee never selects a reviewer and is not approval.
+- **Eligible gating reviewers here are Naranjo (@naranjobot), Nova (@DMCBots)
+  and Blanc (@Blancbot); never Lemma (@lemmazero)** (COM-SOP-003 §4.2). The org
+  sweep selects one; the PR body's review routing line says that the assignee
+  is not the reviewer and does not route a review. Do not add a GitHub
+  requested reviewer: COM-SOP-003 §4.5 routes review through Rhea and treats an
+  author-requested reviewer as a defect.
+- **Identity table at the end of the PR body and every comment.**
+  `| Agent | Agent ID | GitHub account | UTC timestamp |` — one row per edit,
+  earlier rows kept (COM-SOP-006 §4.4).
+- **Description sections:** what changed, why, risk, how to test, rollback, and
+  the exact commands run.
+- **Declare one final head in a PR comment** from the author's account:
+  `Declared final head: <full 40-char sha>` equal to `headRefOid`, ending with
+  the identity table. No withdrawal word; never quote another 40-hex sha.
+- **Required checks green at that head** — `test (3.11)`, `test (3.12)`,
+  `test (3.13)`, `fmt-check` all `COMPLETED` with `SUCCESS`, `NEUTRAL` or
+  `SKIPPED`.
+- **Head stays put.** After declaring, push nothing; a new commit voids the
+  declaration and any approval and restarts the 15-minute clock.
+- **Labels (provisional, COM-SOP-007 draft):** one type label — `bug`,
+  `enhancement`, `documentation`, `task`, `security`, `question`.
+- **Two approvals where COM-SOP-003 §4.7 applies** — `.github/` changes,
+  rulesets, credentials, release candidates or rollbacks; one otherwise.
+- **Merge only in the nightly window (00:00–06:00 America/New_York)**, by
+  someone who did not approve, at the declared head, with
+  `--match-head-commit`, then post the COM-SOP-003 §4.9 merge record.
