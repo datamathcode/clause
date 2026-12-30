@@ -1,0 +1,46 @@
+{
+  "contract": "contract.clause",
+  "cases": {
+    "requests/allow-staging-drop.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/allow-approved-prod-drop.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/allow-frozen-prod-drop-ticketed.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/approve-prod-drop.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "prod-needs-approval"
+    },
+    "requests/deny-freeze-prod-drop.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "freeze-hard-stop"
+    },
+    "requests/deny-self-approval.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "self-approval"
+    },
+    "requests/deny-approval-without-ticket.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "approval-without-ticket"
+    },
+    "requests/deny-unauthorized-agent.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "agent-not-authorized"
+    },
+    "requests/decode-missing-field.json": {
+      "exit": 3,
+      "diag": "D1001"
+    }
+  }
+}

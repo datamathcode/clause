@@ -1,0 +1,14 @@
+{
+  "kind": "ToolCall",
+  "agent": "ops-agent",
+  "tool": "db.migrate",
+  "environment": {
+    "kind": "Prod"
+  },
+  "scope": {
+    "kind": "Delete"
+  },
+  "data_class": {
+    "kind": "Confidential"
+  }
+}

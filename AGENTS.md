@@ -16,6 +16,7 @@ docs/superpowers/specs/   the design: grammar, type rules, diag/v1
 docs/superpowers/plans/   the v0.1 build plan
 src/clause/               lexer, parser, checker, decoder, evaluator, CLI
 examples/                 the HAS-SOP-001 program and request fixtures
+use-cases/                decision contracts rebuilt from recorded agent failures
 tests/                    stdlib unittest
 ```
 

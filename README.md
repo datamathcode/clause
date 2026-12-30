@@ -252,8 +252,9 @@ docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python), the defect-detection benchmark, the multi-task suite (tasks/)
+use-cases/    three decision contracts built from recorded agent failures — tool grants, destructive actions, oversight
 research/     the frontier survey and the gap register this design is measured against
-tests/        stdlib unittest — 180 tests
+tests/        stdlib unittest
 ```
 
 ## Eval
@@ -268,6 +269,16 @@ numbers are rendered by [`eval/dashboard.py`](eval/dashboard.py) into
 from the JSON and CI fails if the page is stale. The tiered multi-task suite
 (`eval/tasks/` — 8 tasks across smoke, core, stretch and frontier; `eval/suite.py`)
 is the solved-rate benchmark; `eval/suite.py --selftest` validates it in CI.
+
+## Use cases
+
+[`use-cases/`](use-cases/) holds three decision procedures rebuilt from recorded
+agent failures — a tool call outside its grant, a destructive action during a
+code freeze, a high-risk decision finalized without real oversight — each with
+fixtures, an expected-verdict manifest and tests. [`use-cases/EVIDENCE.md`](use-cases/EVIDENCE.md)
+cites the source behind every number, marks which are vendor surveys, and states
+what would falsify each case. Two more cases (agent spend authority, deployment
+change gates) are mapped but deferred.
 
 ## Status
 

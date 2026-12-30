@@ -1,0 +1,38 @@
+{
+  "contract": "contract.clause",
+  "cases": {
+    "requests/allow-not-high-risk.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/allow-reviewed.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/approve-review-required.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "review-required"
+    },
+    "requests/approve-review-stale.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "review-stale"
+    },
+    "requests/deny-reviewer-missing.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "reviewer-missing"
+    },
+    "requests/deny-reviewer-not-qualified.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "reviewer-not-qualified"
+    },
+    "requests/deny-self-review.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "self-review"
+    }
+  }
+}

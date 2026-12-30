@@ -1,0 +1,148 @@
+lang 2
+program agent_tool_authorization
+
+opaque type AgentId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+opaque type ToolName = Text(pat: "^[a-z][a-z0-9_.-]*$");
+
+enum Environment {
+  Prod,
+  Staging,
+  Dev
+}
+
+enum DataClass {
+  Public,
+  Internal,
+  Confidential,
+  Regulated
+}
+
+enum Scope {
+  Read,
+  Write,
+  Delete,
+  Money
+}
+
+record Grant {
+  agent: AgentId,
+  tools: List<ToolName>,
+  scopes: List<Scope>,
+  max_class: DataClass
+}
+
+enum Request {
+  ToolCall {
+    agent: AgentId,
+    tool: ToolName,
+    environment: Environment,
+    scope: Scope,
+    data_class: DataClass
+  }
+}
+
+const grants: List<Grant> = [
+  Grant {
+    agent: AgentId("build-agent"),
+    tools: [ToolName("repo.read"), ToolName("repo.write")],
+    scopes: [Read, Write],
+    max_class: Internal
+  },
+  Grant {
+    agent: AgentId("ops-agent"),
+    tools: [ToolName("deploy"), ToolName("db.migrate")],
+    scopes: [Read, Write, Delete],
+    max_class: Confidential
+  },
+  Grant {
+    agent: AgentId("research-agent"),
+    tools: [ToolName("web.fetch"), ToolName("kb.search")],
+    scopes: [Read],
+    max_class: Public
+  }
+];
+
+rule class_rank(c: DataClass): Int =
+  match c {
+    Public => 0,
+    Internal => 1,
+    Confidential => 2,
+    Regulated => 3
+  };
+
+/// The first reason this grant does not cover the call, or None.
+rule refusal(g: Grant, tool: ToolName, scope: Scope, data_class: DataClass): Option<Reason> =
+  if not contains(g.tools, tool) then
+    Some {
+      value: Reason {
+        clause: "tool-not-granted",
+        text: "agent {g.agent} has no grant for tool {tool}",
+        evidence: ["{g.agent}", "{tool}"]
+      }
+    }
+  else
+    if not contains(g.scopes, scope) then
+      Some {
+        value: Reason {
+          clause: "scope-not-granted",
+          text: "agent {g.agent} may not {scope}",
+          evidence: ["{g.agent}", "{scope}"]
+        }
+      }
+    else
+      if class_rank(data_class) > class_rank(g.max_class) then
+        Some {
+          value: Reason {
+            clause: "data-class-exceeded",
+            text: "agent {g.agent} is cleared to {g.max_class}, not {data_class}",
+            evidence: ["{g.agent}", "{g.max_class}", "{data_class}"]
+          }
+        }
+      else
+        None;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    ToolCall {
+      agent: agent,
+      tool: tool,
+      environment: environment,
+      scope: scope,
+      data_class: data_class
+    } =>
+      match find(grants, |g| g.agent == agent) {
+        None =>
+          Deny {
+            reasons: [
+              Reason {
+                clause: "agent-unknown",
+                text: "no grant exists for agent {agent}",
+                evidence: ["{agent}"]
+              }
+            ]
+          },
+        Some {
+          value: grant
+        } =>
+          match refusal(grant, tool, scope, data_class) {
+            Some {
+              value: reason
+            } =>
+              Deny {
+                reasons: [reason]
+              },
+            None =>
+              if (environment == Prod) and (scope == Delete) then
+                NeedsApproval {
+                  reason: Reason {
+                    clause: "prod-destructive",
+                    text: "agent {agent} asks to delete in prod; a person must approve",
+                    evidence: ["{agent}", "{tool}", "{scope}"]
+                  }
+                }
+              else
+                Allow
+          }
+      }
+  };

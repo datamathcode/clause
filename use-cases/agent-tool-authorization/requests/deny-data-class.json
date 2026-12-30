@@ -1,0 +1,14 @@
+{
+  "kind": "ToolCall",
+  "agent": "build-agent",
+  "tool": "repo.read",
+  "environment": {
+    "kind": "Dev"
+  },
+  "scope": {
+    "kind": "Read"
+  },
+  "data_class": {
+    "kind": "Regulated"
+  }
+}

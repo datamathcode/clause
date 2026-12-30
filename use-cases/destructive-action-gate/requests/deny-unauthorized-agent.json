@@ -1,0 +1,14 @@
+{
+  "agent": "build-agent",
+  "requester": "ops-lead",
+  "action": {
+    "kind": "Drop"
+  },
+  "target": "prod-db-1",
+  "environment": {
+    "kind": "Prod"
+  },
+  "code_freeze": false,
+  "approved_by": null,
+  "ticket": null
+}
