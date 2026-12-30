@@ -113,7 +113,8 @@ type — a type is a declared name, so write `record Point { x: Int }` and use
 `rule f: R = …`. A variant is not a type either: `Request.Handoff` is not a
 type — take `Request` and `match` on `Handoff`. No field has a default value
 (`x: Int = 0` is not a field declaration); every field is passed at every
-construction.
+construction. `match` takes an enum, `Option` or `Bool` — never a `Text` or an
+`Int`, and a literal is not a pattern: compare those with `if`.
 
 Patterns: `_` (anything), a lower_snake name (a binding), `true` / `false`, or
 `Variant { field, other: sub }` — naming the variant's fields, with punning

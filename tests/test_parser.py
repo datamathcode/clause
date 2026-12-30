@@ -29,6 +29,13 @@ class TestParser(unittest.TestCase):
         self.assertEqual(d.id, "E1001")
         self.assertIn("is a variant, not a type", d.text)
 
+    def test_a_literal_is_not_a_pattern(self):
+        # the eval prior: matching a Text with string literals
+        text = base().replace("One => Allow, Two => Allow", '"question" => Allow, _ => Allow')
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("a literal is not a pattern", d.text)
+
     def test_a_default_field_value_is_rejected_with_a_hint(self):
         text = base().replace("enum Req { One, Two }",
                               "enum Req { One, Two }\nrecord P { x: Int = 0 }")

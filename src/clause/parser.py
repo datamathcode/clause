@@ -381,6 +381,9 @@ class Parser:
                 self.expect_sym("}")
                 return ast.CtorPat(name=tok.text, pids=pids, span=self.span(tok))
             return ast.VarPat(name=tok.text, span=self.src.span(tok.start, tok.end))
+        if tok.kind in ("string", "int"):
+            raise self.err(tok, "a literal is not a pattern: `match` takes an enum, "
+                                "`Option` or `Bool`; compare a `Text` or `Int` with `if`")
         raise self.err(tok, f"expected a pattern, found `{tok.text or 'end of file'}`")
 
     def parse_block(self) -> ast.Expr:
