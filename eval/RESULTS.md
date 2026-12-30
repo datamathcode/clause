@@ -200,6 +200,47 @@ refinement (`opaque type SeatId = Text;`) crashed the checker with an
 `AttributeError` instead of reporting a diagnostic. Fixed (`brand_refs`), with
 regression tests in `tests/test_check.py` and `tests/test_defects.py`.
 
+## Evidence under perturbation — does a proven verdict survive an edit?
+
+`eval/perturb.py` proves the reference contract against all 25 fixtures
+(`contract_sha256 c395bd72…`), then applies two families of edits and records
+three independent signals per edit: whether the canonical-form content hash moved
+(the value the `verdict/v1` proof block pins as `contract_sha256`), whether
+`clause diff` reports a semantic change, and how many of the 25 proven verdicts
+moved. Results in `results/perturb.md`.
+
+| edit | kind | hash moved | semantic diff | verdicts changed | python changed |
+|---|---|---|---|---|---|
+| N01 comment-only | neutral | no | no | 0 | — |
+| N02 whitespace-only | neutral | no | no | 0 | — |
+| N03 declaration reorder | neutral | **yes** | no | 0 | — |
+| M01 inverted approver check | meaningful | yes | changed | 2 | 2 |
+| M02 self-approval gate dropped | meaningful | yes | changed | 1 | 1 |
+| M03 risk gate dropped | meaningful | yes | changed | 5 | 5 |
+| M04 protected-path check dropped | meaningful | yes | changed | 3 | 3 |
+| M05 refinement dropped from a brand | meaningful | yes | changed | **0** | — |
+| M06 review-verdict check dropped | meaningful | yes | changed | 1 | 1 |
+
+Three findings:
+
+1. **Neutral edits are silent on both evidence layers.** A comment and a
+   whitespace change move neither the hash, nor the diff, nor a verdict. A
+   declaration reorder moves the hash but not the diff — artifact identity and
+   semantic identity are different claims, and holding both tells you which kind
+   of change you are looking at.
+2. **Every meaningful edit is visible.** 6/6 are reported by `clause diff`; none
+   is invisible to the toolchain.
+3. **One meaningful edit moves no verdict.** Dropping the `pat` refinement from
+   `SeatId` (M05) compiles and all 25 fixtures still pass — the same defect the
+   defect benchmark calls C04. There the semantic diff is the only detector, and
+   the Python baseline has no equivalent signal at all: no refinements, no hash,
+   no diff.
+
+That is the gap's claim on a small instrument: a proven verdict survives edits
+that do not change meaning, and every edit that does change meaning is visible.
+The limit is stated plainly — three neutral and six meaningful edits on one
+contract is a start, not a benchmark.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

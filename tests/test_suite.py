@@ -19,6 +19,23 @@ class TestSuite(unittest.TestCase):
     def test_manifest_is_valid(self):
         self.assertEqual(suite.validate(), [])
 
+    def test_extract_code_accepts_an_unfenced_program(self):
+        # a model that writes the program as plain text still wrote a program:
+        # refusing it scores a correct program as a language failure
+        reply = "Here is the contract.\n\n  lang 1\n  program t\n\n" \
+                "  enum R { A }\n\n  export rule decide(r: R): Verdict = Allow;\n"
+        code = suite.base.extract_code(reply)
+        self.assertTrue(code.startswith("lang 1"))
+        self.assertIn("export rule decide", code)
+        self.assertNotIn("Here is the contract", code)
+
+    def test_extract_code_still_prefers_a_fenced_block(self):
+        reply = "prose\n```clause\nlang 1\nprogram t\n```\nmore prose"
+        self.assertEqual(suite.base.extract_code(reply), "lang 1\nprogram t\n")
+
+    def test_extract_code_returns_none_for_prose(self):
+        self.assertIsNone(suite.base.extract_code("I would write a contract here."))
+
     def test_every_tier_has_a_task(self):
         tiers = [t["tier"] for t in suite.tasks()]
         self.assertEqual(set(tiers), set(suite.TIERS))
