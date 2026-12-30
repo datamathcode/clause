@@ -1,15 +1,15 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/clause-logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/clause-logo-light.svg">
-    <img alt="clause" src="assets/clause-logo-light.svg" height="48">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/datamathcode/clause/main/assets/clause-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/datamathcode/clause/main/assets/clause-logo-light.svg">
+    <img alt="clause" src="https://raw.githubusercontent.com/datamathcode/clause/main/assets/clause-logo-light.svg" height="48">
   </picture>
 </p>
 
 # clause
 
 [![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/datamathcode/clause/blob/main/LICENSE)
 [![Website: clause.datamathcode.dev](https://img.shields.io/badge/website-clause.datamathcode.dev-blue.svg)](https://clause.datamathcode.dev)
 
 > A small, total, deterministic language for contracts that decide — built for AI agents to write.
@@ -263,9 +263,9 @@ tests/        stdlib unittest
 tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus in
 Python, on the same 25 fixtures, with the same checker loop; and how many
 injected semantic defects `clause check` rejects before any fixture runs. See
-[`eval/README.md`](eval/README.md) and [`eval/RESULTS.md`](eval/RESULTS.md). The
-numbers are rendered by [`eval/dashboard.py`](eval/dashboard.py) into
-[`eval/results/dashboard.html`](eval/results/dashboard.html); every figure comes
+[`eval/README.md`](https://github.com/datamathcode/clause/blob/main/eval/README.md) and [`eval/RESULTS.md`](https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md). The
+numbers are rendered by [`eval/dashboard.py`](https://github.com/datamathcode/clause/blob/main/eval/dashboard.py) into
+[`eval/results/dashboard.html`](https://github.com/datamathcode/clause/blob/main/eval/results/dashboard.html); every figure comes
 from the JSON and CI fails if the page is stale. The tiered multi-task suite
 (`eval/tasks/` — 8 tasks across smoke, core, stretch and frontier; `eval/suite.py`)
 is the solved-rate benchmark; `eval/suite.py --selftest` validates it in CI.
@@ -298,10 +298,10 @@ Stdlib only, Python 3.11+. CI runs 3.11–3.13.
 
 ## Design
 
-- [`docs/superpowers/specs/2026-12-28-clause-design.md`](docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
-- [`docs/superpowers/plans/2026-12-28-clause-plan.md`](docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
+- [`docs/superpowers/specs/2026-12-28-clause-design.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
+- [`docs/superpowers/plans/2026-12-28-clause-plan.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
 
 ## Community
 
-- [Code of Conduct](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
-- [Security policy](SECURITY.md) — how to report a vulnerability privately
+- [Code of Conduct](https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+- [Security policy](https://github.com/datamathcode/clause/blob/main/SECURITY.md) — how to report a vulnerability privately
