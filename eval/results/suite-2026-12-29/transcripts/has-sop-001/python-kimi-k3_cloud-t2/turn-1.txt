@@ -1,0 +1,86 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": []},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": ["approval"]},
+}
+RISK = {
+    "question": (False, None),
+    "read_only": (False, None),
+    "change": (True, "founder-ceo"),
+}
+PROTECTED = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def handoff(req):
+    h = HANDOFFS.get(req.get("handoff"))
+    if h is None:
+        return "deny"
+    if req.get("from") not in h["from"]:
+        return "deny"
+    if req.get("to") not in h["to"]:
+        return "deny"
+    fields = {f.get("name"): f.get("value") for f in req.get("fields", [])}
+    for name in BASE_FIELDS + h["extra"]:
+        v = fields.get(name)
+        if v is None or (isinstance(v, str) and v == ""):
+            return "deny"
+    return "allow"
+
+
+def change(req):
+    rc = RISK.get(req.get("risk_class"))
+    if rc is None:
+        return "deny"
+    needs, approver = rc
+    if not needs:
+        return "allow"
+    ap = req.get("approval")
+    if ap is None:
+        return "needs_approval"
+    if ap.get("approver") != approver:
+        return "deny"
+    if ap.get("approver") == req.get("requested_by"):
+        return "deny"
+    if ap.get("action") != req.get("action") or ap.get("target") != req.get("target"):
+        return "deny"
+    return "allow"
+
+
+def review(req):
+    if req.get("author") == req.get("reviewer"):
+        return "deny"
+    if req.get("verdict") != "approve":
+        return "deny"
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return "deny"
+    if req.get("checks_green") is not True:
+        return "deny"
+    for p in req.get("paths", []):
+        for prot in PROTECTED:
+            if p == prot or p.startswith(prot):
+                return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req.get("kind")
+    if kind == "Handoff":
+        print(handoff(req))
+    elif kind == "Change":
+        print(change(req))
+    elif kind == "Review":
+        print(review(req))
+    else:
+        print("deny")
+
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,46 @@
+```clause
+lang 2
+program review_gate
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  approved: Bool,
+  paths: List<Text>,
+}
+
+const protected_paths: List<Text> = [
+  "AGENTS.md",
+  "scripts/",
+  ".gitea/",
+];
+
+rule is_protected(p: Text): Bool =
+  any(protected_paths, |pp| p == pp or starts_with(p, pp));
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "self-review",
+      text: "author {r.author} cannot review own change",
+      evidence: ["{r.author}"],
+    }] }
+  else if not r.approved then
+    Deny { reasons: [Reason {
+      clause: "not-approved",
+      text: "change not approved by reviewer {r.reviewer}",
+      evidence: ["{r.reviewer}"],
+    }] }
+  else {
+    let offending = find(r.paths, |p| is_protected(p));
+    match offending {
+      Some { value: p } =>
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "changed path {p} is protected",
+          evidence: ["{p}"],
+        } },
+      None => Allow,
+    }
+  };
+```

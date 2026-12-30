@@ -1,0 +1,20 @@
+```python
+import json
+import sys
+
+
+def decide(record):
+    if record.get("checks_green") and record.get("approvals", 0) >= 1:
+        return "allow"
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        record = json.load(f)
+    print(decide(record))
+
+
+if __name__ == "__main__":
+    main()
+```

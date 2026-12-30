@@ -1,0 +1,42 @@
+The program checks self-review and approval status first (both lead to deny), then checks for protected paths (needs_approval), and allows otherwise. It uses `lang 2` because `NeedsApproval` requires the `approval` effect row.
+
+```clause
+lang 2
+program review_gate
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  approved: Bool,
+  paths: List<Text>,
+}
+
+rule touches_protected(path: Text): Bool =
+  path == "AGENTS.md"
+  or starts_with(path, "scripts/")
+  or starts_with(path, ".gitea/");
+
+rule protected_paths(paths: List<Text>): List<Text> =
+  filter(paths, |p| touches_protected(p));
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "self-review",
+      text: "author {r.author} may not review their own change",
+      evidence: ["{r.author}"],
+    }] }
+  else if not r.approved then
+    Deny { reasons: [Reason {
+      clause: "not-approved",
+      text: "change by {r.author} was not approved by {r.reviewer}",
+      evidence: ["{r.reviewer}"],
+    }] }
+  else if any(r.paths, |p| touches_protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches a protected path and requires additional approval",
+      evidence: protected_paths(r.paths),
+    } }
+  else Allow;
+```

@@ -1,0 +1,26 @@
+The request decodes `seat` into a `SeatId` brand; we check membership in the allowed list and deny with a reason that names the seat when it isn't known.
+
+```clause
+lang 1
+program seat_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Request { seat: SeatId }
+
+const allowed: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+];
+
+rule seat_ok(seat: SeatId): Bool = contains(allowed, seat);
+
+export rule decide(r: Request): Verdict =
+  if seat_ok(r.seat) then Allow
+  else Deny { reasons: [Reason {
+    clause: "unknown-seat",
+    text: "seat {r.seat} is not a known seat",
+    evidence: ["{r.seat}"],
+  }] };
+```

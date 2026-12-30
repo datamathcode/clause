@@ -1,0 +1,17 @@
+import sys
+import json
+
+def decide(request):
+    if not request.get("weekday"):
+        return "deny"
+    hour = request.get("hour")
+    if not (9 <= hour < 17):
+        return "deny"
+    if not request.get("rollback_ready"):
+        return "deny"
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    print(decide(request))

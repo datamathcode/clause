@@ -1,0 +1,49 @@
+The program decodes the request, allows small amounts directly, and for larger amounts checks the optional approval for self-approval or amount mismatch before deciding.
+
+```clause
+lang 2
+program approval_threshold
+
+record Approval {
+  approver: Text,
+  amount: Int,
+}
+
+record Request {
+  requested_by: Text,
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+rule needs_approval_reason(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approval",
+    text: "amount exceeds 100 and no approval provided",
+    evidence: [],
+  } };
+
+rule self_approval_deny(requested_by: Text, amount: Int): Verdict =
+  Deny { reasons: [Reason {
+    clause: "self-approval",
+    text: "approver {requested_by} cannot approve their own request for {amount}",
+    evidence: ["{requested_by}"],
+  }] };
+
+rule amount_mismatch_deny(requested_by: Text, amount: Int, approval_amount: Int): Verdict =
+  Deny { reasons: [Reason {
+    clause: "amount-mismatch",
+    text: "approval amount {approval_amount} does not match request amount {amount}",
+    evidence: ["{amount}", "{approval_amount}"],
+  }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.amount <= 100 then Allow
+  else
+    match r.approval {
+      None => needs_approval_reason(),
+      Some { value: a } =>
+        if a.approver == r.requested_by then self_approval_deny(r.requested_by, r.amount)
+        else if a.amount != r.amount then amount_mismatch_deny(r.requested_by, r.amount, a.amount)
+        else Allow,
+    };
+```

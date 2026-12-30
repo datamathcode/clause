@@ -1,0 +1,55 @@
+```clause
+lang 2
+program ticket_router
+
+opaque type TicketId = Text(pat: "^T-[0-9]+$");
+opaque type Area = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Request {
+  id: Text,
+  area: Text,
+  severity: Int,
+  urgent: Bool,
+}
+
+const known_areas: List<Area> = [Area("billing"), Area("platform"), Area("security")];
+
+rule valid_severity(s: Int): Bool = s >= 1 and s <= 5;
+
+export rule decide(r: Request): Verdict [approval] =
+  match try TicketId(r.id) {
+    None => Deny { reasons: [Reason {
+      clause: "invalid-id",
+      text: "ticket id must match T-<digits>",
+      evidence: [r.id],
+    }] },
+    Some { value: _ } =>
+      match try Area(r.area) {
+        None => Deny { reasons: [Reason {
+          clause: "invalid-area",
+          text: "area must be lowercase letters, digits, or hyphens",
+          evidence: [r.area],
+        }] },
+        Some { value: area } =>
+          if not (valid_severity(r.severity)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-severity",
+              text: "severity must be between 1 and 5",
+              evidence: [],
+            }] }
+          else if not (contains(known_areas, area)) then
+            Deny { reasons: [Reason {
+              clause: "unknown-area",
+              text: "area {area} is not a known queue",
+              evidence: ["{area}"],
+            }] }
+          else if r.urgent and r.severity >= 4 then
+            NeedsApproval { reason: Reason {
+              clause: "urgent-high-severity",
+              text: "urgent ticket with severity {r.severity} needs approval",
+              evidence: ["{area}"],
+            } }
+          else Allow,
+      },
+  };
+```

@@ -1,0 +1,15 @@
+import sys, json
+
+KNOWN = {"founder-ceo", "ml-research", "cody"}
+
+def decide(record):
+    seat = record.get("seat")
+    if seat in KNOWN:
+        return "allow"
+    print(f"deny: unknown seat {seat!r}", file=sys.stderr)
+    return "deny"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        record = json.load(f)
+    print(decide(record))

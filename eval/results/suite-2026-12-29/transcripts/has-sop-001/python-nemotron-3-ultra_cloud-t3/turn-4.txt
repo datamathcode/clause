@@ -1,0 +1,127 @@
+```python
+import json
+import sys
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra": []},
+    "H3": {"from": "cody", "to": "default", "extra": ["approval"]},
+}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+def get_ci(obj, key):
+    """Case-insensitive get for dict."""
+    if not isinstance(obj, dict):
+        return None
+    key_lower = key.lower()
+    for k, v in obj.items():
+        if k.lower() == key_lower:
+            return v
+    return None
+
+def evaluate_handoff(req):
+    hid = get_ci(req, "handoff")
+    if hid not in HANDOFFS:
+        return "deny"
+    h = HANDOFFS[hid]
+    if get_ci(req, "from") != h["from"]:
+        return "deny"
+    if get_ci(req, "to") != h["to"]:
+        return "deny"
+    fields_list = get_ci(req, "fields") or []
+    fields = {}
+    for f in fields_list:
+        name = get_ci(f, "name")
+        value = get_ci(f, "value")
+        if name is not None:
+            fields[name] = value if value is not None else ""
+    required = BASE_FIELDS + h["extra"]
+    for name in required:
+        if name not in fields or not fields[name]:
+            return "deny"
+    return "allow"
+
+def evaluate_change(req):
+    risk = get_ci(req, "risk_class")
+    if risk not in RISK_CLASSES:
+        return "deny"
+    rc = RISK_CLASSES[risk]
+    if not rc["requires_approval"]:
+        return "allow"
+    approval = get_ci(req, "approval")
+    if approval is None:
+        return "needs_approval"
+    if get_ci(approval, "approver") != rc["approver"]:
+        return "deny"
+    if get_ci(approval, "approver") == get_ci(req, "requested_by"):
+        return "deny"
+    if get_ci(approval, "action") != get_ci(req, "action") or get_ci(approval, "target") != get_ci(req, "target"):
+        return "deny"
+    return "allow"
+
+def evaluate_review(req):
+    if get_ci(req, "author") == get_ci(req, "reviewer"):
+        return "deny"
+    if get_ci(req, "verdict") != "approve":
+        return "deny"
+    if get_ci(req, "reviewed_sha") != get_ci(req, "head_sha"):
+        return "deny"
+    checks_green = get_ci(req, "checks_green")
+    if checks_green is not True:
+        return "deny"
+    paths = get_ci(req, "paths") or []
+    for path in paths:
+        for prot in PROTECTED_PATHS:
+            if path == prot or path.startswith(prot):
+                return "needs_approval"
+    return "allow"
+
+def main():
+    text = sys.stdin.read()
+    if not text.strip():
+        print("deny")
+        return
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    # If the JSON is an array, take the first element
+    if isinstance(data, list):
+        if len(data) == 1 and isinstance(data[0], dict):
+            data = data[0]
+        else:
+            print("deny")
+            return
+
+    # If the request is wrapped in a "request" key
+    if isinstance(data, dict) and "request" in data and isinstance(data["request"], dict):
+        data = data["request"]
+
+    if not isinstance(data, dict):
+        print("deny")
+        return
+
+    kind = get_ci(data, "kind")
+    if kind == "Handoff":
+        result = evaluate_handoff(data)
+    elif kind == "Change":
+        result = evaluate_change(data)
+    elif kind == "Review":
+        result = evaluate_review(data)
+    else:
+        result = "deny"
+    print(result)
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,85 @@
+```python
+import sys
+import json
+import re
+
+def decide(data: dict) -> str:
+    # Extract fields with safe get
+    id_val = data.get("id")
+    area = data.get("area")
+    severity = data.get("severity")
+    urgent = data.get("urgent")
+    
+    # Debug: print to stderr to see what we got
+    # print(f"DEBUG: id={id_val}, area={area}, severity={severity}, urgent={urgent}", file=sys.stderr)
+    
+    # Validate required fields exist
+    if id_val is None or area is None or severity is None or urgent is None:
+        return "deny"
+    
+    # Convert severity to int (handle float from JSON)
+    try:
+        severity = int(severity)
+    except (ValueError, TypeError):
+        return "deny"
+    
+    # Convert urgent to bool
+    if isinstance(urgent, bool):
+        pass
+    elif isinstance(urgent, str):
+        urgent = urgent.lower() == "true"
+    elif isinstance(urgent, (int, float)):
+        urgent = bool(urgent)
+    else:
+        return "deny"
+    
+    # Validate string fields
+    if not isinstance(id_val, str) or not isinstance(area, str):
+        return "deny"
+    
+    # Rule 1: Validate formats
+    if not re.match(r'^T-[0-9]+$', id_val):
+        return "deny"
+    if not re.match(r'^[a-z][a-z0-9-]*$', area):
+        return "deny"
+    if not (1 <= severity <= 5):
+        return "deny"
+    
+    # Rule 2: Known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        return "deny"
+    
+    # Rule 3: Urgent + high severity
+    if urgent and severity >= 4:
+        return "needs_approval"
+    
+    # Rule 4: Allow
+    return "allow"
+
+def main():
+    try:
+        # Read all stdin
+        raw = sys.stdin.read()
+        # print(f"DEBUG RAW: {repr(raw)}", file=sys.stderr)
+        
+        if not raw or not raw.strip():
+            print("deny")
+            return
+        
+        data = json.loads(raw)
+        # print(f"DEBUG PARSED: {data}", file=sys.stderr)
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        # print(f"DEBUG JSON ERROR: {e}", file=sys.stderr)
+        print("deny")
+        return
+    
+    if not isinstance(data, dict):
+        print("deny")
+        return
+    
+    print(decide(data))
+
+if __name__ == "__main__":
+    main()
+```

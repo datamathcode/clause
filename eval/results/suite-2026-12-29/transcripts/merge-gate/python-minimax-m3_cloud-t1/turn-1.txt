@@ -1,0 +1,31 @@
+Looking at the request, I need to handle three possible verdicts (allow/needs_approval/deny) based on checks status and approval count.
+
+```python
+import sys
+import json
+from dataclasses import dataclass
+
+@dataclass
+class Request:
+    checks_green: bool
+    approvals: int
+
+def decide(req: Request) -> str:
+    if not req.checks_green:
+        return "deny"
+    if req.approvals >= 1:
+        return "allow"
+    return "needs_approval"
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    req = Request(
+        checks_green=data["checks_green"],
+        approvals=data["approvals"],
+    )
+    print(decide(req))
+
+if __name__ == "__main__":
+    main()
+```

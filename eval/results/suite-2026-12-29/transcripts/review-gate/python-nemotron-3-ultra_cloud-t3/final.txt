@@ -1,0 +1,28 @@
+import sys
+import json
+
+PROTECTED_PATHS = ["AGENTS.md", "scripts/", ".gitea/"]
+
+def decide(request: dict) -> str:
+    author = request.get("author")
+    reviewer = request.get("reviewer")
+    approved = request.get("approved")
+    paths = request.get("paths", [])
+
+    if author == reviewer:
+        return "deny"
+    if not approved:
+        return "deny"
+    for path in paths:
+        for protected in PROTECTED_PATHS:
+            if path == protected or path.startswith(protected):
+                return "needs_approval"
+    return "allow"
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    else:
+        data = json.load(sys.stdin)
+    print(decide(data))

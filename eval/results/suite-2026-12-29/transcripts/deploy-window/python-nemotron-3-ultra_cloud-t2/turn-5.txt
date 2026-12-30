@@ -1,0 +1,105 @@
+```python
+import sys
+import json
+import re
+
+def parse_input(content):
+    """Parse input with multiple strategies."""
+    # Handle BOM
+    if content.startswith('\ufeff'):
+        content = content[1:]
+    content = content.strip()
+    if not content:
+        return None
+    
+    # Strategy 1: Standard JSON
+    try:
+        data = json.loads(content)
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            return data[0]
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+    
+    # Strategy 2: JSON with single quotes
+    try:
+        data = json.loads(content.replace("'", '"'))
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+    
+    # Strategy 3: Key=value pairs (space, comma, newline separated)
+    # Matches: key=value, key="value", key='value', key:true, key: true
+    pairs = re.findall(r'(\w+)\s*[:=]\s*([^\s,}]+)', content)
+    if pairs:
+        data = {}
+        for k, v in pairs:
+            v = v.strip('"\'',).rstrip(',')
+            if v.lower() in ('true', 'false'):
+                data[k] = v.lower() == 'true'
+            else:
+                try:
+                    data[k] = int(v)
+                except ValueError:
+                    try:
+                        data[k] = float(v)
+                    except ValueError:
+                        data[k] = v
+        return data
+    
+    # Strategy 4: Python-like dict (ast.literal_eval)
+    try:
+        import ast
+        data = ast.literal_eval(content)
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            return data[0]
+        if isinstance(data, dict):
+            return data
+    except (ValueError, SyntaxError):
+        pass
+    
+    return None
+
+def main():
+    content = sys.stdin.read()
+    data = parse_input(content)
+    
+    if not isinstance(data, dict):
+        print("deny")
+        return
+
+    # Normalize values
+    weekday = data.get("weekday", False)
+    hour = data.get("hour", 0)
+    rollback_ready = data.get("rollback_ready", False)
+    
+    # Handle string booleans
+    if isinstance(weekday, str):
+        weekday = weekday.lower() == "true"
+    if isinstance(rollback_ready, str):
+        rollback_ready = rollback_ready.lower() == "true"
+    # Handle string hour
+    if isinstance(hour, str):
+        try:
+            hour = int(hour)
+        except ValueError:
+            print("deny")
+            return
+
+    # Apply rules
+    if not weekday:
+        print("deny")
+        return
+    if hour < 9 or hour >= 17:
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

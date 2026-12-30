@@ -1,0 +1,132 @@
+```clause
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^[A-Z][0-9]+$");
+opaque type RiskClass = Text(pat: "^[a-z_]+$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: RiskClass,
+    approval: Option<Approval>,
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  },
+}
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule is_protected(path: Text): Bool =
+  path == "AGENTS.md" or starts_with(path, ".gitea/") or starts_with(path, "scripts/");
+
+rule check_h6(from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if from != SeatId("ml-research") then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {from} may not send handoff H6",
+      evidence: ["{from}"],
+    }] }
+  else if to != SeatId("default") then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {to} may not receive handoff H6",
+      evidence: ["{to}"],
+    }] }
+  else if not (field_ok(fields, "artifact") and field_ok(fields, "check") and field_ok(fields, "owner") and field_ok(fields, "check_time") and field_ok(fields, "risk_class")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff H6 is missing required fields",
+      evidence: ["H6"],
+    }] }
+  else
+    Allow;
+
+rule check_h3(from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if from != SeatId("cody") then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {from} may not send handoff H3",
+      evidence: ["{from}"],
+    }] }
+  else if to != SeatId("default") then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {to} may not receive handoff H3",
+      evidence: ["{to}"],
+    }] }
+  else if not (field_ok(fields, "artifact") and field_ok(fields, "check") and field_ok(fields, "owner") and field_ok(fields, "check_time") and field_ok(fields, "risk_class") and field_ok(fields, "approval")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff H3 is missing required fields",
+      evidence: ["H3"],
+    }] }
+  else
+    Allow;
+
+rule check_handoff(h: HandoffId, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if h == HandoffId("H6") then
+    check_h6(from, to, fields)
+  else if h == HandoffId("H3") then
+    check_h3(from, to, fields)
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff {h} is not declared",
+      evidence: ["{h}"],
+    }] };
+
+rule check_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskClass, approval: Option<Approval>): Verdict [approval] =
+  if risk_class != RiskClass("question") and risk_class != RiskClass("read_only") and risk_class != RiskClass("change") then
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "risk class {risk_class} is not declared",
+      evidence: ["{risk_class}"],
+    }] }
+  else if risk_class == RiskClass("question") or risk_class == RiskClass("read_only") then
+    Allow
+  else
+    match approval {
+      None => NeedsApproval { reason: Reason {
+        clause: "needs-approval",
+        text: "this change requires approval from founder-ceo",
+        evidence: ["founder-ceo"],
+      } },
+      Some { value: a } =>
+        if a.approver != SeatId("founder-ceo") then
+          Deny { reasons: [Reason {
+            clause: "wrong-approver",
+            text: "approver must be founder-ce

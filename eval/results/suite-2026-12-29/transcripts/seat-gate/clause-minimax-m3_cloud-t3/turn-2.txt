@@ -1,0 +1,21 @@
+The empty string fails the `SeatId` brand refinement at decode time. Switching `seat` to plain `Text` lets the empty string decode successfully, and the membership check then denies it with the seat named in the reason.
+
+```clause
+lang 1
+program seat_gate
+
+record Request {
+  seat: Text,
+}
+
+rule is_allowed(s: Text): Bool =
+  s == "founder-ceo" or s == "ml-research" or s == "cody";
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then Allow
+  else Deny { reasons: [Reason {
+    clause: "unknown-seat",
+    text: "seat {r.seat} is not recognized",
+    evidence: ["{r.seat}"],
+  }] };
+```

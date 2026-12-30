@@ -1,0 +1,48 @@
+import sys
+import json
+
+def decide(request: dict) -> str:
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    seat = request.get("seat")
+    if isinstance(seat, str):
+        seat = seat.strip()
+    if seat in known_seats:
+        return "allow"
+    else:
+        return "deny"
+
+if __name__ == "__main__":
+    raw = sys.stdin.read()
+    # Strip BOM and whitespace
+    raw = raw.lstrip('\ufeff').strip()
+    if not raw:
+        print("deny")
+        sys.exit(0)
+    
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        sys.exit(0)
+    
+    # Handle different possible input structures
+    if isinstance(data, dict):
+        print(decide(data))
+    elif isinstance(data, str):
+        # If input is just a string, treat as seat value
+        seat = data.strip()
+        known_seats = {"founder-ceo", "ml-research", "cody"}
+        print("allow" if seat in known_seats else "deny")
+    elif isinstance(data, list) and data:
+        # If array, use first element
+        first = data[0]
+        if isinstance(first, dict):
+            print(decide(first))
+        elif isinstance(first, str):
+            seat = first.strip()
+            known_seats = {"founder-ceo", "ml-research", "cody"}
+            print("allow" if seat in known_seats else "deny")
+        else:
+            print("deny")
+    else:
+        print("deny")

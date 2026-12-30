@@ -1,0 +1,2018 @@
+{
+ "schema": "suite-summary/v1",
+ "trials": 336,
+ "reference_sha256": "6c5559e76bdf65d99bd3d65297a67cc5cbea1ebabb2a600dfee3352414d1b83a",
+ "reference_bytes": 8151,
+ "tasks": [
+  {
+   "id": "seat-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "spend-limit",
+   "tier": "smoke"
+  },
+  {
+   "id": "merge-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "deploy-window",
+   "tier": "core"
+  },
+  {
+   "id": "review-gate",
+   "tier": "core"
+  },
+  {
+   "id": "approval-threshold",
+   "tier": "stretch"
+  },
+  {
+   "id": "ticket-router",
+   "tier": "stretch"
+  },
+  {
+   "id": "has-sop-001",
+   "tier": "frontier"
+  }
+ ],
+ "groups": [
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4007,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2993,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 0.3333,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 6892,
+   "median_diagnostics_initial": 3.5
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3078,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4562,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3495,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3832,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 729,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 469,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 717,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 622,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1767,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 646,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "approval-threshold",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 2,
+   "pass_rate": 0.6667,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 4.0,
+   "median_tokens_to_green": 11940.0,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3412,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2857,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3077,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2976,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3714,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3237,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3488,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 566,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 390,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 603,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 528,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 977,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 528,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "deploy-window",
+   "tier": "core",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 1,
+   "pass_rate": 0.3333,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 3021,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 15316,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 12779,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 0.3333,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 11554,
+   "median_diagnostics_initial": 1.0
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3,
+   "median_tokens_to_green": 46717,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 7920,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3,
+   "median_tokens_to_green": 27176,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 5207,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1745,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2224,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1994,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 7174,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2462,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3123,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2724,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2838,
+   "median_diagnostics_initial": 5
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2816,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2939,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3036,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3079,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 1463,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 304,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 1215,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 466,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 3212,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 0.3333,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 1664,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "merge-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 2,
+   "pass_rate": 0.6667,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3.0,
+   "median_tokens_to_green": 6337.0,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4756,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2947,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3,
+   "median_tokens_to_green": 11154,
+   "median_diagnostics_initial": 2
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3042,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4599,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3545,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3590,
+   "median_diagnostics_initial": 3
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 857,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 424,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 615,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 750,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1264,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 591,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "review-gate",
+   "tier": "core",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 2764,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3269,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2730,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2965,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2934,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 1,
+   "first_try_rate": 0.3333,
+   "median_turns_to_green": 2,
+   "median_tokens_to_green": 6657,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2847,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3023,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 787,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 320,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 508,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 577,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1579,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 621,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "seat-gate",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3031,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2697,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2824,
+   "median_diagnostics_initial": 5
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2813,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3153,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3058,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 2942,
+   "median_diagnostics_initial": 1
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 536,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 306,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 451,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 500,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1126,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 983,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "spend-limit",
+   "tier": "smoke",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3697,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3122,
+   "median_diagnostics_initial": 8
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3118,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3046,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4060,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 4273,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 2,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3340,
+   "median_diagnostics_initial": 2
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1619,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 517,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 693,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 710,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 1918,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "first_try_passes": 3,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 636,
+   "median_diagnostics_initial": null
+  },
+  {
+   "task": "ticket-router",
+   "tier": "stretch",
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 3,
+   "passed": 1,
+   "pass_rate": 0.3333,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 6,
+   "median_tokens_to_green": 20385,
+   "median_diagnostics_initial": null
+  }
+ ],
+ "overall": [
+  {
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 23,
+   "first_try_rate": 0.9583,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 3577.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 20,
+   "first_try_rate": 0.8333,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 2904.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 24,
+   "passed": 21,
+   "pass_rate": 0.875,
+   "first_try_passes": 12,
+   "first_try_rate": 0.5,
+   "median_turns_to_green": 1,
+   "median_tokens_to_green": 3322,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 0,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "kimi-k3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 22,
+   "first_try_rate": 0.9167,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 3009.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "minimax-m3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 19,
+   "first_try_rate": 0.7917,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 4082.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "mistral-large-4:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 24,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 3377.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 16,
+   "first_try_rate": 0.6667,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 3473.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 21,
+   "first_try_rate": 0.875,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 911.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "glm-5.3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 21,
+   "first_try_rate": 0.875,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 429.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 21,
+   "first_try_rate": 0.875,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 655.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "kimi-k3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 24,
+   "first_try_rate": 1.0,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 600.5,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "minimax-m3:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 21,
+   "first_try_rate": 0.875,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 1756.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "mistral-large-4:cloud",
+   "trials": 24,
+   "passed": 24,
+   "pass_rate": 1.0,
+   "first_try_passes": 22,
+   "first_try_rate": 0.9167,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 662.0,
+   "by_tier": {
+    "smoke": {
+     "passed": 9,
+     "trials": 9
+    },
+    "core": {
+     "passed": 6,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 6,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 3,
+     "trials": 3
+    }
+   }
+  },
+  {
+   "arm": "python",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 24,
+   "passed": 9,
+   "pass_rate": 0.375,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": 3,
+   "median_tokens_to_green": 4415,
+   "by_tier": {
+    "smoke": {
+     "passed": 2,
+     "trials": 9
+    },
+    "core": {
+     "passed": 4,
+     "trials": 6
+    },
+    "stretch": {
+     "passed": 3,
+     "trials": 6
+    },
+    "frontier": {
+     "passed": 0,
+     "trials": 3
+    }
+   }
+  }
+ ]
+}

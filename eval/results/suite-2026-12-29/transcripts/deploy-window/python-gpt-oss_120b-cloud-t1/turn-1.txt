@@ -1,0 +1,36 @@
+```python
+import sys
+import json
+
+def decide(request):
+    # Rule 1: Must be a weekday (Monday-Friday)
+    if not request.get("weekday", False):
+        return "deny"
+    # Rule 2: Must be within 09:00-17:00 (hour >= 9 and hour < 17)
+    hour = request.get("hour")
+    if hour is None or not (9 <= hour < 17):
+        return "deny"
+    # Rule 3: Rollback plan must be ready
+    if not request.get("rollback_ready", False):
+        return "deny"
+    # All checks passed
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: python3 contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+    request_path = sys.argv[1]
+    try:
+        with open(request_path, "r") as f:
+            data = json.load(f)
+    except Exception as e:
+        print(f"error reading request: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    verdict = decide(data)
+    print(verdict)
+
+if __name__ == "__main__":
+    main()
+```

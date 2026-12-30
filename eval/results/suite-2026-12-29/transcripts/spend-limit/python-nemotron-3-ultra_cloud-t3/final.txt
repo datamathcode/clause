@@ -1,0 +1,39 @@
+import sys
+import json
+
+def main():
+    text = sys.stdin.read().strip()
+    if not text:
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        try:
+            amount = int(text)
+        except ValueError:
+            print("deny")
+            return
+    else:
+        if isinstance(data, dict):
+            amount = data.get("amount", 0)
+        elif isinstance(data, (int, float)):
+            amount = data
+        else:
+            print("deny")
+            return
+    
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

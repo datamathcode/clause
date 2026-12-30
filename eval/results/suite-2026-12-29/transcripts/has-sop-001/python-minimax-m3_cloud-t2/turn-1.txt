@@ -1,0 +1,155 @@
+```python
+#!/usr/bin/env python3
+import json
+import sys
+
+
+HANDOFFS = {
+    "H6": {
+        "from": {"ml-research"},
+        "to": {"default"},
+        "extra": [],
+    },
+    "H3": {
+        "from": {"cody"},
+        "to": {"default"},
+        "extra": ["approval"],
+    },
+}
+
+HANDOFF_BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def deny():
+    print("deny")
+    sys.exit(0)
+
+
+def allow():
+    print("allow")
+    sys.exit(0)
+
+
+def needs_approval():
+    print("needs_approval")
+    sys.exit(0)
+
+
+def is_non_empty(value):
+    if value is None:
+        return False
+    if isinstance(value, str) and value == "":
+        return False
+    return True
+
+
+def handle_handoff(req):
+    handoff_id = req.get("handoff")
+    if handoff_id not in HANDOFFS:
+        deny()
+
+    h = HANDOFFS[handoff_id]
+
+    if req.get("from") not in h["from"]:
+        deny()
+
+    if req.get("to") not in h["to"]:
+        deny()
+
+    fields_list = req.get("fields", [])
+    field_dict = {}
+    for f in fields_list:
+        field_dict[f["name"]] = f["value"]
+
+    required = HANDOFF_BASE_FIELDS + h["extra"]
+    for name in required:
+        if name not in field_dict:
+            deny()
+        if not is_non_empty(field_dict[name]):
+            deny()
+
+    allow()
+
+
+def handle_change(req):
+    risk_class = req.get("risk_class")
+    if risk_class not in RISK_CLASSES:
+        deny()
+
+    rc = RISK_CLASSES[risk_class]
+
+    if not rc["requires_approval"]:
+        allow()
+
+    approval = req.get("approval")
+    if approval is None:
+        needs_approval()
+
+    if approval.get("approver") != rc["approver"]:
+        deny()
+
+    if approval.get("approver") == req.get("requested_by"):
+        deny()
+
+    if approval.get("action") != req.get("action"):
+        deny()
+
+    if approval.get("target") != req.get("target"):
+        deny()
+
+    allow()
+
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        deny()
+
+    if req.get("verdict") != "approve":
+        deny()
+
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        deny()
+
+    if not req.get("checks_green"):
+        deny()
+
+    paths = req.get("paths", [])
+    for path in paths:
+        for protected in PROTECTED_PATHS:
+            if path == protected or path.startswith(protected):
+                needs_approval()
+
+    allow()
+
+
+def main():
+    try:
+        with open(sys.argv[1]) as f:
+            req = json.load(f)
+    except Exception:
+        deny()
+        return
+
+    kind = req.get("kind")
+
+    if kind == "Handoff":
+        handle_handoff(req)
+    elif kind == "Change":
+        handle_change(req)
+    elif kind == "Review":
+        handle_review(req)
+    else:
+        deny()
+
+
+if __name__ == "__main__":
+    main()
+```

@@ -1,0 +1,42 @@
+```clause
+lang 2
+program approval_threshold
+
+record Approval {
+  approver: Text,
+  amount: Int,
+}
+
+record Request {
+  requested_by: Text,
+  amount: Int,
+  approval: Option<Approval>,
+}
+
+rule ask(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approval",
+    text: "spend above 100 requires an approval",
+    evidence: [],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.amount <= 100 then Allow
+  else match r.approval {
+    None => ask(),
+    Some { value: a } =>
+      if a.approver == r.requested_by then
+        Deny { reasons: [Reason {
+          clause: "self-approval",
+          text: "requester may not approve their own spend",
+          evidence: ["{r.requested_by}"],
+        }] }
+      else if a.amount != r.amount then
+        Deny { reasons: [Reason {
+          clause: "amount-mismatch",
+          text: "approval amount does not match requested amount",
+          evidence: [],
+        }] }
+      else Allow,
+  };
+```

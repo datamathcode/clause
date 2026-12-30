@@ -1,0 +1,33 @@
+import sys
+import json
+
+def decide(request):
+    # Rule 1: must be a weekday (Monday-Friday)
+    if not request.get("weekday", False):
+        return "deny"
+    # Rule 2: hour must be within 9 <= hour < 17
+    hour = request.get("hour")
+    if not isinstance(hour, int) or not (9 <= hour < 17):
+        return "deny"
+    # Rule 3: rollback plan must be ready
+    if not request.get("rollback_ready", False):
+        return "deny"
+    # All checks passed
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], "r") as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    verdict = decide(data)
+    print(verdict)
+
+if __name__ == "__main__":
+    main()

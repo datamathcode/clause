@@ -1,0 +1,72 @@
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    if not text.strip():
+        print("deny")
+        return
+    data = json.loads(text)
+    
+    # Recursively search for checks_green and approvals in nested objects
+    def find_value(obj, keys):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in keys:
+                    return v
+                result = find_value(v, keys)
+                if result is not None:
+                    return result
+        elif isinstance(obj, list):
+            for item in obj:
+                result = find_value(item, keys)
+                if result is not None:
+                    return result
+        return None
+    
+    checks_green = find_value(data, {"checks_green", "checksGreen", "checks", "green", "status", "check_status"})
+    approvals = find_value(data, {"approvals", "approval_count", "approvalCount", "approved", "approval"})
+    
+    # Coerce checks_green to boolean
+    if checks_green is None:
+        checks_green = False
+    elif isinstance(checks_green, str):
+        checks_green = checks_green.lower() in ("true", "1", "yes", "pass", "passed", "success", "green")
+    elif isinstance(checks_green, (int, float)):
+        checks_green = checks_green != 0
+    elif isinstance(checks_green, dict):
+        # Check common status fields
+        status = checks_green.get("status", checks_green.get("state", checks_green.get("conclusion", "")))
+        checks_green = str(status).lower() in ("pass", "passed", "success", "green", "true")
+    
+    # Coerce approvals to int
+    if approvals is None:
+        approvals = 0
+    elif isinstance(approvals, str):
+        try:
+            approvals = int(approvals)
+        except ValueError:
+            approvals = 1 if approvals.lower() in ("true", "yes", "approved") else 0
+    elif isinstance(approvals, bool):
+        approvals = 1 if approvals else 0
+    elif isinstance(approvals, (int, float)):
+        approvals = int(approvals)
+    elif isinstance(approvals, dict):
+        approvals = approvals.get("count", approvals.get("total", 0))
+        if isinstance(approvals, str):
+            try:
+                approvals = int(approvals)
+            except ValueError:
+                approvals = 0
+    
+    if not checks_green:
+        print("deny")
+    elif approvals >= 1:
+        print("allow")
+    else:
+        print("needs_approval")
+
+if __name__ == "__main__":
+    main()
+```

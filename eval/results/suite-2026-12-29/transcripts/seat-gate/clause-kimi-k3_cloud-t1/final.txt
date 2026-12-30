@@ -1,0 +1,24 @@
+lang 1
+program seat_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Request { seat: Text }
+
+const known: List<SeatId> = [SeatId("founder-ceo"), SeatId("ml-research"), SeatId("cody")];
+
+export rule decide(r: Request): Verdict =
+  match try SeatId(r.seat) {
+    Some { value: seat } =>
+      if contains(known, seat) then Allow
+      else Deny { reasons: [Reason {
+        clause: "unknown-seat",
+        text: "seat {seat} may not act",
+        evidence: ["{seat}"],
+      }] },
+    None => Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} may not act",
+      evidence: ["{r.seat}"],
+    }] },
+  };

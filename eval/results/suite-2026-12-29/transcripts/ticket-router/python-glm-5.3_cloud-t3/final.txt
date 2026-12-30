@@ -1,0 +1,25 @@
+import json
+import re
+import sys
+
+def decide(req):
+    if not isinstance(req, dict):
+        return "deny"
+    tid = req.get("id")
+    area = req.get("area")
+    sev = req.get("severity")
+    if not isinstance(tid, str) or not re.fullmatch(r"T-[0-9]+", tid):
+        return "deny"
+    if not isinstance(area, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", area):
+        return "deny"
+    if not isinstance(sev, int) or isinstance(sev, bool) or not (1 <= sev <= 5):
+        return "deny"
+    if area not in ("billing", "platform", "security"):
+        return "deny"
+    if req.get("urgent") and sev >= 4:
+        return "needs_approval"
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        print(decide(json.load(f)))

@@ -1,0 +1,39 @@
+```python
+import json
+import sys
+from dataclasses import dataclass, field
+from typing import List
+
+PROTECTED = ("AGENTS.md", "scripts/", ".gitea/")
+
+
+@dataclass
+class Request:
+    author: str = ""
+    reviewer: str = ""
+    approved: bool = False
+    paths: List[str] = field(default_factory=list)
+
+
+def decide(req: Request) -> str:
+    if req.author == req.reviewer:
+        return "deny"
+    if not req.approved:
+        return "deny"
+    for path in req.paths:
+        for protected in PROTECTED:
+            if path == protected or path.startswith(protected):
+                return "needs_approval"
+    return "allow"
+
+
+def main() -> None:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    req = Request(**data)
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()
+```

@@ -163,8 +163,40 @@ branch), then a fresh baseline. Keep the dated runs.
   for this run's transcripts, not a population estimate.
 - The artifact categories were assigned from the first diagnostic; a trial can
   have several (e.g. a hyphen program name and an enum Request).
-- Phase 1 has not been run; the predictions above are pre-registered, not
-  results.
+- Phase 1 was run on 2026-12-29; its outcome is recorded below. The
+  predictions above were written before it ran and are unchanged.
+
+## Phase 1 outcome (2026-12-29)
+
+`eval/results/suite-2026-12-29/`: the same 336-cell grid on `main` after PR #7,
+with the refreshed reference (`reference_sha256
+6c5559e76bdf65d99bd3d65297a67cc5cbea1ebabb2a600dfee3352414d1b83a`, 8,151 bytes)
+and the rewritten task texts.
+
+- **H1 met.** The five artifact categories fall from 57 of 76 first-try misses
+  to 3 of 32 — only `E2006` prelude-name redefinition remains: decode-shape 0
+  (was 26), effect-row guesses 0 (was 11), hyphen program names 0 (was 10),
+  `Some` field name 0 (was 3), prelude name 7 -> 3.
+- **H2 met as written.** Clause pass@1 136/168 (81.0%) against Python 130/168
+  (77.4%), and solved within the cap 165/168 (98.2%) vs 153/168 (91.1%).
+  Clause's mean turns to green fell 1.82 -> 1.25.
+- **The head-to-head carries a confound.** Python's total is pulled down by
+  `nemotron-3-ultra` collapsing on Python (9/24 solved, 0/24 pass@1; 14/24
+  solved in the previous run). Excluding that model: clause 120/144 (83.3%)
+  vs Python 130/144 (90.3%) — Python still ahead by ~7 points on six models.
+  Clause is ahead on pass@1 in 3 of 7 models (deepseek, mistral, nemotron).
+- **Frontier remains the gap.** Clause pass@1 by tier: smoke 56/63 (89%), core
+  37/42 (88%), stretch 37/42 (88%), frontier 6/21 (29%); Python frontier
+  18/21 (86%).
+- **The 32 remaining clause first-try misses are no longer reference-shaped:**
+  5 no code block, 3 `E2006` prelude-name redefinition, 3 `E3001` `List<T>` vs
+  `Text`, 2 `D1004` brand refinement, 2 `E1001` `;` at EOF, 2 `E2001` unknown
+  name `author`, 2 `E2005` `Change` pattern missing `rollback`, 12 one-off
+  syntax/type slips; 0 decode-shape, 0 logic errors.
+- **Next lever is not another doc fix:** frontier is an authoring-difficulty
+  problem (HAS-SOP-001), and the remaining misses are ordinary language-learning
+  noise across models; Phase 2 (diagnostic hints) and a larger suite are the
+  candidates.
 
 [^suite]: `eval/results/suite-2026-12-28-3t/summary.json` and `eval/RESULTS.md`.
 [^vera]: https://github.com/aallan/vera-bench — VeraBench; Vera 98.7%, Vera NL 92.3%, Python 96.7%, TypeScript 99.7% (mean over 9 models, v0.0.18).

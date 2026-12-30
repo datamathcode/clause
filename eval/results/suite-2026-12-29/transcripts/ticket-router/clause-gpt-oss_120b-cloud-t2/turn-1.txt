@@ -1,0 +1,34 @@
+```clause
+lang 2
+program ticket_router
+
+record Request {
+  id: Text(pat: "^T-[0-9]+$"),
+  area: Text(pat: "^[a-z][a-z0-9-]*$"),
+  severity: Int(min: 1, max: 5),
+  urgent: Bool,
+}
+
+const known_areas: List<Text> = ["billing", "platform", "security"];
+
+rule area_known(a: Text): Bool = contains(known_areas, a);
+
+rule urgent_needs_approval(r: Request): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "urgent-high-severity",
+    text: "urgent ticket {r.id} with severity {r.severity} requires approval",
+    evidence: ["{r.id}", "{r.severity}"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (area_known(r.area)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "area {r.area} is not recognized",
+      evidence: ["{r.area}"],
+    }] }
+  else if r.urgent and (r.severity == 4 or r.severity == 5) then
+    urgent_needs_approval(r)
+  else
+    Allow;
+```

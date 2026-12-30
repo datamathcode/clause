@@ -1,0 +1,41 @@
+```python
+import sys, json, re
+
+def decide(record):
+    # Validate required fields
+    if not all(k in record for k in ("id", "area", "severity", "urgent")):
+        return "deny"
+    if not re.fullmatch(r"^T-\d+$", record["id"]):
+        return "deny"
+    if not re.fullmatch(r"^[a-z][a-z0-9-]*$", record["area"]):
+        return "deny"
+    try:
+        severity = int(record["severity"])
+    except Exception:
+        return "deny"
+    if not (1 <= severity <= 5):
+        return "deny"
+    # Known areas
+    if record["area"] not in {"billing", "platform", "security"}:
+        return "deny"
+    # Urgent and high severity
+    if record.get("urgent") and severity in (4, 5):
+        return "needs_approval"
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+    verdict = decide(data)
+    print(verdict)
+
+if __name__ == "__main__":
+    main()
+```

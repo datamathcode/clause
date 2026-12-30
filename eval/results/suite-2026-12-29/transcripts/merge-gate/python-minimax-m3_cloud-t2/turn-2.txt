@@ -1,0 +1,30 @@
+Looking at the test case, when there are no approvals, the verdict should be "deny" (not "needs_approval"). The rules only define two outcomes: allow or deny.
+
+```python
+import json
+import sys
+from dataclasses import dataclass
+
+
+@dataclass
+class Request:
+    checks_green: bool
+    approvals: int
+
+
+def decide(req: Request) -> str:
+    if req.checks_green and req.approvals >= 1:
+        return "allow"
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    req = Request(**data)
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()
+```

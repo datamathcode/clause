@@ -1,0 +1,47 @@
+import sys
+import json
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class Approval:
+    approver: str
+    amount: float
+
+
+@dataclass
+class Request:
+    requested_by: str
+    amount: float
+    approval: Optional[Approval]
+
+
+def decide(req: Request) -> str:
+    if req.amount <= 100:
+        return "allow"
+    if req.approval is None:
+        return "needs_approval"
+    if req.approval.approver == req.requested_by:
+        return "deny"
+    if req.approval.amount != req.amount:
+        return "deny"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    approval = None
+    if data.get("approval") is not None:
+        approval = Approval(**data["approval"])
+    req = Request(
+        requested_by=data["requested_by"],
+        amount=data["amount"],
+        approval=approval,
+    )
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()

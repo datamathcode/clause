@@ -1,0 +1,40 @@
+import json
+import sys
+from dataclasses import dataclass
+
+
+@dataclass
+class Request:
+    author: str
+    reviewer: str
+    approved: bool
+    paths: list[str]
+
+
+def decide(req: Request) -> str:
+    if req.author == req.reviewer:
+        return "deny"
+    if not req.approved:
+        return "deny"
+    protected = ("AGENTS.md", "scripts/", ".gitea/")
+    for path in req.paths:
+        for p in protected:
+            if path == p or path.startswith(p):
+                return "needs_approval"
+    return "allow"
+
+
+def main() -> None:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        data = json.load(f)
+    req = Request(
+        author=data["author"],
+        reviewer=data["reviewer"],
+        approved=data["approved"],
+        paths=data["paths"],
+    )
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,38 @@
+```python
+import sys
+import json
+
+def decide(request):
+    amount = request.get("amount", 0)
+    requested_by = request.get("requested_by")
+    approval = request.get("approval")
+
+    if amount <= 100:
+        return "allow"
+
+    # amount > 100
+    if approval is None:
+        return "needs_approval"
+
+    approver = approval.get("approver")
+    approved_amount = approval.get("amount")
+
+    if approver == requested_by:
+        return "deny"
+    if approved_amount != amount:
+        return "deny"
+
+    return "allow"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("usage: python3 contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request_data = json.load(f)
+
+    verdict = decide(request_data)
+    print(verdict)
+```

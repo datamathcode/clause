@@ -1,0 +1,49 @@
+import sys
+import json
+from dataclasses import dataclass
+from typing import Optional
+
+@dataclass
+class Approval:
+    approver: str
+    amount: int
+
+@dataclass
+class Request:
+    requested_by: str
+    amount: int
+    approval: Optional[Approval]
+
+def decide(req: Request) -> str:
+    if req.amount <= 100:
+        return "allow"
+    if req.approval is None:
+        return "needs_approval"
+    if req.approval.approver == req.requested_by:
+        return "deny"
+    if req.approval.amount != req.amount:
+        return "deny"
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python3 contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+    with open(sys.argv[1], 'r') as f:
+        data = json.load(f)
+    approval_data = data.get("approval")
+    approval = None
+    if approval_data is not None:
+        approval = Approval(
+            approver=approval_data["approver"],
+            amount=approval_data["amount"]
+        )
+    req = Request(
+        requested_by=data["requested_by"],
+        amount=data["amount"],
+        approval=approval
+    )
+    print(decide(req))
+
+if __name__ == "__main__":
+    main()

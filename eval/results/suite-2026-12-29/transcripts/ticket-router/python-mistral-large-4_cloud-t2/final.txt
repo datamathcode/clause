@@ -1,0 +1,27 @@
+import json
+import re
+import sys
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        record = json.load(f)
+
+    valid = (
+        isinstance(record.get("id"), str)
+        and re.fullmatch(r"T-[0-9]+", record["id"]) is not None
+        and isinstance(record.get("area"), str)
+        and re.fullmatch(r"[a-z][a-z0-9-]*", record["area"]) is not None
+        and isinstance(record.get("severity"), int)
+        and not isinstance(record.get("severity"), bool)
+        and 1 <= record["severity"] <= 5
+    )
+
+    if not valid or record.get("area") not in {"billing", "platform", "security"}:
+        print("deny")
+    elif record.get("urgent") is True and record.get("severity") in {4, 5}:
+        print("needs_approval")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()

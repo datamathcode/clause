@@ -440,12 +440,12 @@
         </div>
         <div class="stat-row">
           <div class="stat">
-            <span class="num">158 / 168</span>
+            <span class="num">165 / 168</span>
             <span class="label">clause solved within the repair cap (multi-task suite)</span>
           </div>
           <div class="stat">
-            <span class="num">92 / 168</span>
-            <span class="label">clause first-try pass@1 · Python 126 / 168</span>
+            <span class="num">136 / 168</span>
+            <span class="label">clause first-try pass@1 · Python 130 / 168</span>
           </div>
           <div class="stat">
             <span class="num">180</span>
@@ -458,8 +458,9 @@
             cheaper and more reliable than clause (12/12 vs 15/15, about 4× the
             tokens). What the eval did show is that the diagnostic loop works, and
             that three grammar/checker fixes found by watching models fail cut the
-            clause arm's repair turns in half. Both arms reach ~94% within the
-            repair cap; the gap is first-try rate (55% vs 75%).
+            clause arm's repair turns in half. After the Phase 0 reference fixes (2026-12-29), clause first-try pass@1
+            rose from 92/168 to 136/168 against Python's 130/168 (see RESULTS.md for
+            the per-model detail).
             <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Read the results ↗</a>
           </span>
         </div>

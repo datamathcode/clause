@@ -1,0 +1,13 @@
+```python
+import json, sys
+
+req = json.load(sys.stdin)
+if not req.get("weekday"):
+    print("deny")
+elif not (9 <= req.get("hour", -1) < 17):
+    print("deny")
+elif not req.get("rollback_ready"):
+    print("deny")
+else:
+    print("allow")
+```

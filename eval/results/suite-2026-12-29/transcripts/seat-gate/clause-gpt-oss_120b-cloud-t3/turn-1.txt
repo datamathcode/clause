@@ -1,0 +1,34 @@
+```clause
+lang 1
+program seat_gate
+
+record Request {
+  seat: Text,
+}
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+const known_seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+];
+
+rule seat_allowed(s: SeatId): Bool = contains(known_seats, s);
+
+export rule decide(r: Request): Verdict =
+  match try SeatId(r.seat) {
+    Some { value: seat_id } =>
+      if seat_allowed(seat_id) then Allow
+      else Deny { reasons: [Reason {
+        clause: "unknown-seat",
+        text: "seat {seat_id} is not authorized",
+        evidence: ["{seat_id}"],
+      }] },
+    None => Deny { reasons: [Reason {
+      clause: "invalid-seat",
+      text: "seat \"{r.seat}\" does not match required pattern",
+      evidence: ["{r.seat}"],
+    }] },
+  };
+```

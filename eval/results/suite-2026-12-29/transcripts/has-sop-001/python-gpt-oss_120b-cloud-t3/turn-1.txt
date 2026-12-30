@@ -1,0 +1,130 @@
+```python
+import sys, json, os
+
+# ----- static contract data -----
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+# ----- helper functions -----
+def deny():
+    print("deny")
+    sys.exit(0)
+
+
+def allow():
+    print("allow")
+    sys.exit(0)
+
+
+def needs_approval():
+    print("needs_approval")
+    sys.exit(0)
+
+
+def load_request(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def field_dict(fields):
+    """Convert list of {name,value} to dict, ignoring duplicates (last wins)."""
+    return {f["name"]: f["value"] for f in fields}
+
+
+# ----- rule implementations -----
+def handle_handoff(req):
+    handoff_id = req.get("handoff")
+    if handoff_id not in HANDOFFS:
+        deny()
+    handoff = HANDOFFS[handoff_id]
+
+    if req.get("from") not in handoff["from"]:
+        deny()
+    if req.get("to") not in handoff["to"]:
+        deny()
+
+    fields = field_dict(req.get("fields", []))
+    required = BASE_FIELDS | handoff["extra"]
+    for name in required:
+        if name not in fields or not str(fields[name]).strip():
+            deny()
+    allow()
+
+
+def handle_change(req):
+    rc_name = req.get("risk_class")
+    if rc_name not in RISK_CLASSES:
+        deny()
+    rc = RISK_CLASSES[rc_name]
+
+    if not rc["requires_approval"]:
+        allow()
+
+    approval = req.get("approval")
+    if approval is None:
+        needs_approval()
+
+    # approval present
+    if approval.get("approver") != rc["approver"]:
+        deny()
+    if approval.get("approver") == req.get("requested_by"):
+        deny()
+    if approval.get("action") != req.get("action"):
+        deny()
+    if approval.get("target") != req.get("target"):
+        deny()
+    allow()
+
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        deny()
+    if req.get("verdict") != "approve":
+        deny()
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        deny()
+    if not req.get("checks_green", False):
+        deny()
+
+    paths = req.get("paths", [])
+    for p in paths:
+        for prot in PROTECTED_PATHS:
+            if p == prot or p.startswith(prot):
+                needs_approval()
+    allow()
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: python3 contract.py <request.json>")
+        sys.exit(1)
+
+    req = load_request(sys.argv[1])
+    kind = req.get("kind")
+
+    if kind == "Handoff":
+        handle_handoff(req)
+    elif kind == "Change":
+        handle_change(req)
+    elif kind == "Review":
+        handle_review(req)
+    else:
+        deny()
+
+
+if __name__ == "__main__":
+    main()
+```
