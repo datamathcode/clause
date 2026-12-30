@@ -214,6 +214,23 @@ enum Verdict {
 }
 ```
 
+The builtin catalogue is closed; adding an entry is a spec change (§10). `all`,
+`any`, `find`, `filter` and `map` take a one-argument lambda that may not escape
+(T6). `len` of a `Text` is its number of Unicode code points — the same measure
+the `pat` refinement matches against.
+
+```
+len(xs: List<T> | Text) -> Int
+contains(xs: List<T>, x: T) -> Bool
+all(xs: List<T>, |x| Bool) -> Bool
+any(xs: List<T>, |x| Bool) -> Bool
+find(xs: List<T>, |x| Bool) -> Option<T>
+filter(xs: List<T>, |x| Bool) -> List<T>
+map(xs: List<T>, |x| U) -> List<U>
+starts_with(text: Text, prefix: Text) -> Bool
+ends_with(text: Text, suffix: Text) -> Bool
+```
+
 A program must export exactly one rule:
 
 ```

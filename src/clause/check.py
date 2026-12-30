@@ -960,8 +960,9 @@ class Checker:
             if t is ERR:
                 return ERR
             base = strip_refined(t)
-            if not isinstance(base, ListT):
-                self.error("E3001", f"expected `List<T>`, found `{show(t)}`", args[0].span)
+            if not isinstance(base, ListT) and base != TEXT:
+                self.error("E3001", f"expected `List<T>` or `Text`, found `{show(t)}`",
+                           args[0].span)
                 return ERR
             return INT
         if name == "contains":
@@ -1061,6 +1062,13 @@ class Checker:
                 return [(v.name, [(n, ft) for n, ft, _ in v.fields]) for v in info.variants]
         return None
 
+    def _unknown_field_text(self, pat: ast.CtorPat, fname: str, scrutinee: Any) -> str:
+        text = f"unknown field `{fname}` on `{pat.name}`"
+        if pat.name == "Some" and isinstance(strip_refined(scrutinee), OptionT):
+            text += ("; `Some` has one field, `value` — write `Some { value: x }` "
+                     "to bind the whole value")
+        return text
+
     def check_match(self, expr: ast.Match, expected: Any, scope: Scope) -> Any:
         st = self.synth(expr.scrutinee, scope)
         if st is ERR:
@@ -1127,7 +1135,8 @@ class Checker:
                 for fname, sub, fspan in pat.pids:
                     if fname not in ftypes:
                         unknown = True
-                        d = Diagnostic(id="E2041", text=f"unknown field `{fname}` on `{pat.name}`",
+                        d = Diagnostic(id="E2041",
+                                       text=self._unknown_field_text(pat, fname, st),
                                        span=fspan, found={"field": fname},
                                        expected={"fields": list(ftypes)})
                         near = _nearest(fname, list(ftypes))
@@ -1208,7 +1217,7 @@ class Checker:
             seen = set()
             for fname, sub, fspan in pat.pids:
                 if fname not in ftypes:
-                    self.error("E2041", f"unknown field `{fname}` on `{pat.name}`", fspan,
+                    self.error("E2041", self._unknown_field_text(pat, fname, t), fspan,
                                expected={"fields": list(ftypes)})
                     self.bind_unknown(sub, scope)
                     continue

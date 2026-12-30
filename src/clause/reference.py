@@ -27,7 +27,7 @@ REFINEMENTS = ["pat", "min", "max", "nonempty"]
 EFFECTS = ["approval"]
 
 BUILTINS = [
-    {"name": "len", "signature": "len(xs: List<T>) -> Int"},
+    {"name": "len", "signature": "len(xs: List<T> | Text) -> Int"},
     {"name": "contains", "signature": "contains(xs: List<T>, x: T) -> Bool"},
     {"name": "all", "signature": "all(xs: List<T>, |x| Bool) -> Bool"},
     {"name": "any", "signature": "any(xs: List<T>, |x| Bool) -> Bool"},
