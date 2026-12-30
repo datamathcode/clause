@@ -29,8 +29,9 @@ First public release.
   `clause reference [--json]`, `clause errors [--json]`, `clause holes`,
   `clause fill`, `clause migrate FILE [--to 2]`, `clause version`, and
   `clause mcp`.
-- Diagnostics as data: `diag/v1` objects on stderr (39 codes) with an exact
-  span, `found`/`expected`, one diagnostic per defect (no cascades), and a
+- Diagnostics as data: `diag/v1` objects on stderr (39 codes: 30 `E` errors,
+  2 `W` warnings, 7 `D` decode) with an exact span, `found`/`expected`, one
+  diagnostic per defect (no cascades), and a
   machine-applicable byte-span `fix` where the checker can compute one;
   `clause check --fix` applies them until the program is clean.
 - Verdicts as proof: `verdict/v1` output with the reasons and a `proof` block

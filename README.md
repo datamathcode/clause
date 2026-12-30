@@ -169,7 +169,7 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 39 error codes, ~5.2 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 39 diagnostic codes, ~5.2 KB
 clause errors --json       # errors/v1: id, kind, text, fix
 clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
