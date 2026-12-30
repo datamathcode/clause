@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>clause — a small, total, deterministic language for contracts that decide</title>
+  <meta name="description" content="clause: a small, total, deterministic language for contracts that decide — built for AI agents to write. A typed Request goes in; a Verdict comes out — allow, needs_approval or deny — with the clause that fired.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="clause — contracts that decide">
+  <meta property="og:description" content="A small, total, deterministic language for contracts that decide — built for AI agents to write. MIT licensed, stdlib-only Python.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="clause — back to top">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/brand/clause-logo-dark.svg">
+          <img src="assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90">
+        </picture>
+      </a>
+      <nav class="nav-links" aria-label="On this page">
+        <a href="#idea">Idea</a>
+        <a href="#program">Program</a>
+        <a href="#quickstart">Quick start</a>
+        <a href="#cli">CLI</a>
+        <a href="#agents">Agents</a>
+        <a href="#types">Types</a>
+        <a href="#eval">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">
+            MIT licensed <span class="dot">·</span> Python 3.11+ <span class="dot">·</span> stdlib only
+          </p>
+          <h1>A small, total, deterministic language for contracts that decide.</h1>
+          <p class="lede">
+            Built for AI agents to write. A typed <code>Request</code> goes in, a
+            <code>Verdict</code> comes out — with the clause that fired. There are
+            no loops, no recursion, no effects, no <code>null</code>, and no way to
+            fail at run time: evaluation is total by construction, so the same
+            request and the same program always give the same verdict.
+          </p>
+          <ul class="verdicts" aria-label="Possible verdicts">
+            <li class="v-allow">Allow</li>
+            <li class="v-approval">NeedsApproval</li>
+            <li class="v-deny">Deny</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#quickstart">Quick start</a>
+            <a class="btn" href="https://github.com/datamathcode/clause">View on GitHub ↗</a>
+            <a class="hero-link" href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Read the spec ↗</a>
+          </div>
+          <ul class="hero-facts">
+            <li>180 tests</li>
+            <li>39 diagnostic codes</li>
+            <li>lang 1 and 2</li>
+            <li>MCP stdio server</li>
+            <li>one canonical form</li>
+          </ul>
+        </div>
+        <div class="hero-mark-wrap">
+          <img class="hero-mark" src="assets/brand/clause-mark-color.svg" alt="" width="200" height="240">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="idea">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Three readers, one contract</h2>
+          <p>
+            Every rule in the language is justified by what it owes one of these
+            three readers — not by taste.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <p class="kicker">Agent</p>
+            <h3>Writes the program</h3>
+            <p>
+              Then reads an error and edits. Every defect is localised to one
+              span, with a machine-applicable fix — a byte-span replacement an
+              agent can apply without inventing syntax.
+            </p>
+          </article>
+          <article class="card">
+            <p class="kicker">Evaluator</p>
+            <h3>Runs it</h3>
+            <p>
+              With no model, no clock, no network. Totality and determinism are
+              type-level properties: no <code>null</code>, no exceptions,
+              exhaustive <code>match</code>, no recursion, types may not cycle.
+            </p>
+          </article>
+          <article class="card">
+            <p class="kicker">Auditor</p>
+            <h3>Reads what was decided</h3>
+            <p>
+              One canonical printed form, a verdict that names the clause that
+              fired, and a proof block recording the hashes it was decided
+              against.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="program">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>A program</h2>
+          <p>
+            One rule, <code>decide</code>, turns a request into one of three
+            verdicts. <code>Verdict</code> and <code>Reason</code> come from the
+            prelude, written in the language itself.
+          </p>
+        </div>
+        <div class="code">
+  <div class="code-head"><span>examples/has-sop-001.clause</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code><span class="tok-k">lang</span> <span class="tok-n">1</span>
+<span class="tok-k">program</span> has_sop_001
+
+<span class="tok-c">// The handoff rules of HAS-SOP-001, as a decision procedure.</span>
+<span class="tok-c">// `clause check examples/has-sop-001.clause examples/request-allow.json`</span>
+
+<span class="tok-k">opaque</span> <span class="tok-k">type</span> <span class="tok-t">SeatId</span> = <span class="tok-t">Text</span>(pat: <span class="tok-s">"^[a-z][a-z0-9-]*$"</span>);
+<span class="tok-k">opaque</span> <span class="tok-k">type</span> <span class="tok-t">HandoffId</span> = <span class="tok-t">Text</span>(pat: <span class="tok-s">"^H[0-9]+$"</span>);
+
+<span class="tok-k">record</span> <span class="tok-t">HandoffSpec</span> {
+  id: <span class="tok-t">HandoffId</span>,
+  from: <span class="tok-t">List</span>&lt;<span class="tok-t">SeatId</span>&gt;,
+  to: <span class="tok-t">List</span>&lt;<span class="tok-t">SeatId</span>&gt;,
+  fields: <span class="tok-t">List</span>&lt;<span class="tok-t">Text</span>&gt;,
+}
+
+<span class="tok-k">enum</span> <span class="tok-t">Request</span> {
+  <span class="tok-t">Handoff</span> { handoff: <span class="tok-t">HandoffId</span>, from: <span class="tok-t">SeatId</span>, to: <span class="tok-t">SeatId</span>, fields: <span class="tok-t">List</span>&lt;<span class="tok-t">Text</span>&gt; },
+  <span class="tok-t">Change</span> { requested_by: <span class="tok-t">SeatId</span>, action: <span class="tok-t">Text</span>, target: <span class="tok-t">Text</span>, risk_class: <span class="tok-t">Text</span> },
+}
+
+<span class="tok-k">const</span> handoffs: <span class="tok-t">List</span>&lt;<span class="tok-t">HandoffSpec</span>&gt; = [
+  <span class="tok-t">HandoffSpec</span> {
+    id: <span class="tok-t">HandoffId</span>(<span class="tok-s">"H6"</span>),
+    from: [<span class="tok-t">SeatId</span>(<span class="tok-s">"ml-research"</span>)],
+    to: [<span class="tok-t">SeatId</span>(<span class="tok-s">"default"</span>)],
+    fields: [<span class="tok-s">"artifact"</span>, <span class="tok-s">"check"</span>, <span class="tok-s">"owner"</span>, <span class="tok-s">"check_time"</span>, <span class="tok-s">"risk_class"</span>],
+  },
+];
+<span class="tok-c">// …</span>
+<span class="tok-k">export</span> <span class="tok-k">rule</span> <span class="tok-f">decide</span>(r: <span class="tok-t">Request</span>): <span class="tok-t">Verdict</span> =
+  <span class="tok-k">match</span> r {
+    <span class="tok-t">Handoff</span> { handoff, from, to, fields } =&gt;
+      <span class="tok-k">match</span> <span class="tok-f">find</span>(handoffs, |s| s.id == handoff) {
+        <span class="tok-t">None</span> =&gt; <span class="tok-t">Deny</span> { reasons: [<span class="tok-t">Reason</span> {
+          clause: <span class="tok-s">"handoff-unknown"</span>,
+          text: <span class="tok-s">"no handoff {handoff} in this contract"</span>,
+          evidence: [<span class="tok-s">"{handoff}"</span>],
+        }] },
+        <span class="tok-t">Some</span> { value: spec } =&gt;
+          <span class="tok-k">match</span> <span class="tok-f">check_handoff</span>(spec, from, to, fields) {
+            <span class="tok-t">None</span> =&gt; <span class="tok-t">Allow</span>,
+            <span class="tok-t">Some</span> { value: reason } =&gt; <span class="tok-t">Deny</span> { reasons: [reason] },
+          },
+      },
+    <span class="tok-t">Change</span> { requested_by: who, action, target, risk_class } =&gt;
+      <span class="tok-k">if</span> risk_class == <span class="tok-s">"read_only"</span> <span class="tok-k">then</span>
+        <span class="tok-t">Allow</span>
+      <span class="tok-k">else</span> <span class="tok-k">if</span> risk_class == <span class="tok-s">"change"</span> <span class="tok-k">then</span>
+        <span class="tok-t">NeedsApproval</span> { reason: <span class="tok-t">Reason</span> {
+          clause: <span class="tok-s">"change-approval"</span>,
+          text: <span class="tok-s">"risk class {risk_class} needs the named approver"</span>,
+          evidence: [<span class="tok-s">"{who}"</span>, action, target],
+        } }
+      <span class="tok-k">else</span>
+        <span class="tok-t">Deny</span> { reasons: [<span class="tok-t">Reason</span> {
+          clause: <span class="tok-s">"change-risk-unknown"</span>,
+          text: <span class="tok-s">"unknown risk class {risk_class}"</span>,
+          evidence: [<span class="tok-s">"{risk_class}"</span>],
+        }] },
+  };</code></pre>
+</div>
+        <p class="caption">
+          Excerpt from <a href="https://github.com/datamathcode/clause/blob/main/examples/has-sop-001.clause"><code>examples/has-sop-001.clause</code></a>
+          — the handoff rules of HAS-SOP-001 as a decision procedure.
+          <code>Deny</code>'s payload is a non-empty list by refinement, so
+          “a deny must name a clause” is a compile error when violated, not a
+          convention.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Quick start</h2>
+          <p>
+            One file is one program. No imports, no package system, no new
+            dependency — the reference implementation is stdlib-only Python.
+          </p>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="code">
+  <div class="code-head"><span>quick start — shell</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code><span class="tok-f">python3</span> <span class="tok-k">-m</span> venv .venv &amp;&amp; .venv/bin/pip install <span class="tok-k">-e</span> .
+<span class="tok-f">.venv/bin/clause</span> check <span class="tok-s">examples/has-sop-001.clause</span> \
+  <span class="tok-s">examples/request-allow.json</span>
+<span class="tok-c"># {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001",</span>
+<span class="tok-c">#   "lang": 1, "contract_sha256": "…", "request_sha256": "…",</span>
+<span class="tok-c">#   "checker": "0.1.0"}}</span>
+<span class="tok-f">.venv/bin/clause</span> check <span class="tok-s">examples/has-sop-001.clause</span> \
+  <span class="tok-s">examples/request-deny.json</span>
+<span class="tok-c"># {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}</span></code></pre>
+</div>
+            <p class="caption">
+              Exit codes: <code>0</code> allow, <code>1</code> needs_approval,
+              <code>2</code> deny, <code>3</code> compile or decode error.
+            </p>
+          </div>
+          <div>
+            <div class="code">
+  <div class="code-head"><span>prelude.clause</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code><span class="tok-k">record</span> <span class="tok-t">Reason</span> {
+  clause: <span class="tok-t">Text</span>(pat: <span class="tok-s">"^[a-z][a-z0-9-]*$"</span>),
+  text: <span class="tok-t">Text</span>,
+  evidence: <span class="tok-t">List</span>&lt;<span class="tok-t">Text</span>&gt;,
+}
+
+<span class="tok-k">enum</span> <span class="tok-t">Verdict</span> {
+  <span class="tok-t">Allow</span>,
+  <span class="tok-t">NeedsApproval</span> { reason: <span class="tok-t">Reason</span> },
+  <span class="tok-t">Deny</span> { reasons: <span class="tok-t">List</span>&lt;<span class="tok-t">Reason</span>&gt;(nonempty) },
+}</code></pre>
+</div>
+            <p class="caption">
+              The prelude above is implicit in every program: <code>Verdict</code>'s
+              <code>Deny</code> arm takes <code>List&lt;Reason&gt;(nonempty)</code>,
+              a refinement from the closed catalogue <code>pat</code>, <code>min</code>,
+              <code>max</code>, <code>nonempty</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="cli">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>The CLI</h2>
+          <p>
+            <code>clause fmt</code> is idempotent and <code>clause diff</code>
+            compares canonical forms, so reformatting is never a semantic change.
+            <code>clause check --fix</code> applies the byte-span fix each
+            diagnostic carries and repeats until the program is clean.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Command</th><th scope="col">What it does</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>clause check FILE [REQUEST.json] [--format json|text] [--fix [--dry-run]]</code></td>
+                <td>check a program, and decide a request against it</td>
+              </tr>
+              <tr>
+                <td><code>clause fmt FILE [--check] [--in-place]</code></td>
+                <td>print the canonical form; <code>--check</code> exits 1 if not canonical</td>
+              </tr>
+              <tr>
+                <td><code>clause diff FILE1 FILE2</code></td>
+                <td>Added / Removed / Changed declarations, compared by canonical form</td>
+              </tr>
+              <tr>
+                <td><code>clause reference [--json]</code></td>
+                <td>the language reference — prelude, builtins, refinements, errors, exit codes</td>
+              </tr>
+              <tr>
+                <td><code>clause errors [--json]</code></td>
+                <td>the diagnostic-code registry, with which codes carry a <code>fix</code></td>
+              </tr>
+              <tr>
+                <td><code>clause holes FILE [--json]</code></td>
+                <td>list typed holes (<code>_</code>) and the type each one must have</td>
+              </tr>
+              <tr>
+                <td><code>clause fill FILE HOLE EXPR</code></td>
+                <td>put an expression in a hole, re-check, write the file</td>
+              </tr>
+              <tr>
+                <td><code>clause migrate FILE [--to 2]</code></td>
+                <td>rewrite the <code>lang</code> header (adds <code>[approval]</code> where needed)</td>
+              </tr>
+              <tr>
+                <td><code>clause mcp</code></td>
+                <td>run the MCP stdio server (<code>clause-mcp</code> is the same)</td>
+              </tr>
+              <tr>
+                <td><code>clause version</code></td>
+                <td>print the version</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption">
+          <code>clause mcp</code> serves the same verbs as MCP tools over stdio —
+          newline-delimited JSON-RPC 2.0, stdlib only: <code>clause_check</code>,
+          <code>clause_fmt</code>, <code>clause_diff</code>,
+          <code>clause_reference</code>, <code>clause_errors</code>,
+          <code>clause_holes</code>, <code>clause_fill</code>,
+          <code>clause_migrate</code>. Each returns <code>{exit_code, stdout, stderr}</code>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="agents">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>For agents</h2>
+          <p>
+            The whole language is available as data, emitted from the compiler so
+            it cannot drift from it: <code>clause reference --json</code>
+            (<code>reference/v1</code>, ~5.2 KB), <code>clause errors --json</code>
+            (<code>errors/v1</code>), <code>clause holes FILE --json</code>
+            (<code>holes/v1</code>). Structured fields are the API; prose is not.
+          </p>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="code">
+  <div class="code-head"><span>diag/v1</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code>{<span class="tok-t">"schema"</span>: <span class="tok-s">"diag/v1"</span>, <span class="tok-t">"id"</span>: <span class="tok-s">"E2041"</span>, <span class="tok-t">"severity"</span>: <span class="tok-s">"error"</span>,
+ <span class="tok-t">"text"</span>: <span class="tok-s">"unknown field `RiskClasss` on `Change`; did you mean `risk_class`?"</span>,
+ <span class="tok-t">"span"</span>: {<span class="tok-t">"file"</span>: <span class="tok-s">"examples/has-sop-001.clause"</span>, <span class="tok-t">"start_byte"</span>: <span class="tok-n">1121</span>,
+          <span class="tok-t">"end_byte"</span>: <span class="tok-n">1131</span>, <span class="tok-t">"line"</span>: <span class="tok-n">41</span>, <span class="tok-t">"col"</span>: <span class="tok-n">12</span>},
+ <span class="tok-t">"found"</span>: {<span class="tok-t">"field"</span>: <span class="tok-s">"RiskClasss"</span>},
+ <span class="tok-t">"expected"</span>: {<span class="tok-t">"fields"</span>: [<span class="tok-s">"requested_by"</span>, <span class="tok-s">"action"</span>, <span class="tok-s">"target"</span>, <span class="tok-s">"risk_class"</span>]},
+ <span class="tok-t">"fix"</span>: {<span class="tok-t">"start_byte"</span>: <span class="tok-n">1121</span>, <span class="tok-t">"end_byte"</span>: <span class="tok-n">1131</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"risk_class"</span>}}</code></pre>
+</div>
+            <p class="caption">
+              Diagnostics are <code>diag/v1</code> objects on stderr. Structured
+              fields (<code>id</code>, <code>span</code>, <code>found</code>,
+              <code>expected</code>, <code>fix</code>) are the API; <code>text</code>
+              is not. A <code>fix</code> is a byte-span replacement.
+            </p>
+          </div>
+          <div>
+            <div class="code">
+  <div class="code-head"><span>verdict/v1</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code>{<span class="tok-t">"verdict"</span>: <span class="tok-s">"deny"</span>,
+ <span class="tok-t">"reasons"</span>: [{<span class="tok-t">"clause"</span>: <span class="tok-s">"handoff-from"</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"evidence"</span>: [<span class="tok-s">"…"</span>]}],
+ <span class="tok-t">"proof"</span>: {<span class="tok-t">"contract"</span>: <span class="tok-s">"has_sop_001"</span>, <span class="tok-t">"lang"</span>: <span class="tok-n">1</span>,
+           <span class="tok-t">"contract_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"request_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"checker"</span>: <span class="tok-s">"0.1.0"</span>}}</code></pre>
+</div>
+            <p class="caption">
+              A verdict is <code>verdict/v1</code>: the <code>reasons</code> say
+              why, and the <code>proof</code> block says what it was decided
+              against. Hashes are of the file as given — format to canonical form
+              first and two semantically identical contracts hash the same.
+            </p>
+          </div>
+        </div>
+        <div class="callout" style="margin-top: 18px;">
+          <span>
+            <strong>lang 2 adds effect rows.</strong>
+            <code>rule f(x: T): R [approval] = …</code> declares the only effect,
+            <code>approval</code> — the right to return <code>NeedsApproval</code>,
+            a capability and not an operation. A rule without it may not return
+            <code>NeedsApproval</code> and calling a rule carries the effect.
+            <code>clause migrate FILE --to 2</code> rewrites the header and adds
+            the row where it is needed. <code>_</code> in expression position is a
+            typed hole: it type-checks against its goal but cannot be evaluated.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="types">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>The type system in one table</h2>
+          <p>
+            Decidable without a solver, local in its errors, and structurally
+            incapable of expressing a nondeterministic or partial program.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">ID</th><th scope="col">Rule</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>T1</code></td><td>records and enums are nominal</td></tr>
+              <tr><td><code>T2</code></td><td>no implicit conversion; refinement forgetting and <code>{expr}</code> interpolation are the only two</td></tr>
+              <tr><td><code>T3</code></td><td><code>opaque type X = Text(pat: …)</code> is a brand: <code>X("lit")</code> is checked at compile time, <code>try X(e)</code> returns <code>Option&lt;X&gt;</code></td></tr>
+              <tr><td><code>T4</code></td><td>total: no null, no exceptions, exhaustive <code>match</code>, no recursion, types may not cycle</td></tr>
+              <tr><td><code>T5</code></td><td>deterministic: no effectful primitive exists (no clock, env, I/O, randomness); the only effect a row may grant is <code>approval</code>, a right to return NeedsApproval (lang 2)</td></tr>
+              <tr><td><code>T6</code></td><td>local typing: every signature written, no solver, no user generics</td></tr>
+              <tr><td><code>T7</code></td><td>no shadowing</td></tr>
+              <tr><td><code>T8</code></td><td>refinements come from a closed catalogue: <code>pat</code>, <code>min</code>, <code>max</code>, <code>nonempty</code></td></tr>
+              <tr><td><code>T9</code></td><td>constraints that matter are types (<code>List&lt;Reason&gt;(nonempty)</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="eval">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Eval</h2>
+          <p>
+            The repo measures the design's claims in the open: repair turns and
+            tokens for <code>clause</code> versus Python on the same contract,
+            and how many injected semantic defects <code>clause check</code>
+            rejects before any fixture runs.
+          </p>
+        </div>
+        <div class="stat-row">
+          <div class="stat">
+            <span class="num">158 / 168</span>
+            <span class="label">clause solved within the repair cap (multi-task suite)</span>
+          </div>
+          <div class="stat">
+            <span class="num">92 / 168</span>
+            <span class="label">clause first-try pass@1 · Python 126 / 168</span>
+          </div>
+          <div class="stat">
+            <span class="num">180</span>
+            <span class="label">stdlib unittest tests · CI on Python 3.11–3.13</span>
+          </div>
+        </div>
+        <div class="callout">
+          <span>
+            <strong>The honest result.</strong> On the HAS-SOP-001 eval, Python was
+            cheaper and more reliable than clause (12/12 vs 15/15, about 4× the
+            tokens). What the eval did show is that the diagnostic loop works, and
+            that three grammar/checker fixes found by watching models fail cut the
+            clause arm's repair turns in half. Both arms reach ~94% within the
+            repair cap; the gap is first-try rate (55% vs 75%).
+            <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Read the results ↗</a>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="status">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Status and design</h2>
+          <p>
+            v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
+            (<code>check</code>, <code>fmt</code>, <code>diff</code>,
+            <code>reference</code>, <code>errors</code>, <code>holes</code>,
+            <code>fill</code>, <code>migrate</code>, <code>version</code>,
+            <code>mcp</code>) plus the <code>clause-mcp</code> MCP stdio server;
+            <code>lang 2</code> adds effect rows. Deferred: doc-comment export and
+            the shared <code>diag/v1</code> emitter.
+          </p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <p class="kicker">Design</p>
+            <h3>The spec is the contract</h3>
+            <p>
+              <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Design spec ↗</a>
+              — syntax, type system, <code>diag/v1</code>.
+            </p>
+            <p>
+              <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md">v0.1 build plan ↗</a>
+              · <a href="https://github.com/datamathcode/clause/blob/main/eval/README.md">eval README ↗</a>
+              · <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">eval results ↗</a>
+            </p>
+          </article>
+          <article class="card">
+            <p class="kicker">Develop</p>
+            <h3>Stdlib only, Python 3.11+</h3>
+            <p>
+              <code>python3 -m unittest discover -s tests -v</code>
+            </p>
+            <p>
+              <a href="https://github.com/datamathcode/clause">GitHub ↗</a>
+              · <a href="https://github.com/datamathcode/clause/blob/main/README.md">README ↗</a>
+              · <a href="https://github.com/datamathcode/clause/blob/main/LICENSE">MIT license ↗</a>
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll(".copy").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var code = btn.closest(".code").querySelector("pre code");
+        if (!code || !navigator.clipboard) return;
+        navigator.clipboard.writeText(code.textContent).then(function () {
+          var label = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = label; }, 1400);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
