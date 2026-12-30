@@ -29,6 +29,18 @@ class TestParser(unittest.TestCase):
         self.assertEqual(d.id, "E1001")
         self.assertIn("is a variant, not a type", d.text)
 
+    def test_a_lambda_parameter_takes_no_type(self):
+        text = base().replace("One => Allow", "One => if any([1], |x: Int| x > 0) then Allow else Allow")
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("lambda parameter takes no type", d.text)
+
+    def test_let_is_only_inside_a_block(self):
+        text = base().replace("One => Allow", "One => let x: Int = 1; Allow")
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("`let` is only inside a block", d.text)
+
     def test_a_literal_is_not_a_pattern(self):
         # the eval prior: matching a Text with string literals
         text = base().replace("One => Allow, Two => Allow", '"question" => Allow, _ => Allow')

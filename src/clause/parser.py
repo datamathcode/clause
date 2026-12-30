@@ -508,10 +508,16 @@ class Parser:
             return ast.TryBrand(name=name.text, arg=arg, span=self.span(tok, end))
         if tok.kind == "sym" and tok.text == "|":
             self.next()
-            params = [self.expect_ident("parameter name").text]
+            first = self.expect_ident("parameter name")
+            if self.at_sym(":"):
+                raise self.err(self.peek(), "a lambda parameter takes no type: `|x| expr`")
+            params = [first.text]
             while self.at_sym(","):
                 self.next()
-                params.append(self.expect_ident("parameter name").text)
+                pname = self.expect_ident("parameter name")
+                if self.at_sym(":"):
+                    raise self.err(self.peek(), "a lambda parameter takes no type: `|x| expr`")
+                params.append(pname.text)
             self.expect_sym("|")
             body = self.parse_expr()
             return ast.Lambda(params=params, body=body, span=self.span(tok))
@@ -545,6 +551,8 @@ class Parser:
                 end = self.expect_sym(")")
                 return ast.Call(name=tok.text, args=args, span=self.span(tok, end))
             return ast.NameRef(name=tok.text, span=self.src.span(tok.start, tok.end))
+        if tok.kind == "kw" and tok.text == "let":
+            raise self.err(tok, "`let` is only inside a block: `{ let x: T = e; ...; body }`")
         raise self.err(tok, f"expected an expression, found `{tok.text or 'end of file'}`")
 
     def parse_string_literal(self, tok: Token) -> ast.TextLit:
