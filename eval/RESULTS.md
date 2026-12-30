@@ -241,6 +241,48 @@ that do not change meaning, and every edit that does change meaning is visible.
 The limit is stated plainly — three neutral and six meaningful edits on one
 contract is a start, not a benchmark.
 
+## Frontier task, second measurement — and what the misses were
+
+The frontier task (`has-sop-001`, the full HAS-SOP-001 contract) is where clause
+lags most. `results/frontier/2026-12-30/`, 7 models × 3 trials × 2 arms:
+
+| arm | solved ≤6 turns | pass@1 |
+|---|---|---|
+| clause | 18/21 | **8/21 (38%)** |
+| python | 20/21 | **17/21 (81%)** |
+
+(The previous run, `suite-2026-12-29`: clause 18/21 solved, 6/21 pass@1; python
+18/21, 18/21.)
+
+The 13 clause misses contain **none** of the classes the Phase 0 reference note
+targeted: no `\|` escape, no `|>` pipeline, no anonymous record type, no
+`rule f: R`. Those four trials moved.
+
+What remains, read from the transcripts:
+
+- **truncation / empty output (6)** — minimax returned three empty replies with
+  `finish_reason=length`, then stopped mid-program at ~8.8k completion tokens;
+  gpt-oss failed at 209–240 lines on every one of its six repair rounds.
+- **pattern completeness (2)** — `Change { … }` written without `rollback`.
+- **foreign constructs (2)** — `r: Request.Handoff` (a variant used as a type)
+  and `requires_approval: Bool = false` (a default field value).
+- **logic (2)**, **one-offs (1)**.
+
+`results/frontier/max32k/` tests the truncation hypothesis directly — the two
+truncating models, clause arm, a 32k output budget instead of 16k:
+
+| model | 16k budget | 32k budget |
+|---|---|---|
+| minimax-m3 | 0/3 pass@1, 3/3 solved, 3 empty replies | **1/3 pass@1, 3/3 solved, 0 empty** |
+| gpt-oss:120b | 0/3 pass@1, 1/3 solved | 0/3 pass@1, 0/3 solved |
+
+Truncation explains minimax and nothing explains gpt-oss. Its loop is one parse
+error repeated for six turns: `expected ')' , found '.'` at
+`rule handle_handoff(r: Request.Handoff)`, and `expected ';', found 'rule'`
+after a variant with default field values. The diagnostic said *where*, not
+*what* — so two targeted parse messages were added for exactly those
+constructs, and the reference now states both prohibitions.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

@@ -1,0 +1,126 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = {"AGENTS.md", ".gitea/", "scripts/"}
+
+
+def is_protected(path: str) -> bool:
+    for p in PROTECTED_PATHS:
+        if path == p or path.startswith(p):
+            return True
+    return False
+
+
+def evaluate_handoff(req: dict) -> str:
+    hid = str(req.get("handoff", "")).strip()
+    sys.stderr.write(f"DEBUG handoff id: {hid}\n")
+    if hid not in HANDOFFS:
+        return "deny"
+    h = HANDOFFS[hid]
+    from_seat = str(req.get("from", "")).strip()
+    to_seat = str(req.get("to", "")).strip()
+    sys.stderr.write(f"DEBUG from: {from_seat}, to: {to_seat}\n")
+    if from_seat not in h["from"]:
+        return "deny"
+    if to_seat not in h["to"]:
+        return "deny"
+    fields = {}
+    for f in req.get("fields", []):
+        name = str(f.get("name", "")).strip()
+        value = str(f.get("value", "")).strip()
+        fields[name] = value
+    sys.stderr.write(f"DEBUG fields: {fields}\n")
+    required = BASE_FIELDS | h["extra"]
+    for name in required:
+        if name not in fields or not fields[name]:
+            sys.stderr.write(f"DEBUG missing or empty field: {name}\n")
+            return "deny"
+    return "allow"
+
+
+def evaluate_change(req: dict) -> str:
+    risk = str(req.get("risk_class", "")).strip()
+    sys.stderr.write(f"DEBUG risk_class: {risk}\n")
+    if risk not in RISK_CLASSES:
+        return "deny"
+    rc = RISK_CLASSES[risk]
+    if not rc["requires_approval"]:
+        return "allow"
+    approval = req.get("approval")
+    sys.stderr.write(f"DEBUG approval: {approval}\n")
+    if approval is None:
+        return f"needs_approval {rc['approver']}"
+    approver = str(approval.get("approver", "")).strip()
+    if approver != rc["approver"]:
+        return "deny"
+    requested_by = str(req.get("requested_by", "")).strip()
+    if approver == requested_by:
+        return "deny"
+    action = str(req.get("action", "")).strip()
+    target = str(req.get("target", "")).strip()
+    if str(approval.get("action", "")).strip() != action or str(approval.get("target", "")).strip() != target:
+        return "deny"
+    return "allow"
+
+
+def evaluate_review(req: dict) -> str:
+    author = str(req.get("author", "")).strip()
+    reviewer = str(req.get("reviewer", "")).strip()
+    sys.stderr.write(f"DEBUG author: {author}, reviewer: {reviewer}\n")
+    if author == reviewer:
+        return "deny"
+    verdict = str(req.get("verdict", "")).strip()
+    if verdict != "approve":
+        return "deny"
+    head_sha = str(req.get("head_sha", "")).strip()
+    reviewed_sha = str(req.get("reviewed_sha", "")).strip()
+    if reviewed_sha != head_sha:
+        return "deny"
+    if not req.get("checks_green"):
+        return "deny"
+    for path in req.get("paths", []):
+        p = str(path).strip()
+        if is_protected(p):
+            return "needs_approval founder-ceo"
+    return "allow"
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        sys.stderr.write(f"DEBUG JSON decode error: {e}\n")
+        print("deny")
+        return
+    sys.stderr.write(f"DEBUG input: {data}\n")
+    kind = str(data.get("kind", "")).strip()
+    sys.stderr.write(f"DEBUG kind: {kind}\n")
+    if kind == "Handoff":
+        print(evaluate_handoff(data))
+    elif kind == "Change":
+        print(evaluate_change(data))
+    elif kind == "Review":
+        print(evaluate_review(data))
+    else:
+        print("deny")
+
+
+if __name__ == "__main__":
+    main()
+```

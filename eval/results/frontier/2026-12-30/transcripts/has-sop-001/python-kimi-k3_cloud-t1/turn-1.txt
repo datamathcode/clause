@@ -1,0 +1,88 @@
+```python
+import json
+import sys
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": []},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": ["approval"]},
+}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": (False, None),
+    "read_only": (False, None),
+    "change": (True, "founder-ceo"),
+}
+
+PROTECTED = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def handoff(req):
+    h = HANDOFFS.get(req.get("handoff"))
+    if h is None:
+        return "deny"
+    if req.get("from") not in h["from"]:
+        return "deny"
+    if req.get("to") not in h["to"]:
+        return "deny"
+    fields = {f.get("name"): f.get("value") for f in req.get("fields", [])}
+    for name in BASE_FIELDS + h["extra"]:
+        if not fields.get(name):
+            return "deny"
+    return "allow"
+
+
+def change(req):
+    rc = RISK_CLASSES.get(req.get("risk_class"))
+    if rc is None:
+        return "deny"
+    required, approver = rc
+    if not required:
+        return "allow"
+    approval = req.get("approval")
+    if approval is None:
+        return "needs_approval"
+    if approval.get("approver") != approver:
+        return "deny"
+    if approval.get("approver") == req.get("requested_by"):
+        return "deny"
+    if approval.get("action") != req.get("action") or approval.get("target") != req.get("target"):
+        return "deny"
+    return "allow"
+
+
+def review(req):
+    if req.get("author") == req.get("reviewer"):
+        return "deny"
+    if req.get("verdict") != "approve":
+        return "deny"
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return "deny"
+    if req.get("checks_green") is not True:
+        return "deny"
+    for path in req.get("paths", []):
+        for p in PROTECTED:
+            if path == p or path.startswith(p):
+                return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req.get("kind")
+    if kind == "Handoff":
+        verdict = handoff(req)
+    elif kind == "Change":
+        verdict = change(req)
+    elif kind == "Review":
+        verdict = review(req)
+    else:
+        verdict = "deny"
+    print(verdict)
+
+
+if __name__ == "__main__":
+    main()
+```

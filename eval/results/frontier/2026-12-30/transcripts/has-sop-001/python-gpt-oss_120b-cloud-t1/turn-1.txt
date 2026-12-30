@@ -1,0 +1,124 @@
+```python
+import sys
+import json
+
+# Fixed contract data
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def verdict_allow():
+    print("allow")
+
+
+def verdict_needs_approval(approver=None):
+    if approver:
+        print("needs_approval")
+    else:
+        print("needs_approval")
+
+
+def verdict_deny():
+    print("deny")
+
+
+def handle_handoff(req):
+    handoff_id = req.get("handoff")
+    if handoff_id not in HANDOFFS:
+        return verdict_deny()
+    handoff = HANDOFFS[handoff_id]
+
+    if req.get("from") not in handoff["from"]:
+        return verdict_deny()
+    if req.get("to") not in handoff["to"]:
+        return verdict_deny()
+
+    fields = {f["name"]: f["value"] for f in req.get("fields", [])}
+    required = BASE_FIELDS.union(handoff["extra"])
+    for name in required:
+        if name not in fields or not fields[name]:
+            return verdict_deny()
+    return verdict_allow()
+
+
+def handle_change(req):
+    rc = req.get("risk_class")
+    if rc not in RISK_CLASSES:
+        return verdict_deny()
+    rc_info = RISK_CLASSES[rc]
+
+    if not rc_info["requires_approval"]:
+        return verdict_allow()
+
+    approval = req.get("approval")
+    if approval is None:
+        return verdict_needs_approval(rc_info["approver"])
+
+    approver = approval.get("approver")
+    if approver != rc_info["approver"]:
+        return verdict_deny()
+    if approver == req.get("requested_by"):
+        return verdict_deny()
+    if approval.get("action") != req.get("action"):
+        return verdict_deny()
+    if approval.get("target") != req.get("target"):
+        return verdict_deny()
+    return verdict_allow()
+
+
+def path_needs_approval(path):
+    for prot in PROTECTED_PATHS:
+        if path == prot or path.startswith(prot):
+            return True
+    return False
+
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        return verdict_deny()
+    if req.get("verdict") != "approve":
+        return verdict_deny()
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return verdict_deny()
+    if not req.get("checks_green"):
+        return verdict_deny()
+    for p in req.get("paths", []):
+        if path_needs_approval(p):
+            return verdict_needs_approval("founder-ceo")
+    return verdict_allow()
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req.get("kind")
+    if kind == "Handoff":
+        handle_handoff(req)
+    elif kind == "Change":
+        handle_change(req)
+    elif kind == "Review":
+        handle_review(req)
+    else:
+        verdict_deny()
+
+
+if __name__ == "__main__":
+    main()
+```
