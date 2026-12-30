@@ -45,19 +45,25 @@ CI runs the same tests on Python 3.11–3.13.
 
 ## Preparing a pull request
 
-Before opening or refreshing any PR, invoke the `dmclabs-pr-review-routing`
-skill and satisfy every requirement it emits. Never open or update a PR with
-missing routing or metadata fields. Self-check:
+Before opening or refreshing any PR, follow the author-side procedure in
+COM-SOP-003 §4.5 (`datamathcode/dmclabs-standard-operating-procedures`): one
+declared final head in a PR comment naming its full 40-character sha, then let
+the org sweep route the review. Hermes seats also invoke the
+`dmclabs-pr-review-routing` Hermes skill (a profile skill, not a file in this
+repo) when installed; where it is not, the SOP and the self-check below are
+the source. Never open or update a PR with missing routing or metadata fields.
+Self-check:
 
 - **Branch into `main`, not draft.** Never push to `main`; open a PR from a
   branch.
 - **Sole assignee `iamdavidmichaelmoore`.** Exactly one assignee, that login,
   no other. The assignee never selects a reviewer and is not approval.
-- **Select the reviewer: Naranjo (@naranjobot), Nova (@DMCBots), or Blanc
-  (@Blancbot). Never Lemma (@lemmazero).** Name the chosen login in the PR
-  body's review routing line. Do not add a GitHub requested reviewer:
-  COM-SOP-003 §4.5 routes review through Rhea and treats an author-requested
-  reviewer as a defect.
+- **Eligible gating reviewers here are Naranjo (@naranjobot), Nova (@DMCBots)
+  and Blanc (@Blancbot); never Lemma (@lemmazero)** (COM-SOP-003 §4.2). The org
+  sweep selects one; the PR body's review routing line says that the assignee
+  is not the reviewer and does not route a review. Do not add a GitHub
+  requested reviewer: COM-SOP-003 §4.5 routes review through Rhea and treats an
+  author-requested reviewer as a defect.
 - **Identity table at the end of the PR body and every comment.**
   `| Agent | Agent ID | GitHub account | UTC timestamp |` — one row per edit,
   earlier rows kept (COM-SOP-006 §4.4).
