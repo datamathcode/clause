@@ -182,6 +182,11 @@ Ordered by how much of the claim is unproven, not by how easy each is:
 4. **G2 scale — a wider defect suite.** More contracts and defect classes; the
    current 3/16 is a suite fact, not a language property.
 
+The question that sits under all four — whether clause's longer source is why its
+first try fails — is measured separately in [`LENGTH.md`](LENGTH.md): the ratio
+is 1.5× on ordinary tasks, the frontier's 2.7× is mostly the evidence payload
+itself, and no grammar change buys back more than the properties it would cost.
+
 ## Change log
 
 - 2026-12-30 — register created. G1 and G2 restated with their evidence; G3

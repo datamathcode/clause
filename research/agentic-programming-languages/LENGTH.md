@@ -1,0 +1,96 @@
+# The length question — is clause's source length why its first try fails?
+
+**Status:** measured 2026-12-30. **Conclusion:** length is not the lever, and the
+2.7× figure that motivated the question is mostly the artifact clause exists to
+produce, not syntax noise.
+
+The question came from the frontier gap: clause's reference decision procedure for
+HAS-SOP-001 is 199 lines against 73 for the Python baseline, and clause's
+remaining first-try misses are single-token slips in 100–265-line programs. The
+obvious hypothesis was "clause is too long to write by hand". Here is what the
+numbers say instead.
+
+## 1. The ratio is a frontier-task property, not a language property
+
+Reference solutions across the eight eval tasks:
+
+| task | clause | python | ratio |
+|---|---|---|---|
+| seat-gate | 18 | 15 | 1.20 |
+| merge-gate | 17 | 13 | 1.31 |
+| review-gate | 35 | 25 | 1.40 |
+| deploy-window | 29 | 19 | 1.53 |
+| ticket-router | 29 | 19 | 1.53 |
+| spend-limit | 22 | 13 | 1.69 |
+| approval-threshold | 38 | 22 | 1.73 |
+| **has-sop-001** | **199** | **73** | **2.73** |
+| total | 387 | 199 | 1.94 |
+
+Median **1.5×**. Only the frontier task reaches 2.7×, and it is also the only task
+whose reference is over 100 lines. "Clause is 2.7× as long" is therefore a
+statement about one contract, not about the language.
+
+## 2. Ceremony is not where the lines are
+
+The 199-line frontier reference, by line kind:
+
+| kind | lines | share |
+|---|---|---|
+| blank | 18 | 9% |
+| brace / terminator only | 8 | 4% |
+| declaration header | 21 | 11% |
+| comment | 2 | 1% |
+| logic | 150 | 75% |
+
+The things a terser syntax could remove — braces, headers, blank lines — are
+**24%** together, and half of that is whitespace a formatter owns anyway.
+
+## 3. A quarter of the file is the evidence payload
+
+In the frontier reference, `Reason {` is constructed **14 times**, with 14
+`clause:`, 14 `text:` and 14 `evidence:` lines and 12 `Deny {` sites — roughly a
+quarter of the file.
+
+`eval/solution.py` returns bare verdict strings: 19 `return` statements and zero
+reason objects.
+
+So the comparison is not like for like. Clause's reference produces
+`Deny { reasons: [Reason { clause, text, evidence }] }`; the Python baseline
+produces `"deny"`. Give the Python arm the same payload and its length rises
+towards clause's. The 2.7× is largely **the product**, not the papercut — the
+verdict-as-proof-object gap (G1) is what occupies the extra lines.
+
+## 4. What could still be cut, and what each costs
+
+| change | lines saved | cost | verdict |
+|---|---|---|---|
+| optional trailing `;` | ~0 (a character per declaration) | grammar churn for nothing | reject |
+| tighter `match` separators | ~0 (already optional after `}` arms) | — | reject |
+| prelude helper for `deny(...)` | up to ~40 on the frontier | blocked: `Reason.clause` is `Text(pat: …)`, so a `Text` parameter cannot construct it — only a literal can; would require weakening T8/T9 | reject |
+| compact `deny("clause", …)` form | up to ~40 | a second way to write an existing construct, against one canonical form (§5.1) | reject |
+| make `evidence` optional | ~14 | removes the requirement to show what the decision rested on — deletes part of G1 | reject without a CEO decision |
+
+## 5. What this changes
+
+- **No grammar change.** The measured saving (10–15% of source, at best) does not
+  buy back the properties the length is spent on: exhaustive matching, nominal
+  types, and a deny that must name its clause and its evidence.
+- The frontier gap should be read per model (see `eval/RESULTS.md`): three models
+  at parity, two one slip behind, one clause-specific, one failing in both arms.
+- "Long programs slip" is currently a **one-task observation**: the frontier is
+  the only task at that size, so it cannot be separated from task difficulty yet.
+  If that is to be tested properly, the suite needs a second large contract — not
+  a shorter grammar.
+
+## 6. If length is attacked later
+
+Attack the interface, not the grammar: let an agent build the contract in stages
+with the checker between them (write the request types, check, add one clause,
+check), and measure turns and tokens with the existing suite. That is a change to
+how contracts are authored, which is where the cost actually is; it does not
+require making the language less checkable.
+
+## Change log
+
+- 2026-12-30 — note created: per-task ratios, the ceremony breakdown, the
+  evidence-payload finding, and five options with their costs.
