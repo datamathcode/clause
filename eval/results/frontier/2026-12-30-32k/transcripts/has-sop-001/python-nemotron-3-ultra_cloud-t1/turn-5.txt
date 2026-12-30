@@ -1,0 +1,156 @@
+```python
+import sys
+import json
+
+# Fixed contract data
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra_fields": []},
+    "H3": {"from": "cody", "to": "default", "extra_fields": ["approval"]},
+}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+def debug(msg):
+    sys.stderr.write(msg + "\n")
+    sys.stderr.flush()
+
+def handle_handoff(req):
+    hid = req.get("handoff")
+    if hid not in HANDOFFS:
+        debug(f"Handoff deny: unknown handoff id {hid}")
+        return "deny"
+    hdef = HANDOFFS[hid]
+
+    if req.get("from") != hdef["from"]:
+        debug(f"Handoff deny: from mismatch {req.get('from')} != {hdef['from']}")
+        return "deny"
+
+    if req.get("to") != hdef["to"]:
+        debug(f"Handoff deny: to mismatch {req.get('to')} != {hdef['to']}")
+        return "deny"
+
+    fields = req.get("fields", [])
+    provided = {}
+    if isinstance(fields, list):
+        for f in fields:
+            if isinstance(f, dict):
+                name = f.get("name")
+                value = f.get("value", "")
+                if value != "":
+                    provided[name] = value
+    elif isinstance(fields, dict):
+        for name, value in fields.items():
+            if value != "":
+                provided[name] = value
+
+    required = BASE_FIELDS + hdef["extra_fields"]
+    for r in required:
+        if r not in provided:
+            debug(f"Handoff deny: missing required field {r}")
+            return "deny"
+
+    return "allow"
+
+
+def handle_change(req):
+    risk_class = req.get("risk_class")
+    if risk_class not in RISK_CLASSES:
+        debug(f"Change deny: unknown risk class {risk_class}")
+        return "deny"
+    rc = RISK_CLASSES[risk_class]
+
+    if not rc["requires_approval"]:
+        return "allow"
+
+    approval = req.get("approval")
+    if approval is None:
+        return "needs_approval"
+
+    if not isinstance(approval, dict):
+        debug("Change deny: approval not an object")
+        return "deny"
+
+    if approval.get("approver") != rc["approver"]:
+        debug(f"Change deny: approver mismatch {approval.get('approver')} != {rc['approver']}")
+        return "deny"
+
+    if approval.get("approver") == req.get("requested_by"):
+        debug("Change deny: approver is requester")
+        return "deny"
+
+    if approval.get("action") != req.get("action") or approval.get("target") != req.get("target"):
+        debug("Change deny: action/target mismatch")
+        return "deny"
+
+    return "allow"
+
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        debug("Review deny: author == reviewer")
+        return "deny"
+
+    if req.get("verdict") != "approve":
+        debug(f"Review deny: verdict not approve: {req.get('verdict')}")
+        return "deny"
+
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        debug("Review deny: reviewed_sha != head_sha")
+        return "deny"
+
+    if not req.get("checks_green"):
+        debug("Review deny: checks_green not true")
+        return "deny"
+
+    paths = req.get("paths", [])
+    for p in paths:
+        for prot in PROTECTED_PATHS:
+            if p == prot or p.startswith(prot):
+                return "needs_approval"
+
+    return "allow"
+
+
+def main():
+    # Read all stdin
+    stdin_data = sys.stdin.read()
+    debug(f"Raw input length: {len(stdin_data)}")
+    if not stdin_data.strip():
+        debug("Empty input")
+        print("deny")
+        return
+
+    try:
+        data = json.loads(stdin_data)
+    except json.JSONDecodeError as e:
+        debug(f"JSON decode error: {e}")
+        print("deny")
+        return
+
+    kind = data.get("kind")
+    debug(f"Request kind: {kind}")
+    if kind == "Handoff":
+        result = handle_handoff(data)
+    elif kind == "Change":
+        result = handle_change(data)
+    elif kind == "Review":
+        result = handle_review(data)
+    else:
+        debug(f"Unknown kind: {kind}")
+        result = "deny"
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
+```

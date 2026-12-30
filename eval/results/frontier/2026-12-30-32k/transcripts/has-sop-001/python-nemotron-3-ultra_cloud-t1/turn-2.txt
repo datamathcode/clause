@@ -1,0 +1,135 @@
+```python
+import sys
+import json
+
+# Fixed contract data
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra_fields": []},
+    "H3": {"from": "cody", "to": "default", "extra_fields": ["approval"]},
+}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def handle_handoff(req):
+    # Rule 1: handoff id must be declared
+    hid = req.get("handoff")
+    if hid not in HANDOFFS:
+        return "deny"
+    hdef = HANDOFFS[hid]
+
+    # Rule 2: from must match
+    if req.get("from") != hdef["from"]:
+        return "deny"
+
+    # Rule 3: to must match
+    if req.get("to") != hdef["to"]:
+        return "deny"
+
+    # Rule 4: all base fields and extra fields present with non-empty value
+    fields = req.get("fields", [])
+    provided = {}
+    for f in fields:
+        name = f.get("name")
+        value = f.get("value", "")
+        if value != "":
+            provided[name] = value
+
+    required = BASE_FIELDS + hdef["extra_fields"]
+    for r in required:
+        if r not in provided:
+            return "deny"
+
+    return "allow"
+
+
+def handle_change(req):
+    # Rule 1: risk class must be declared
+    risk_class = req.get("risk_class")
+    if risk_class not in RISK_CLASSES:
+        return "deny"
+    rc = RISK_CLASSES[risk_class]
+
+    # Rule 2: if class does not require approval -> allow
+    if not rc["requires_approval"]:
+        return "allow"
+
+    # Rule 3: if approval is null -> needs_approval
+    approval = req.get("approval")
+    if approval is None:
+        return "needs_approval"
+
+    # Rule 4: approval.approver must equal class's approver
+    if approval.get("approver") != rc["approver"]:
+        return "deny"
+
+    # Rule 5: approver must not be the requester
+    if approval.get("approver") == req.get("requested_by"):
+        return "deny"
+
+    # Rule 6: approval.action and approval.target must match request
+    if approval.get("action") != req.get("action") or approval.get("target") != req.get("target"):
+        return "deny"
+
+    return "allow"
+
+
+def handle_review(req):
+    # Rule 1: author must differ from reviewer
+    if req.get("author") == req.get("reviewer"):
+        return "deny"
+
+    # Rule 2: verdict must be "approve"
+    if req.get("verdict") != "approve":
+        return "deny"
+
+    # Rule 3: reviewed_sha must equal head_sha
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return "deny"
+
+    # Rule 4: checks_green must be true
+    if not req.get("checks_green"):
+        return "deny"
+
+    # Rule 5: any changed path equals or starts with a protected path -> needs_approval
+    paths = req.get("paths", [])
+    for p in paths:
+        for prot in PROTECTED_PATHS:
+            if p == prot or p.startswith(prot):
+                return "needs_approval"
+
+    return "allow"
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    kind = data.get("kind")
+    if kind == "Handoff":
+        result = handle_handoff(data)
+    elif kind == "Change":
+        result = handle_change(data)
+    elif kind == "Review":
+        result = handle_review(data)
+    else:
+        result = "deny"
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
+```

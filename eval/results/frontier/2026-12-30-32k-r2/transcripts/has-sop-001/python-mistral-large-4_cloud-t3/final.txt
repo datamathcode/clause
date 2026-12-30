@@ -1,0 +1,94 @@
+import json
+import sys
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra": []},
+    "H3": {"from": "cody", "to": "default", "extra": ["approval"]},
+}
+
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def non_empty(value):
+    return value is not None and value != ""
+
+
+def decide(request):
+    kind = request.get("kind")
+
+    if kind == "Handoff":
+        handoff_id = request.get("handoff")
+        if handoff_id not in HANDOFFS:
+            return "deny"
+        handoff = HANDOFFS[handoff_id]
+        if request.get("from") != handoff["from"]:
+            return "deny"
+        if request.get("to") != handoff["to"]:
+            return "deny"
+        fields = request.get("fields", [])
+        present = {}
+        for field in fields:
+            if isinstance(field, dict):
+                present[field.get("name")] = field.get("value")
+        required = BASE_FIELDS + handoff["extra"]
+        for name in required:
+            if not non_empty(present.get(name)):
+                return "deny"
+        return "allow"
+
+    if kind == "Change":
+        risk_class = request.get("risk_class")
+        if risk_class not in RISK_CLASSES:
+            return "deny"
+        risk = RISK_CLASSES[risk_class]
+        if not risk["requires_approval"]:
+            return "allow"
+        approval = request.get("approval")
+        if approval is None:
+            return "needs_approval"
+        if not isinstance(approval, dict):
+            return "deny"
+        if approval.get("approver") != risk["approver"]:
+            return "deny"
+        if approval.get("approver") == request.get("requested_by"):
+            return "deny"
+        if approval.get("action") != request.get("action"):
+            return "deny"
+        if approval.get("target") != request.get("target"):
+            return "deny"
+        return "allow"
+
+    if kind == "Review":
+        if request.get("author") == request.get("reviewer"):
+            return "deny"
+        if request.get("verdict") != "approve":
+            return "deny"
+        if request.get("reviewed_sha") != request.get("head_sha"):
+            return "deny"
+        if request.get("checks_green") is not True:
+            return "deny"
+        for path in request.get("paths", []):
+            for protected in PROTECTED_PATHS:
+                if path == protected or path.startswith(protected):
+                    return "needs_approval"
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
