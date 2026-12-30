@@ -272,10 +272,10 @@ is the solved-rate benchmark; `eval/suite.py --selftest` validates it in CI.
 
 ## Use cases
 
-[`use-cases/`](use-cases/) holds three decision procedures rebuilt from recorded
+[`use-cases/`](https://github.com/datamathcode/clause/tree/main/use-cases) holds three decision procedures rebuilt from recorded
 agent failures — a tool call outside its grant, a destructive action during a
 code freeze, a high-risk decision finalized without real oversight — each with
-fixtures, an expected-verdict manifest and tests. [`use-cases/EVIDENCE.md`](use-cases/EVIDENCE.md)
+fixtures, an expected-verdict manifest and tests. [`use-cases/EVIDENCE.md`](https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md)
 cites the source behind every number, marks which are vendor surveys, and states
 what would falsify each case. Two more cases (agent spend authority, deployment
 change gates) are mapped but deferred.
