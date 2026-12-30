@@ -123,9 +123,18 @@ def chat_retry(model: str, messages: list[dict], temperature: float, max_tokens:
 
 def extract_code(reply: str) -> str | None:
     blocks = re.findall(r"```[a-zA-Z0-9_+.-]*[ \t]*\n(.*?)```", reply, flags=re.S)
-    if not blocks:
-        return None
-    return max(blocks, key=len).strip("\n") + "\n"
+    if blocks:
+        return max(blocks, key=len).strip("\n") + "\n"
+    # A model that writes the program as plain text (often indented, as in its
+    # reply) still wrote a program: take it from the `lang` header to the end.
+    # Refusing it scores a correct program as a language failure.
+    lines = reply.splitlines()
+    for start, line in enumerate(lines):
+        if re.match(r"^\s*lang\s+\d+\b", line):
+            body = [l for l in lines[start:]]
+            indent = min((len(l) - len(l.lstrip()) for l in body if l.strip()), default=0)
+            return "\n".join(l[indent:] if l.strip() else "" for l in body).strip("\n") + "\n"
+    return None
 
 
 # ---------------------------------------------------------------- grading

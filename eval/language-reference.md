@@ -98,10 +98,19 @@ decode into an `enum` — an enum needs `"kind"` in the object.
 | `if c then a else b` | both branches have the same type |
 | `match e { P => expr, ... }` | **must** cover every variant of the enum / `Option` / `Bool`; arms are comma-separated, and the comma may be omitted after an arm whose body ends with `}` |
 | `{ let x: T = e; ...; body }` | block; no shadowing — a name binds once |
-| `\|x\| expr` | a function; only valid as the 2nd argument of `all`, `any`, `find`, `filter`, `map` |
 | `try Brand(e)` | a checked brand: `Option<Brand>` |
 | `==` `!=` `<` `<=` `>` `>=` | comparisons; they do not chain (`a < b < c` is an error); `==` compares values structurally |
 | `and` `or` `not`, `+` `-` | Bool, and Int arithmetic |
+
+A lambda is written `|x| expr` and is valid only as the 2nd argument of `all`,
+`any`, `find`, `filter` or `map`. It is not a value: it cannot be stored, passed
+elsewhere or returned.
+
+Not in the language, whatever another language taught the writer: there is no
+pipe operator (`|>`), no method-call syntax, no anonymous or structural record
+type — a type is a declared name, so write `record Point { x: Int }` and use
+`Point` — and a rule always has a parameter list, `rule f(x: T): R = …`, never
+`rule f: R = …`.
 
 Patterns: `_` (anything), a lower_snake name (a binding), `true` / `false`, or
 `Variant { field, other: sub }` — naming the variant's fields, with punning

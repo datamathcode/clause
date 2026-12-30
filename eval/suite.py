@@ -158,7 +158,7 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
         "passed": False, "turns": 0, "turns_to_compile": None, "turns_to_green": None,
         "diagnostics_initial": None, "tokens_prompt": 0, "tokens_completion": 0,
         "tokens_to_compile": None, "tokens_to_green": None, "failure_rounds": 0,
-        "history": [],
+        "empty_replies": 0, "history": [],
     }
 
     for turn in range(1, max_turns + 1):
@@ -173,6 +173,19 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
         rec["tokens_completion"] += ct
         total = rec["tokens_prompt"] + rec["tokens_completion"]
         (tdir / f"turn-{turn}.txt").write_text(reply, encoding="utf-8")
+
+        if not reply.strip():
+            # An empty response is a model/transport outcome, not a language
+            # outcome: count it separately so it cannot hide inside pass@1.
+            rec["empty_replies"] += 1
+            rec["history"].append({"turn": turn, "prompt_tokens": pt,
+                                   "completion_tokens": ct, "outcome": "empty-response",
+                                   "finish_reason": usage.get("finish_reason")})
+            messages.append({"role": "assistant", "content": reply})
+            messages.append({"role": "user", "content":
+                             "Your reply was empty. Reply with the complete program in one "
+                             f"```{base.FENCE[arm]} code block."})
+            continue
 
         code = base.extract_code(reply)
         if code is None:
@@ -256,6 +269,7 @@ def _agg(rows: list[dict]) -> dict:
         "median_tokens_to_green": _median([r["tokens_to_green"] for r in passed]),
         "median_diagnostics_initial": _median(
             [r["diagnostics_initial"] for r in rows if r["diagnostics_initial"] is not None]),
+        "empty_replies": sum(r.get("empty_replies", 0) for r in rows),
     }
 
 
