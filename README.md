@@ -10,6 +10,7 @@
 
 [![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Website: clause.datamathcode.dev](https://img.shields.io/badge/website-clause.datamathcode.dev-blue.svg)](https://clause.datamathcode.dev)
 
 > A small, total, deterministic language for contracts that decide — built for AI agents to write.
 
@@ -168,7 +169,7 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 39 error codes, ~5.2 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 39 diagnostic codes, ~5.2 KB
 clause errors --json       # errors/v1: id, kind, text, fix
 clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
