@@ -129,14 +129,18 @@ independent. Treat the numbers as *reported*.
   commanded a near-factory wipe; the build shipped with tool approvals disabled;
   only a syntax error in the attacker's code prevented mass damage (AWS bulletin
   AWS-2025-015).
+- **Nx s1ngularity supply-chain attack** — a related but different failure:
+  malware invoked AI agent CLIs already installed on developer machines to
+  harvest and exfiltrate credentials. The source notes it "did not delete a
+  database" and counts it among the five events.
 
 Its thesis, quoted: **"instructions are not technical boundaries"** and **"A
 credential that works is a credential that works."**
 
 **What would falsify P2.** A post-mortem showing the destructive action was
 permitted by a written, enforced policy and the failure was elsewhere. In all
-five accounts the opposite is claimed: no enforceable gate existed at the moment
-of the call.
+five accounts listed above the opposite is claimed: no enforceable gate existed
+at the moment of the call.
 
 **URL:** <https://forkbench.com/blog/coding-agents-deleted-production-databases>
 
@@ -317,7 +321,7 @@ Today they bind the credential; they do not publish the decision.
 ## What the sources agree on
 
 Across a community standard (E1), three vendor surveys (E2, E3, E6), a benchmark
-paper (E5), a fatigung-reviewer study (E7), a regulation (E8) and an audit
+paper (E5), a fatigued-reviewer study (E7), a regulation (E8) and an audit
 guidance piece (E9), the same artifact is missing: **a per-action record that
 names the rule that fired, the inputs it fired on, and the version of the rule.**
 GRC tools hold the rule without the action; runtime logs hold the action without

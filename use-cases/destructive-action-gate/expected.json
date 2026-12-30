@@ -9,6 +9,10 @@
       "verdict": "allow",
       "exit": 0
     },
+    "requests/allow-frozen-prod-drop-ticketed.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
     "requests/approve-prod-drop.json": {
       "verdict": "needs_approval",
       "exit": 1,

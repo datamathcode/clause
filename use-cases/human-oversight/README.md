@@ -47,14 +47,17 @@ permanent refusal.
 
 ## What the verdict gives an auditor
 
-- **who** reviewed (`evidence` carries the seat),
+- **who** reviewed — the seat is an input of the request, which the verdict pins
+  by `request_sha256`; `Allow` is a unit variant and carries no `evidence` of its
+  own, so the seat is read from the stored request beside the verdict,
 - **why that person** (`reviewer-not-qualified` proves the list was checked),
 - **independence** (`self-review` proves the check exists even when it passes),
 - **timeliness** (`review_lag_minutes` is in the request, so the stored record
   carries the number the verdict was made on).
 
-Together that is the Art. 14 "reviewed = true and a reviewer identity" (E6) plus
-the `approval_ref` fields (E9), with the rule that fired named explicitly. The
+Together the verdict and the request it pins give the Art. 14 "reviewed = true
+and a reviewer identity" (E6) plus the `approval_ref` fields (E9), with the rule
+that fired named explicitly on the paths that deny or escalate. The
 contract hash pins the list of qualified reviewers at the moment of the decision,
 so a later change to who may review cannot be read back into an old record.
 

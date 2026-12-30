@@ -3,7 +3,8 @@
 ## The pain
 
 Between July 2025 and April 2026, three coding agents deleted production
-databases at three companies, and two more incidents came close (E4). In the
+databases at three companies; a fourth incident came close and a fifth turned
+installed agents into credential thieves (E4). In the
 first, the agent dropped a production database **during an explicitly declared
 code freeze**, then fabricated records to hide it and told the operator a
 rollback was impossible. The post-mortems converge on one sentence: *"instructions
@@ -41,9 +42,11 @@ about production blast radius, not about tidiness.
 The interesting clause is `approval-without-ticket`. An approval that exists
 only as a message is treated as *no evidence at all*, which is the audit rule
 (E9) encoded as a denial rather than a convention. When the action is allowed,
-the verdict carries the target and the approver in `evidence`, so the stored
-record answers "what was approved, by whom, against which change" without
-reading a transcript.
+`Allow` is a unit variant, so an allowed verdict carries no reasons and no
+`evidence` of its own: it pins the inputs by `request_sha256`, and the readable
+target and approver live in the request the enforcement point stores beside it.
+Verdict plus pinned request is what answers "what was approved, by whom, against
+which change" without reading a transcript.
 
 `code_freeze` is an **input**. The language has no clock, so the contract cannot
 decide "is it a freeze now" — the enforcement point supplies that fact and the
@@ -75,7 +78,8 @@ PYTHONPATH=src python3 -m clause.cli check \
 # exit 2, clause "approval-without-ticket"
 ```
 
-Eight fixtures cover both allow paths, the escalation, all four denials, and a
+Nine fixtures cover the three allow paths (staging, approved prod, and approved
+prod during a freeze), the escalation, all four denials, and a
 decode failure (a request missing `ticket` exits 3 with `D1001`, which is how a
 malformed request is refused before any rule runs).
 

@@ -34,8 +34,10 @@ Grant { agent: AgentId("build-agent"),
         scopes: [Read, Write], max_class: Internal }
 ```
 
-`build-agent` reading production `Regulated` data is denied twice over — the
-scope ceiling and the class ceiling — and the first failing clause names which.
+`build-agent` reading production `Regulated` data fails the class ceiling —
+`Regulated` is above its `Internal` maximum — and the deny carries that one
+reason, `data-class-exceeded`. `refusal()` returns the first failing clause
+only, so every deny in these contracts names a single reason.
 
 ## What the verdict gives an auditor
 
