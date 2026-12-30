@@ -22,6 +22,22 @@ the same request and the same program always give the same verdict. `clause` is
 MIT-licensed, and the grant places no restriction on use of the source as
 training data.
 
+## The gaps this fills
+
+The December-2026 survey of the agentic-language class
+([§6](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/REPORT.md))
+found four things that no entry in it ships. `clause` is built to fill them, and
+each is a claim with evidence rather than a paragraph — the register, with the
+measurement behind each claim and what would falsify it, is
+[`GAPS.md`](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/GAPS.md).
+
+| gap | status |
+|---|---|
+| **A verdict as a proof object** | filled — `verdict/v1` carries the reasons and a `proof` block (contract + request hashes) |
+| **A defect-detection score** | filled and published — 3/16 injected defects rejected by the checker alone, 12/16 by fixtures, 1 caught by nothing |
+| **Self-description in the decision's own vocabulary** | half — the registry is emitted from the compiler; compile diagnostic ids are still `E`/`D` codes |
+| **Evidence under perturbation** | open — `clause diff` exists, no contract-edit benchmark yet |
+
 ## The idea
 
 Three readers, and what the language owes each one:
@@ -236,7 +252,7 @@ docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python), the defect-detection benchmark, the multi-task suite (tasks/)
-research/     the frontier survey this design was measured against
+research/     the frontier survey and the gap register this design is measured against
 tests/        stdlib unittest — 180 tests
 ```
 
