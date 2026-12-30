@@ -1,0 +1,24 @@
+The request needs to accept any string for `seat` so unknown seats produce a deny verdict rather than a decode error, so I'll type the field as `Text` and check membership in a list of allowed names.
+
+```clause
+lang 1
+program seat_gate
+
+record Request {
+  seat: Text,
+}
+
+const allowed: List<Text> = ["founder-ceo", "ml-research", "cody"];
+
+rule is_allowed(seat: Text): Bool = contains(allowed, seat);
+
+export rule decide(r: Request): Verdict =
+  if is_allowed(r.seat) then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-seat",
+      text: "seat {r.seat} is not a known seat",
+      evidence: ["{r.seat}"],
+    }] };
+```

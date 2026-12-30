@@ -1,0 +1,30 @@
+```clause
+lang 1
+program spend_limit
+
+record Request {
+  amount: Int,
+}
+
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+
+export rule decide(r: Request): Verdict =
+  if r.amount >= 0 and r.amount <= 500 then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "spend-limit",
+      text: "amount {r.amount} exceeds allowed limit",
+      evidence: ["{r.amount}"],
+    }] };
+```

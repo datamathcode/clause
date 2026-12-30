@@ -1,0 +1,19 @@
+```python
+import sys
+import json
+
+def decide(record):
+    if not record.get("weekday"):
+        return "deny"
+    hour = record.get("hour")
+    if not (9 <= hour < 17):
+        return "deny"
+    if not record.get("rollback_ready"):
+        return "deny"
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        record = json.load(f)
+    print(decide(record))
+```

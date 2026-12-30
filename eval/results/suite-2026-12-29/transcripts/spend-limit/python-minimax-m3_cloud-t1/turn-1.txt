@@ -1,0 +1,18 @@
+```python
+import sys
+import json
+
+def decide(req):
+    amount = req["amount"]
+    if 0 <= amount <= 500:
+        return "allow"
+    return "deny"
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    print(decide(req))
+
+if __name__ == "__main__":
+    main()
+```

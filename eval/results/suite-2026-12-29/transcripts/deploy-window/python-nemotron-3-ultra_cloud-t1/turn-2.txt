@@ -1,0 +1,32 @@
+```python
+import sys
+import json
+from dataclasses import dataclass
+
+@dataclass
+class Request:
+    weekday: bool
+    hour: int
+    rollback_ready: bool
+
+def decide(req: Request) -> str:
+    if not req.weekday:
+        return "deny"
+    if req.hour < 9 or req.hour >= 17:
+        return "deny"
+    if not req.rollback_ready:
+        return "deny"
+    return "allow"
+
+def main() -> None:
+    if len(sys.argv) > 1:
+        with open(sys.argv[1]) as f:
+            data = json.load(f)
+    else:
+        data = json.load(sys.stdin)
+    req = Request(**data)
+    print(decide(req))
+
+if __name__ == "__main__":
+    main()
+```

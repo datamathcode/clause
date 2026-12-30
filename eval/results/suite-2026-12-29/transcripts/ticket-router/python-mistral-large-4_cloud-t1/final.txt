@@ -1,0 +1,28 @@
+import json
+import re
+import sys
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    valid = (
+        isinstance(req.get("id"), str)
+        and re.fullmatch(r"T-[0-9]+", req["id"]) is not None
+        and isinstance(req.get("area"), str)
+        and re.fullmatch(r"[a-z][a-z0-9-]*", req["area"]) is not None
+        and isinstance(req.get("severity"), int)
+        and not isinstance(req.get("severity"), bool)
+        and 1 <= req["severity"] <= 5
+        and req.get("area") in {"billing", "platform", "security"}
+    )
+
+    if not valid:
+        print("deny")
+    elif req.get("urgent") is True and req["severity"] >= 4:
+        print("needs_approval")
+    else:
+        print("allow")
+
+if __name__ == "__main__":
+    main()

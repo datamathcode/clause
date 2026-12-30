@@ -1,0 +1,64 @@
+```python
+import sys
+import json
+import re
+
+def decide(request: dict) -> str:
+    # Extract fields with flexible key access
+    ticket_id = request.get("id")
+    area = request.get("area")
+    severity = request.get("severity")
+    urgent = request.get("urgent", False)
+
+    # Debug: print to stderr to see what we're getting
+    # print(f"DEBUG: id={ticket_id}, area={area}, severity={severity}, urgent={urgent}", file=sys.stderr)
+
+    # id: string matching ^T-[0-9]+$
+    if not isinstance(ticket_id, str) or not re.fullmatch(r"^T-[0-9]+$", ticket_id):
+        return "deny"
+
+    # area: string matching ^[a-z][a-z0-9-]*$
+    if not isinstance(area, str) or not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+        return "deny"
+
+    # severity: 1..5 - accept int, float, or numeric string
+    try:
+        sev = int(severity)
+        if not (1 <= sev <= 5):
+            return "deny"
+    except (ValueError, TypeError):
+        return "deny"
+
+    # urgent: boolean - accept bool, string "true"/"false", or 1/0
+    if isinstance(urgent, str):
+        urgent = urgent.lower() in ("true", "1", "yes")
+    elif isinstance(urgent, (int, float)):
+        urgent = bool(urgent)
+    if not isinstance(urgent, bool):
+        return "deny"
+
+    # Rule 2: known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        return "deny"
+
+    # Rule 3: urgent and severity 4 or 5
+    if urgent and sev in (4, 5):
+        return "needs_approval"
+
+    # Rule 4: otherwise allow
+    return "allow"
+
+if __name__ == "__main__":
+    try:
+        raw = sys.stdin.read().strip()
+        if not raw:
+            print("deny")
+            sys.exit(0)
+        data = json.loads(raw)
+    except (json.JSONDecodeError, Exception):
+        print("deny")
+        sys.exit(0)
+    result = decide(data)
+    print(result)
+```

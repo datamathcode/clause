@@ -1,0 +1,20 @@
+import json
+import sys
+
+def decide(requested_by, amount, approval):
+    if amount <= 100:
+        return "allow"
+    if approval is None:
+        return "needs_approval"
+    if approval["approver"] == requested_by:
+        return "deny"
+    if approval["amount"] != amount:
+        return "deny"
+    return "allow"
+
+def main():
+    data = json.load(open(sys.argv[1]))
+    print(decide(data["requested_by"], data["amount"], data.get("approval")))
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,48 @@
+```python
+import sys
+import json
+
+def main():
+    try:
+        raw = sys.stdin.read()
+        data = json.loads(raw)
+    except:
+        print("deny")
+        return
+    
+    # Debug: write raw input to stderr to see what we're getting
+    sys.stderr.write(f"Raw: {raw}\n")
+    sys.stderr.write(f"Data: {data}\n")
+    sys.stderr.write(f"Keys: {list(data.keys())}\n")
+    
+    area = data.get('area')
+    severity = data.get('severity')
+    urgent = data.get('urgent')
+    
+    sys.stderr.write(f"area={area!r} severity={severity!r} urgent={urgent!r}\n")
+    
+    if not isinstance(area, str):
+        print("deny")
+        return
+    if not isinstance(severity, int):
+        print("deny")
+        return
+    if not isinstance(urgent, bool):
+        print("deny")
+        return
+    
+    area = area.strip()
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        print("deny")
+        return
+    
+    if urgent and severity >= 4:
+        print("needs_approval")
+        return
+    
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

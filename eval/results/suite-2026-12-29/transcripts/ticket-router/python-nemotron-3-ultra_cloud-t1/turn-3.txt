@@ -1,0 +1,66 @@
+```python
+import sys
+import json
+import re
+from dataclasses import dataclass
+
+@dataclass
+class Request:
+    id: str
+    area: str
+    severity: int
+    urgent: bool
+
+def decide(req: Request) -> str:
+    if not re.match(r'^T-[0-9]+$', req.id):
+        return "deny"
+    if not re.match(r'^[a-z][a-z0-9-]*$', req.area):
+        return "deny"
+    if not (1 <= req.severity <= 5):
+        return "deny"
+    
+    known_queues = {"billing", "platform", "security"}
+    if req.area not in known_queues:
+        return "deny"
+    
+    if req.urgent and req.severity >= 4:
+        return "needs_approval"
+    
+    return "allow"
+
+def main():
+    try:
+        raw = sys.stdin.read().strip()
+        if not raw:
+            print("deny")
+            return
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    try:
+        # Handle potential string values for severity/urgent
+        severity = data.get("severity")
+        if isinstance(severity, str):
+            severity = int(severity)
+        
+        urgent = data.get("urgent")
+        if isinstance(urgent, str):
+            urgent = urgent.lower() == "true"
+        
+        req = Request(
+            id=data["id"],
+            area=data["area"],
+            severity=severity,
+            urgent=urgent
+        )
+    except (KeyError, TypeError, ValueError):
+        print("deny")
+        return
+    
+    print(decide(req))
+
+if __name__ == "__main__":
+    main()
+```

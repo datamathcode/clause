@@ -1,0 +1,51 @@
+```python
+import sys, json, re
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    except Exception:
+        print("deny")
+        return
+
+    # Validate required fields
+    try:
+        ticket_id = data["id"]
+        area = data["area"]
+        severity = int(data["severity"])
+        urgent = bool(data["urgent"])
+    except Exception:
+        print("deny")
+        return
+
+    # Rule 1 validation
+    if not re.fullmatch(r"^T-\d+$", ticket_id):
+        print("deny")
+        return
+    if not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+        print("deny")
+        return
+    if not (1 <= severity <= 5):
+        print("deny")
+        return
+
+    # Rule 2 known areas
+    if area not in {"billing", "platform", "security"}:
+        print("deny")
+        return
+
+    # Rule 3 urgent high severity
+    if urgent and severity >= 4:
+        print("needs_approval")
+        return
+
+    # Default allow
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

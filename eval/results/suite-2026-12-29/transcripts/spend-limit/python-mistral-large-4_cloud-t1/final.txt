@@ -1,0 +1,11 @@
+import sys
+import json
+
+with open(sys.argv[1]) as f:
+    req = json.load(f)
+
+amount = req.get("amount")
+if isinstance(amount, (int, float)) and 0 <= amount <= 500:
+    print("allow")
+else:
+    print("deny")

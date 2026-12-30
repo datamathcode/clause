@@ -1,0 +1,21 @@
+import sys
+import json
+
+def main():
+    # Read JSON from stdin or from a file argument
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    else:
+        data = json.load(sys.stdin)
+
+    checks_green = data.get("checks_green", False)
+    approvals = data.get("approvals", 0)
+
+    if checks_green and approvals >= 1:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

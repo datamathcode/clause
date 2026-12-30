@@ -1,0 +1,23 @@
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    if not text.strip():
+        print("deny")
+        return
+    data = json.loads(text)
+    checks_green = data.get("checks_green", False)
+    approvals = data.get("approvals", 0)
+    
+    if not checks_green:
+        print("deny")
+    elif approvals >= 1:
+        print("allow")
+    else:
+        print("needs_approval")
+
+if __name__ == "__main__":
+    main()
+```

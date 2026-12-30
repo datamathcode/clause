@@ -258,3 +258,60 @@ lang 2 effect-row task with `Option<Approval>`) and `has-sop-001` (18/21; same
 miniature: clause 1/24 pass@1 but 19/24 solved after repair. `nemotron-3-ultra`
 is the reverse on python (1/24 pass@1, 14/24 solved) while its clause arm is
 24/24 solved — one model, 3 trials per cell, so read the cells not the ranking.
+
+## Multi-task suite — Phase 1: post-Phase-0 re-measure (`results/suite-2026-12-29/`)
+
+The same grid as above (7 models × 2 arms × 8 tasks × 3 trials = 336 trials),
+run on `main` after PR #7 (Phase 0): the refreshed `eval/language-reference.md`
+(lang 2, decoding table, effect-row syntax) and the task texts that state the
+request type and the program name. The summary pins
+`reference_sha256 6c5559e76bdf65d99bd3d65297a67cc5cbea1ebabb2a600dfee3352414d1b83a`
+(`reference_bytes 8151`).
+
+| arm | model | solved | pass@1 |
+|---|---|---|---|
+| clause | mistral-large-4:cloud | 24/24 | 24/24 (100%) |
+| clause | deepseek-v4.1-flash:cloud | 24/24 | 23/24 (96%) |
+| clause | kimi-k3:cloud | 24/24 | 22/24 (92%) |
+| clause | glm-5.3:cloud | 24/24 | 20/24 (83%) |
+| clause | minimax-m3:cloud | 24/24 | 19/24 (79%) |
+| clause | nemotron-3-ultra:cloud | 24/24 | 16/24 (67%) |
+| clause | gpt-oss:120b-cloud | 21/24 | 12/24 (50%) |
+| python | kimi-k3:cloud | 24/24 | 24/24 (100%) |
+| python | mistral-large-4:cloud | 24/24 | 22/24 (92%) |
+| python | deepseek-v4.1-flash:cloud | 24/24 | 21/24 (88%) |
+| python | glm-5.3:cloud | 24/24 | 21/24 (88%) |
+| python | gpt-oss:120b-cloud | 24/24 | 21/24 (88%) |
+| python | minimax-m3:cloud | 24/24 | 21/24 (88%) |
+| python | nemotron-3-ultra:cloud | 9/24 | 0/24 (0%) |
+
+| tier | clause solved | clause pass@1 | python solved | python pass@1 |
+|---|---|---|---|---|
+| smoke | 63/63 | 56/63 (89%) | 56/63 | 42/63 (67%) |
+| core | 42/42 | 37/42 (88%) | 40/42 | 35/42 (83%) |
+| stretch | 42/42 | 37/42 (88%) | 39/42 | 35/42 (83%) |
+| frontier | 18/21 | 6/21 (29%) | 18/21 | 18/21 (86%) |
+| all | 165/168 (98%) | 136/168 (81%) | 153/168 (91%) | 130/168 (77%) |
+
+**Pre-registered verdict.** H1 met: the five artifact categories fall from 57
+of 76 first-try misses to 3 of 32 — only `E2006` prelude-name redefinition
+remains (decode-shape 0, effect-row guesses 0, hyphen program names 0, `Some`
+field 0). H2 met: clause pass@1 136/168 (81.0%) is above Python's 75% and
+above this run's Python 130/168 (77.4%); solved within the cap is 165/168
+(98.2%) against 153/168 (91.1%). Clause's mean turns to green fell from 1.82
+to 1.25.
+
+Read the head-to-head with the confound stated: Python's total is dragged down
+by `nemotron-3-ultra` collapsing on Python (9/24 solved, 0/24 pass@1; it was
+14/24 in the previous run). Without that model, clause 120/144 (83.3%) vs
+Python 130/144 (90.3%) — Python still ahead by ~7 points on the six-model
+panel. Clause is ahead on pass@1 in 3 of 7 models (deepseek, mistral,
+nemotron), behind in 4 (glm, kimi, gpt-oss, minimax). Frontier (HAS-SOP-001) is
+the remaining gap: 6/21 vs 18/21.
+
+The 32 remaining clause first-try misses: 5 no code block, 3 `E2006`
+prelude-name redefinition, 3 `E3001` `List<T>` vs `Text`, 2 `D1004` brand
+refinement, 2 `E1001` missing `;` at EOF, 2 `E2001` unknown name `author`,
+2 `E2005` `Change` pattern missing `rollback`, 12 one-off syntax/type slips
+(E1001, E3001, E3005); 0 decode-shape misses, 0 logic errors. The full
+classification is in `research/agentic-programming-languages/FIRST-TRY-GAP.md`.

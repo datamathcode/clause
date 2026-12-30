@@ -1,0 +1,15 @@
+import sys
+import json
+
+KNOWN_SEATS = {"founder-ceo", "ml-research", "cody"}
+
+def decide(request):
+    seat = request.get("seat", "")
+    if seat in KNOWN_SEATS:
+        return "allow"
+    return "deny"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    print(decide(request))

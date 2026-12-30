@@ -1,0 +1,29 @@
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    if not text.strip():
+        print("deny")
+        return
+    data = json.loads(text)
+    
+    # Handle potential different field names
+    checks_green = data.get("checks_green", data.get("checksGreen", False))
+    approvals = data.get("approvals", data.get("approval_count", 0))
+    
+    # Handle string boolean
+    if isinstance(checks_green, str):
+        checks_green = checks_green.lower() == "true"
+    
+    if not checks_green:
+        print("deny")
+    elif approvals >= 1:
+        print("allow")
+    else:
+        print("needs_approval")
+
+if __name__ == "__main__":
+    main()
+```

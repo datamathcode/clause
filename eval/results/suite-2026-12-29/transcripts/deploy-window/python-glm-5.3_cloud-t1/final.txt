@@ -1,0 +1,16 @@
+import json, sys
+
+data = sys.stdin.read().strip()
+if not data and len(sys.argv) > 1:
+    with open(sys.argv[1]) as f:
+        data = f.read().strip()
+req = json.loads(data)
+
+if not req.get("weekday"):
+    print("deny")
+elif not (9 <= req.get("hour", -1) < 17):
+    print("deny")
+elif not req.get("rollback_ready"):
+    print("deny")
+else:
+    print("allow")

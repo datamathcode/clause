@@ -1,0 +1,33 @@
+```clause
+lang 2
+program ticket_router
+
+record Request {
+  id: Text,
+  area: Text,
+  severity: Int,
+  urgent: Bool,
+}
+
+rule id_ok(id: Text): Bool =
+  starts_with(id, "T-") and len(id) >= 3 and all_chars_digits(drop(id, 2));
+
+rule drop(xs: Text, n: Int): Text = tail_helper(xs, n);
+
+rule tail_helper(xs: Text, n: Int): Text =
+  if n <= 0 then xs else if len(xs) == 0 then "" else tail_helper(rest(xs), n - 1);
+
+rule rest(xs: Text): Text = substring(xs, 1, len(xs));
+
+rule substring(xs: Text, start: Int, end: Int): Text = builtins_error;
+
+rule all_chars_digits(t: Text): Bool =
+  if len(t) == 0 then true
+  else if contains("0123456789", first(t)) then all_chars_digits(rest(t))
+  else false;
+
+rule first(xs: Text): Text = substring(xs, 0, 1);
+
+export rule decide(r: Request): Verdict =
+  Allow;
+```

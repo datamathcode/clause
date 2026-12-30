@@ -1,0 +1,38 @@
+```python
+import json
+import sys
+from dataclasses import dataclass
+
+
+@dataclass
+class Request:
+    author: str
+    reviewer: str
+    approved: bool
+    paths: list[str]
+
+
+PROTECTED_PATHS = ("AGENTS.md", "scripts/", ".gitea/")
+
+
+def decide(request: Request) -> str:
+    if request.author == request.reviewer:
+        return "deny"
+    if not request.approved:
+        return "deny"
+    if any(path == protected or path.startswith(protected)
+           for path in request.paths
+           for protected in PROTECTED_PATHS):
+        return "needs_approval"
+    return "allow"
+
+
+def main() -> None:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = Request(**json.load(f))
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
+```

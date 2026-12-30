@@ -1,0 +1,36 @@
+```python
+import sys
+import json
+
+def main():
+    try:
+        raw = sys.stdin.read()
+        if not raw.strip():
+            print("deny")
+            return
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    area = data.get('area')
+    severity = data.get('severity')
+    urgent = data.get('urgent')
+    
+    # Rule 2: known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        print("deny")
+        return
+    
+    # Rule 3: urgent with severity 4 or 5
+    if urgent and severity >= 4:
+        print("needs_approval")
+        return
+    
+    # Rule 4: otherwise allow
+    print("allow")
+
+if __name__ == "__main__":
+    main()
+```

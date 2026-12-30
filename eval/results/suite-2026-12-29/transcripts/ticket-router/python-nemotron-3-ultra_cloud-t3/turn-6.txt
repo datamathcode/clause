@@ -1,0 +1,84 @@
+```python
+import sys
+import json
+import re
+
+def decide(request: dict) -> str:
+    # Case-insensitive field lookup
+    def get_field(obj, *names):
+        for name in names:
+            for key in obj:
+                if key.lower() == name.lower():
+                    return obj[key]
+        return None
+
+    ticket_id = get_field(request, "id")
+    area = get_field(request, "area")
+    severity = get_field(request, "severity")
+    urgent = get_field(request, "urgent", "is_urgent")
+
+    # id: string matching ^T-[0-9]+$
+    if not isinstance(ticket_id, str) or not re.fullmatch(r"^T-[0-9]+$", ticket_id):
+        return "deny"
+
+    # area: string matching ^[a-z][a-z0-9-]*$
+    if not isinstance(area, str) or not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+        return "deny"
+
+    # severity: 1..5
+    try:
+        sev = int(severity)
+        if not (1 <= sev <= 5):
+            return "deny"
+    except (ValueError, TypeError):
+        return "deny"
+
+    # urgent: boolean
+    if isinstance(urgent, str):
+        urgent = urgent.lower() in ("true", "1", "yes", "t")
+    elif isinstance(urgent, (int, float)):
+        urgent = bool(urgent)
+    elif urgent is None:
+        urgent = False
+    if not isinstance(urgent, bool):
+        return "deny"
+
+    # Rule 2: known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        return "deny"
+
+    # Rule 3: urgent and severity 4 or 5
+    if urgent and sev in (4, 5):
+        return "needs_approval"
+
+    # Rule 4: otherwise allow
+    return "allow"
+
+if __name__ == "__main__":
+    data = None
+    
+    # Try stdin first
+    raw = sys.stdin.read().strip()
+    if raw:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            pass
+    
+    # If stdin empty or invalid, try command line argument as filename
+    if data is None and len(sys.argv) > 1:
+        try:
+            with open(sys.argv[1], 'r') as f:
+                data = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError, IOError):
+            pass
+    
+    # If still no data, deny
+    if data is None:
+        print("deny")
+        sys.exit(0)
+    
+    result = decide(data)
+    print(result)
+```

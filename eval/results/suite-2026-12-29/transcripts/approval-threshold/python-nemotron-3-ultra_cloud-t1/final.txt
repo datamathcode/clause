@@ -1,0 +1,65 @@
+import sys
+import json
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class Approval:
+    approver: str
+    amount: int
+
+
+@dataclass
+class Request:
+    requested_by: str
+    amount: int
+    approval: Optional[Approval]
+
+
+def decide(req: Request) -> str:
+    if req.amount <= 100:
+        return "allow"
+    if req.approval is None:
+        return "needs_approval"
+    if req.approval.approver == req.requested_by:
+        return "deny"
+    if req.approval.amount != req.amount:
+        return "deny"
+    return "allow"
+
+
+def load_request() -> Optional[Request]:
+    # Try stdin first
+    content = sys.stdin.read()
+    if content.strip():
+        data = json.loads(content)
+    elif len(sys.argv) > 1:
+        with open(sys.argv[1], 'r') as f:
+            data = json.load(f)
+    else:
+        try:
+            with open('request.json', 'r') as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            return None
+    approval_data = data.get("approval")
+    approval = Approval(**approval_data) if approval_data is not None else None
+    return Request(
+        requested_by=data["requested_by"],
+        amount=data["amount"],
+        approval=approval
+    )
+
+
+def main() -> None:
+    req = load_request()
+    if req is None:
+        # Fallback to avoid empty stdout; the test harness should provide input.
+        print("deny")
+        return
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+```python
+import json
+import sys
+
+def decide(requested_by, amount, approval):
+    if amount <= 100:
+        return "allow"
+    if approval is None:
+        return "needs_approval"
+    if approval["approver"] == requested_by:
+        return "deny"
+    if approval["amount"] != amount:
+        return "deny"
+    return "allow"
+
+req = json.loads(sys.argv[1]) if len(sys.argv) > 1 else json.load(sys.stdin)
+print(decide(req["requested_by"], req["amount"], req.get("approval")))
+```

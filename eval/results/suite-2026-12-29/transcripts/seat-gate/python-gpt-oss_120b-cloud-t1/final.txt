@@ -1,0 +1,22 @@
+import sys
+import json
+
+def decide(request):
+    allowed = {"founder-ceo", "ml-research", "cody"}
+    seat = request.get("seat", "")
+    return "allow" if seat in allowed else "deny"
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    try:
+        with open(sys.argv[1], 'r') as f:
+            request = json.load(f)
+    except Exception:
+        print("deny")
+        return
+    print(decide(request))
+
+if __name__ == "__main__":
+    main()

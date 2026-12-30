@@ -1,0 +1,18 @@
+```python
+import json
+import sys
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+
+    amount = request["amount"]
+
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

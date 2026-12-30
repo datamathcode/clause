@@ -1,0 +1,43 @@
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    print(f"DEBUG: raw input: {repr(text)}", file=sys.stderr)
+    if not text.strip():
+        print("deny")
+        return
+    
+    seat = ""
+    try:
+        data = json.loads(text)
+        print(f"DEBUG: parsed data: {repr(data)}", file=sys.stderr)
+        if isinstance(data, dict):
+            seat = data.get("seat", "")
+        elif isinstance(data, str):
+            seat = data
+        else:
+            seat = str(data)
+    except json.JSONDecodeError as e:
+        print(f"DEBUG: JSON decode error: {e}", file=sys.stderr)
+        seat = text.strip()
+    
+    print(f"DEBUG: seat before strip: {repr(seat)}", file=sys.stderr)
+    if isinstance(seat, str):
+        seat = seat.strip()
+    else:
+        seat = str(seat).strip()
+    print(f"DEBUG: seat after strip: {repr(seat)}", file=sys.stderr)
+    
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    print(f"DEBUG: known_seats: {known_seats}", file=sys.stderr)
+    print(f"DEBUG: seat in known_seats: {seat in known_seats}", file=sys.stderr)
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

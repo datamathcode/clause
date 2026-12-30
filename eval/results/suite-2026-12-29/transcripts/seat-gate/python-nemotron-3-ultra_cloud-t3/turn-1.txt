@@ -1,0 +1,16 @@
+```python
+import sys
+import json
+
+def decide(request: dict) -> str:
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    seat = request.get("seat")
+    if seat in known_seats:
+        return "allow"
+    else:
+        return "deny"
+
+if __name__ == "__main__":
+    data = json.load(sys.stdin)
+    print(decide(data))
+```

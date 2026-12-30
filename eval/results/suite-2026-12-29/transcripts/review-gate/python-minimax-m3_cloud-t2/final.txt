@@ -1,0 +1,30 @@
+import sys
+import json
+from collections import namedtuple
+
+Request = namedtuple('Request', ['author', 'reviewer', 'approved', 'paths'])
+
+PROTECTED = ('AGENTS.md', 'scripts/', '.gitea/')
+
+
+def decide(record):
+    if record.author == record.reviewer:
+        return 'deny'
+    if not record.approved:
+        return 'deny'
+    for path in record.paths:
+        for prot in PROTECTED:
+            if path == prot or path.startswith(prot):
+                return 'needs_approval'
+    return 'allow'
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    record = Request(**data)
+    print(decide(record))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,40 @@
+import sys
+import json
+
+def decide(request):
+    author = request.get("author")
+    reviewer = request.get("reviewer")
+    approved = request.get("approved", False)
+    paths = request.get("paths", [])
+
+    # Rule 1: self‑review
+    if author == reviewer:
+        return "deny"
+
+    # Rule 2: not approved
+    if not approved:
+        return "deny"
+
+    # Rule 3: protected paths
+    protected = ("AGENTS.md", "scripts/", ".gitea/")
+    for p in paths:
+        for prot in protected:
+            if p == prot or p.startswith(prot):
+                return "needs_approval"
+
+    # Rule 4: allow
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: python3 contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+
+    verdict = decide(request)
+    print(verdict)
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,31 @@
+```clause
+lang 1
+program merge_gate
+
+record Request {
+  checks_green: Bool,
+  approvals: Int,
+}
+
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+
+export rule decide(r: Request): Verdict =
+  if r.checks_green and r.approvals >= 1 then
+    Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "merge",
+      text: "merge requires green checks and at least one approval",
+      evidence: [],
+    }] };
+```

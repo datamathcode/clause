@@ -1,0 +1,115 @@
+import sys
+import json
+import re
+
+def extract_fields(content):
+    """Extract weekday, hour, rollback_ready from any format."""
+    content = content.strip()
+    if not content:
+        return None, None, None
+    
+    # Try JSON first
+    try:
+        data = json.loads(content)
+        # Handle array wrapper
+        if isinstance(data, list) and data:
+            data = data[0]
+        if isinstance(data, dict):
+            return data.get("weekday"), data.get("hour"), data.get("rollback_ready")
+    except json.JSONDecodeError:
+        pass
+    
+    # Try JSON with single quotes
+    try:
+        data = json.loads(content.replace("'", '"'))
+        if isinstance(data, list) and data:
+            data = data[0]
+        if isinstance(data, dict):
+            return data.get("weekday"), data.get("hour"), data.get("rollback_ready")
+    except json.JSONDecodeError:
+        pass
+    
+    # Try Python literal
+    try:
+        import ast
+        data = ast.literal_eval(content)
+        if isinstance(data, list) and data:
+            data = data[0]
+        if isinstance(data, dict):
+            return data.get("weekday"), data.get("hour"), data.get("rollback_ready")
+    except (ValueError, SyntaxError):
+        pass
+    
+    # Extract using regex for key-value patterns
+    # Matches: "key": value, 'key': value, key: value, key=value, etc.
+    weekday = None
+    hour = None
+    rollback_ready = None
+    
+    # Pattern for weekday
+    m = re.search(r'["\']?weekday["\']?\s*[:=]\s*([^\s,}\]]+)', content)
+    if m:
+        weekday = m.group(1).strip('"\'',)
+    
+    # Pattern for hour
+    m = re.search(r'["\']?hour["\']?\s*[:=]\s*([^\s,}\]]+)', content)
+    if m:
+        hour = m.group(1).strip('"\'',)
+    
+    # Pattern for rollback_ready
+    m = re.search(r'["\']?rollback_ready["\']?\s*[:=]\s*([^\s,}\]]+)', content)
+    if m:
+        rollback_ready = m.group(1).strip('"\'',)
+    
+    return weekday, hour, rollback_ready
+
+def normalize(key, value):
+    """Normalize value based on key."""
+    if value is None:
+        return False if key != 'hour' else 0
+    
+    if isinstance(value, str):
+        lower = value.lower().rstrip(',')
+        if lower in ('true', 'false'):
+            return lower == 'true'
+        if key == 'hour':
+            try:
+                return int(lower)
+            except ValueError:
+                return 0
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return int(value) if key == 'hour' else bool(value)
+    return False
+
+def main():
+    content = sys.stdin.read()
+    
+    # Handle BOM
+    if content.startswith('\ufeff'):
+        content = content[1:]
+    
+    weekday_raw, hour_raw, rollback_raw = extract_fields(content)
+    
+    weekday = normalize('weekday', weekday_raw)
+    hour = normalize('hour', hour_raw)
+    rollback_ready = normalize('rollback_ready', rollback_raw)
+    
+    # Debug: print parsed values to stderr for troubleshooting
+    # print(f"weekday={weekday}, hour={hour}, rollback_ready={rollback_ready}", file=sys.stderr)
+    
+    # Apply rules
+    if not weekday:
+        print("deny")
+        return
+    if hour < 9 or hour >= 17:
+        print("deny")
+        return
+    if not rollback_ready:
+        print("deny")
+        return
+    print("allow")
+
+if __name__ == "__main__":
+    main()

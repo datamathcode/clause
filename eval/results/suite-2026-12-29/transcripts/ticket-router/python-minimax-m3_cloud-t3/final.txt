@@ -1,0 +1,41 @@
+import sys
+import json
+import re
+
+ID_RE = re.compile(r'^T-[0-9]+$')
+AREA_RE = re.compile(r'^[a-z][a-z0-9-]*$')
+KNOWN_QUEUES = {'billing', 'platform', 'security'}
+
+def decide(record):
+    # Validate id
+    if not ID_RE.match(record.get('id', '')):
+        return 'deny'
+    # Validate area pattern
+    if not AREA_RE.match(record.get('area', '')):
+        return 'deny'
+    # Validate severity
+    sev = record.get('severity')
+    if not isinstance(sev, int) or sev < 1 or sev > 5:
+        return 'deny'
+    
+    area = record['area']
+    urgent = record.get('urgent', False)
+    
+    # Rule 2: known queues
+    if area not in KNOWN_QUEUES:
+        return 'deny'
+    
+    # Rule 3: urgent + severity 4 or 5
+    if urgent and sev in (4, 5):
+        return 'needs_approval'
+    
+    # Rule 4: otherwise allow
+    return 'allow'
+
+def main():
+    with open(sys.argv[1]) as f:
+        record = json.load(f)
+    print(decide(record))
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,20 @@
+```python
+import json
+import sys
+
+
+def decide(request):
+    if request.get("checks_green") and request.get("approvals", 0) >= 1:
+        return "allow"
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
+```

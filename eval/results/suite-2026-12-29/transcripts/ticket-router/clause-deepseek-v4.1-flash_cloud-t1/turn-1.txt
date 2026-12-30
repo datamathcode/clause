@@ -1,0 +1,31 @@
+```clause
+lang 2
+program ticket_router
+
+record Request {
+  id: Text(pat: "^T-[0-9]+$"),
+  area: Text(pat: "^[a-z][a-z0-9-]*$"),
+  severity: Int(min: 1, max: 5),
+  urgent: Bool,
+}
+
+const known_areas: List<Text> = ["billing", "platform", "security"];
+
+rule known_area(area: Text): Bool = contains(known_areas, area);
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (known_area(r.area)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-area",
+      text: "ticket area {r.area} has no queue",
+      evidence: ["{r.area}"],
+    }] }
+  else if r.urgent and r.severity >= 4 then
+    NeedsApproval { reason: Reason {
+      clause: "urgent-escalation",
+      text: "urgent ticket {r.id} in {r.area} needs approval",
+      evidence: ["{r.id}"],
+    } }
+  else
+    Allow;
+```

@@ -1,0 +1,19 @@
+import json
+import sys
+
+
+def decide(record):
+    amount = record.get("amount")
+    if isinstance(amount, (int, float)) and not isinstance(amount, bool) and 0 <= amount <= 500:
+        return "allow"
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        record = json.load(f)
+    print(decide(record))
+
+
+if __name__ == "__main__":
+    main()

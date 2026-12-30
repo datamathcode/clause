@@ -1,0 +1,32 @@
+import sys
+import json
+
+def main():
+    raw = sys.stdin.read()
+    if not raw.strip():
+        print("deny")
+        return
+    
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    if not data.get("weekday", False):
+        print("deny")
+        return
+
+    hour = data.get("hour", -1)
+    if not (9 <= hour < 17):
+        print("deny")
+        return
+
+    if not data.get("rollback_ready", False):
+        print("deny")
+        return
+
+    print("allow")
+
+if __name__ == "__main__":
+    main()

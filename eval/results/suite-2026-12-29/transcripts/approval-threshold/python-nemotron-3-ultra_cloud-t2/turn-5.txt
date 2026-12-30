@@ -1,0 +1,24 @@
+```python
+import sys
+import json
+
+def decide(request):
+    amount = request["amount"]
+    requested_by = request["requested_by"]
+    approval = request["approval"]
+    
+    if amount <= 100:
+        return "allow"
+    if approval is None:
+        return "needs_approval"
+    if approval["approver"] == requested_by:
+        return "deny"
+    if approval["amount"] != amount:
+        return "deny"
+    return "allow"
+
+if __name__ == "__main__":
+    raw = sys.stdin.buffer.read()
+    data = json.loads(raw.decode('utf-8'))
+    print(decide(data))
+```

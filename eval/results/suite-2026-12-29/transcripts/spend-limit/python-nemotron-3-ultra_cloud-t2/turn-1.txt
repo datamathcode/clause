@@ -1,0 +1,18 @@
+```python
+import sys
+import json
+
+def main():
+    request = json.load(sys.stdin)
+    amount = request.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

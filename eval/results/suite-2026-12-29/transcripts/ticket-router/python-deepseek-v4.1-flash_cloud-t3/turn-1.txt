@@ -1,0 +1,56 @@
+```python
+import json
+import re
+import sys
+from dataclasses import dataclass
+
+
+@dataclass
+class Request:
+    id: str
+    area: str
+    severity: int
+    urgent: bool
+
+
+KNOWN_AREAS = {"billing", "platform", "security"}
+
+
+def decide(request: Request) -> str:
+    if not re.fullmatch(r"T-[0-9]+", request.id):
+        return "deny"
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", request.area):
+        return "deny"
+    if type(request.severity) is not int or not (1 <= request.severity <= 5):
+        return "deny"
+    if type(request.urgent) is not bool:
+        return "deny"
+
+    if request.area not in KNOWN_AREAS:
+        return "deny"
+
+    if request.urgent and request.severity >= 4:
+        return "needs_approval"
+
+    return "allow"
+
+
+def main() -> None:
+    try:
+        with open(sys.argv[1], "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        request = Request(
+            id=data["id"],
+            area=data["area"],
+            severity=data["severity"],
+            urgent=data["urgent"],
+        )
+        print(decide(request))
+    except Exception:
+        print("deny")
+
+
+if __name__ == "__main__":
+    main()
+```

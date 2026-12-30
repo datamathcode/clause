@@ -1,0 +1,33 @@
+```python
+import sys
+import json
+
+def decide(request: dict) -> str:
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    seat = request.get("seat")
+    if isinstance(seat, str):
+        seat = seat.strip()
+    # Debug to stderr
+    print(f"DEBUG: seat={repr(seat)}", file=sys.stderr)
+    if seat in known_seats:
+        return "allow"
+    else:
+        return "deny"
+
+if __name__ == "__main__":
+    raw = sys.stdin.read()
+    print(f"DEBUG: raw={repr(raw)}", file=sys.stderr)
+    if not raw.strip():
+        print("deny")
+    else:
+        try:
+            data = json.loads(raw)
+            print(f"DEBUG: data={repr(data)}", file=sys.stderr)
+            if isinstance(data, dict):
+                print(decide(data))
+            else:
+                print("deny")
+        except json.JSONDecodeError as e:
+            print(f"DEBUG: JSON error: {e}", file=sys.stderr)
+            print("deny")
+```

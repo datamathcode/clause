@@ -1,0 +1,20 @@
+```python
+import json
+import sys
+
+KNOWN_SEATS = {"founder-ceo", "ml-research", "cody"}
+
+
+def decide(record):
+    return "allow" if record.get("seat") in KNOWN_SEATS else "deny"
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
+```

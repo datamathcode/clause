@@ -1,0 +1,33 @@
+lang 2
+program review_gate
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  approved: Bool,
+  paths: List<Text>,
+}
+
+rule protected(p: Text): Bool =
+  p == "AGENTS.md" or starts_with(p, "scripts/") or starts_with(p, ".gitea/");
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "self-review",
+      text: "author may not review their own work",
+      evidence: [],
+    }] }
+  else if not r.approved then
+    Deny { reasons: [Reason {
+      clause: "not-approved",
+      text: "review is not approved",
+      evidence: [],
+    }] }
+  else if any(r.paths, |p| protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches a protected path",
+      evidence: [],
+    } }
+  else Allow;

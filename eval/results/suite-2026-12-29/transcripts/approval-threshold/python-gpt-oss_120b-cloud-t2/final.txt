@@ -1,0 +1,44 @@
+import sys
+import json
+
+def decide(request):
+    amount = request.get("amount", 0)
+    requested_by = request.get("requested_by")
+    approval = request.get("approval")
+
+    # Rule 1: Amounts of 100 or less: allow.
+    if amount <= 100:
+        return "allow"
+
+    # Rule 2: Above 100 with approval: null -> needs_approval.
+    if approval is None:
+        return "needs_approval"
+
+    # At this point approval is a dict.
+    approver = approval.get("approver")
+    approved_amount = approval.get("amount")
+
+    # Rule 3: Above 100 with an approval by the same seat as requested_by: deny.
+    if approver == requested_by:
+        return "deny"
+
+    # Rule 4: Above 100 with approval.amount different from amount: deny.
+    if approved_amount != amount:
+        return "deny"
+
+    # Rule 5: Otherwise: allow.
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python3 contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+
+    with open(sys.argv[1], "r") as f:
+        request = json.load(f)
+
+    verdict = decide(request)
+    print(verdict)
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,126 @@
+import json
+import sys
+
+# ----- static data -----
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra": []},
+    "H3": {"from": "cody", "to": "default", "extra": ["approval"]},
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def verdict_allow():
+    print("allow")
+
+
+def verdict_needs_approval():
+    print("needs_approval")
+
+
+def verdict_deny():
+    print("deny")
+
+
+def handle_handoff(req):
+    handoff_id = req.get("handoff")
+    if handoff_id not in HANDOFFS:
+        return verdict_deny()
+    spec = HANDOFFS[handoff_id]
+
+    if req.get("from") != spec["from"]:
+        return verdict_deny()
+    if req.get("to") != spec["to"]:
+        return verdict_deny()
+
+    # build field dict
+    fields = {f["name"]: f["value"] for f in req.get("fields", [])}
+    required = set(BASE_FIELDS) | set(spec["extra"])
+    for name in required:
+        if name not in fields or not str(fields[name]).strip():
+            return verdict_deny()
+    return verdict_allow()
+
+
+def handle_change(req):
+    rc = req.get("risk_class")
+    if rc not in RISK_CLASSES:
+        return verdict_deny()
+    rc_spec = RISK_CLASSES[rc]
+
+    if not rc_spec["requires_approval"]:
+        return verdict_allow()
+
+    approval = req.get("approval")
+    if approval is None:
+        return verdict_needs_approval()
+
+    # approval present, validate
+    if approval.get("approver") != rc_spec["approver"]:
+        return verdict_deny()
+    if approval.get("approver") == req.get("requested_by"):
+        return verdict_deny()
+    if approval.get("action") != req.get("action"):
+        return verdict_deny()
+    if approval.get("target") != req.get("target"):
+        return verdict_deny()
+    # rollback not required to match per spec
+    return verdict_allow()
+
+
+def path_needs_approval(path):
+    for prot in PROTECTED_PATHS:
+        if prot.endswith("/"):
+            if path.startswith(prot):
+                return True
+        else:
+            if path == prot:
+                return True
+    return False
+
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        return verdict_deny()
+    if req.get("verdict") != "approve":
+        return verdict_deny()
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return verdict_deny()
+    if not req.get("checks_green", False):
+        return verdict_deny()
+
+    for p in req.get("paths", []):
+        if path_needs_approval(p):
+            return verdict_needs_approval()
+    return verdict_allow()
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: contract.py <request.json>", file=sys.stderr)
+        sys.exit(1)
+
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        req = json.load(f)
+
+    kind = req.get("kind")
+    if kind == "Handoff":
+        handle_handoff(req)
+    elif kind == "Change":
+        handle_change(req)
+    elif kind == "Review":
+        handle_review(req)
+    else:
+        verdict_deny()
+
+
+if __name__ == "__main__":
+    main()

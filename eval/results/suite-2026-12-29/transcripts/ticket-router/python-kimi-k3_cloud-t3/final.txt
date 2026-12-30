@@ -1,0 +1,36 @@
+import json
+import re
+import sys
+
+ID_RE = re.compile(r"^T-[0-9]+$")
+AREA_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+KNOWN_AREAS = {"billing", "platform", "security"}
+
+
+def decide(record):
+    ticket_id = record.get("id")
+    area = record.get("area")
+    severity = record.get("severity")
+    urgent = record.get("urgent")
+
+    if not isinstance(ticket_id, str) or not ID_RE.fullmatch(ticket_id):
+        return "deny"
+    if not isinstance(area, str) or not AREA_RE.fullmatch(area):
+        return "deny"
+    if not isinstance(severity, int) or isinstance(severity, bool) or not 1 <= severity <= 5:
+        return "deny"
+    if area not in KNOWN_AREAS:
+        return "deny"
+    if urgent is True and severity >= 4:
+        return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        record = json.load(f)
+    print(decide(record))
+
+
+if __name__ == "__main__":
+    main()

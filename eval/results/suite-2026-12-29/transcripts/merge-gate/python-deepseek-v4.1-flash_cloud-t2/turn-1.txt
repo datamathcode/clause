@@ -1,0 +1,26 @@
+```python
+import sys
+import json
+from dataclasses import dataclass
+
+@dataclass
+class Request:
+    checks_green: bool
+    approvals: int
+
+def decide(request: Request) -> str:
+    if not request.checks_green:
+        return "deny"
+    if request.approvals < 1:
+        return "needs_approval"
+    return "allow"
+
+def main() -> None:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        data = json.load(f)
+    request = Request(checks_green=data["checks_green"], approvals=data["approvals"])
+    print(decide(request))
+
+if __name__ == "__main__":
+    main()
+```

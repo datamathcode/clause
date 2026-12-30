@@ -1,0 +1,18 @@
+```python
+import json, sys
+
+def decide(req):
+    if not req.get("weekday", False):
+        return "deny"
+    hour = req.get("hour", -1)
+    if not (isinstance(hour, int) and 9 <= hour < 17):
+        return "deny"
+    if not req.get("rollback_ready", False):
+        return "deny"
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    print(decide(req))
+```

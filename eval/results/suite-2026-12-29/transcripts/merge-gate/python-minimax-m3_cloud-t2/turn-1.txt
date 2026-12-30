@@ -1,0 +1,32 @@
+The program reads a JSON request, evaluates the merge conditions, and prints one of three verdicts: deny if checks failed, needs_approval if checks passed but no approvals, or allow if both conditions are met.
+
+```python
+import json
+import sys
+from dataclasses import dataclass
+
+
+@dataclass
+class Request:
+    checks_green: bool
+    approvals: int
+
+
+def decide(req: Request) -> str:
+    if not req.checks_green:
+        return "deny"
+    if req.approvals < 1:
+        return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    req = Request(**data)
+    print(decide(req))
+
+
+if __name__ == "__main__":
+    main()
+```

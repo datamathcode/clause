@@ -1,0 +1,24 @@
+```python
+import sys
+import json
+
+def decide(request):
+    amount = request.get("amount")
+    if isinstance(amount, bool):
+        return "deny"
+    if isinstance(amount, (int, float)):
+        if 0 <= amount <= 500:
+            return "allow"
+    elif isinstance(amount, str):
+        try:
+            num = float(amount) if '.' in amount else int(amount)
+            if 0 <= num <= 500:
+                return "allow"
+        except ValueError:
+            pass
+    return "deny"
+
+if __name__ == "__main__":
+    request_data = json.load(sys.stdin)
+    print(decide(request_data))
+```

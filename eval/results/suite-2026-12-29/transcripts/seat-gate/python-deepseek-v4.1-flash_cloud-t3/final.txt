@@ -1,0 +1,23 @@
+import json
+import sys
+from dataclasses import dataclass
+
+@dataclass
+class Request:
+    seat: str
+
+KNOWN_SEATS = {"founder-ceo", "ml-research", "cody"}
+
+def decide(request: Request) -> str:
+    if request.seat in KNOWN_SEATS:
+        return "allow"
+    return "deny"
+
+def main() -> None:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        data = json.load(f)
+    request = Request(**data)
+    print(decide(request))
+
+if __name__ == "__main__":
+    main()

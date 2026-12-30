@@ -1,0 +1,21 @@
+```python
+import json
+import sys
+
+PROTECTED = ("AGENTS.md", "scripts/", ".gitea/")
+
+def decide(req):
+    if req["author"] == req["reviewer"]:
+        return "deny"
+    if not req["approved"]:
+        return "deny"
+    for p in req["paths"]:
+        for pref in PROTECTED:
+            if p == pref or p.startswith(pref):
+                return "needs_approval"
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        print(decide(json.load(f)))
+```

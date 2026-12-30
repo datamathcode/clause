@@ -1,0 +1,204 @@
+```clause
+lang 2
+program has_sop_001
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record Field { name: Text, value: Text }
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text
+}
+
+record HandoffInfo {
+  id: Text,
+  from: SeatId,
+  to: SeatId,
+  extra: List<Text>(nonempty) // empty list is allowed via [] literal
+}
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>(nonempty)
+  },
+}
+
+// Constants
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    from: SeatId("ml-research"),
+    to: SeatId("default"),
+    extra: []
+  },
+  HandoffInfo {
+    id: "H3",
+    from: SeatId("cody"),
+    to: SeatId("default"),
+    extra: ["approval"]
+  }
+];
+
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+];
+
+const risk_classes: List<{
+  id: Text,
+  requires: Bool,
+  approver: Option<SeatId>
+}> = [
+  { id: "question",  requires: false, approver: None },
+  { id: "read_only", requires: false, approver: None },
+  { id: "change",    requires: true,  approver: Some { value: SeatId("founder-ceo") } }
+];
+
+const protected_paths: List<Text> = [
+  "AGENTS.md",
+  ".gitea/",
+  "scripts/"
+];
+
+// Helpers
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id);
+
+rule find_risk(class: Text): Option<{
+  requires: Bool,
+  approver: Option<SeatId>
+}> =
+  find(risk_classes, |c| c.id == class);
+
+rule field_value(name: Text, xs: List<Field>): Option<Text> =
+  match find(xs, |f| f.name == name) {
+    Some { value } => Some { value },
+    None => None
+  };
+
+rule nonempty(v: Text): Bool = v != "";
+
+rule all_required(base: List<Text>, extra: List<Text>, xs: List<Field>): Bool =
+  all(base, |n| match field_value(n, xs) {
+    Some { value } => nonempty(value),
+    None => false
+  }) and
+  all(extra, |n| match field_value(n, xs) {
+    Some { value } => nonempty(value),
+    None => false
+  });
+
+rule path_needs_approval(p: Text): Bool =
+  any(protected_paths, |prot|
+    p == prot or starts_with(p, prot)
+  );
+
+rule deny(cl: Text, txt: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: cl,
+    text: txt,
+    evidence: ev
+  }] };
+
+rule needs_approval(cl: Text, txt: Text, ev: List<Text>): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: cl,
+    text: txt,
+    evidence: ev
+  } };
+
+// Main rule
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      match find_handoff(handoff) {
+        None => deny("handoff-id", "unknown handoff {handoff}", ["{handoff}"]),
+        Some { from: exp_from, to: exp_to, extra } => {
+          if from != exp_from then
+            deny("handoff-from", "invalid sender {from} for handoff {handoff}", ["{from}", "{handoff}"])
+          else if to != exp_to then
+            deny("handoff-to", "invalid receiver {to} for handoff {handoff}", ["{to}", "{handoff}"])
+          else if not all_required(base_fields, extra, fields) then
+            deny("handoff-fields", "missing or empty required fields for handoff {handoff}", ["{handoff}"])
+          else Allow
+        }
+      }
+    },
+    Change { requested_by, action, target, rollback, risk_class, approval } => {
+      match find_risk(risk_class) {
+        None => deny("risk-class", "unknown risk class {risk_class}", ["{risk_class}"]),
+        Some { requires, approver } => {
+          if not requires then Allow
+          else match approval {
+            None => match approver {
+              Some { value: appr } =>
+                needs_approval("change-approval", "approval required from {appr}", ["{appr}"]),
+              None => deny("approval-missing", "approval required but no approver defined", [])
+            },
+            Some { approver: appr, action: appr_action, target: appr_target, rollback: appr_rollback } => {
+              // approver must match class approver
+              match approver {
+                Some { value: class_appr } => {
+                  if appr != class_appr then
+                    deny("approver-mismatch", "approver {appr} not authorized for class {risk_class}", ["{appr}", "{risk_class}"])
+                  else if appr == requested_by then
+                    deny("approver-self", "approver {appr} cannot be the requester", ["{appr}"])
+                  else if appr_action != action or appr_target != target then
+                    deny("approval-mismatch", "approval details do not match request", [])
+                  else Allow
+                },
+                None => deny("approver-undefined", "no approver defined for risk class {risk_class}", ["{risk_class}"])
+              }
+            }
+          }
+        }
+      }
+    },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } => {
+      if author == reviewer then
+        deny("review-self", "author and reviewer must differ", ["{author}"])
+      else if verdict != "approve" then
+        deny("review-verdict", "verdict must be approve", [])
+      else if head_sha != reviewed_sha then
+        deny("review-sha", "reviewed sha does not match head sha", [])
+      else if not checks_green then
+        deny("review-checks", "checks must be green", [])
+      else if any(paths, |p| path_needs_approval(p)) then
+        needs_approval("review-protected-path", "protected path change requires founder-ceo approval", [])
+      else Allow
+    }
+  };
+```

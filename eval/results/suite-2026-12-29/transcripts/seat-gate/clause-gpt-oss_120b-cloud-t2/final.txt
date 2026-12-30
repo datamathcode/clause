@@ -1,0 +1,20 @@
+lang 1
+program seat_gate
+
+record Request { seat: Text }
+
+const allowed: List<Text> = ["founder-ceo", "ml-research", "cody"];
+
+export rule decide(r: Request): Verdict =
+  if contains(allowed, r.seat) then
+    Allow
+  else
+    Deny {
+      reasons: [
+        Reason {
+          clause: "unknown-seat",
+          text: "seat {r.seat} is not authorized",
+          evidence: ["{r.seat}"],
+        }
+      ]
+    };

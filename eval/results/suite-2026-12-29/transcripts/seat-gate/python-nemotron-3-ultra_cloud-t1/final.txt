@@ -1,0 +1,29 @@
+import sys
+import json
+
+def main():
+    # Read raw bytes and decode with BOM handling
+    raw = sys.stdin.buffer.read()
+    if not raw:
+        print("deny")
+        return
+    
+    try:
+        text = raw.decode('utf-8-sig').strip()
+        if not text:
+            print("deny")
+            return
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    seat = data.get("seat", "")
+    known_seats = {"founder-ceo", "ml-research", "cody"}
+    if seat in known_seats:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()

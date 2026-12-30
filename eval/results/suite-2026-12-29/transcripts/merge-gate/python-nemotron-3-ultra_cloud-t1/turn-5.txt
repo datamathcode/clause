@@ -1,0 +1,59 @@
+```python
+import sys
+import json
+
+def main():
+    text = sys.stdin.read()
+    if not text.strip():
+        print("deny")
+        return
+    data = json.loads(text)
+    
+    # Try multiple possible field names for checks
+    checks_green = (
+        data.get("checks_green") or
+        data.get("checksGreen") or
+        data.get("checks") or
+        data.get("green") or
+        False
+    )
+    
+    # Coerce to boolean
+    if isinstance(checks_green, str):
+        checks_green = checks_green.lower() in ("true", "1", "yes", "pass", "passed", "success")
+    elif isinstance(checks_green, (int, float)):
+        checks_green = checks_green != 0
+    elif isinstance(checks_green, dict):
+        # Maybe it's an object with a status field
+        checks_green = checks_green.get("status", "").lower() in ("pass", "passed", "success", "green", "true")
+    
+    # Try multiple possible field names for approvals
+    approvals = (
+        data.get("approvals") or
+        data.get("approval_count") or
+        data.get("approvalCount") or
+        data.get("approved") or
+        0
+    )
+    
+    # Coerce to int
+    if isinstance(approvals, str):
+        try:
+            approvals = int(approvals)
+        except ValueError:
+            approvals = 1 if approvals.lower() in ("true", "yes", "approved") else 0
+    elif isinstance(approvals, bool):
+        approvals = 1 if approvals else 0
+    elif isinstance(approvals, (int, float)):
+        approvals = int(approvals)
+    
+    if not checks_green:
+        print("deny")
+    elif approvals >= 1:
+        print("allow")
+    else:
+        print("needs_approval")
+
+if __name__ == "__main__":
+    main()
+```

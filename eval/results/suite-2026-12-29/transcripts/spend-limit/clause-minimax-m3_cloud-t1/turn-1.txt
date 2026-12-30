@@ -1,0 +1,17 @@
+```clause
+lang 1
+program spend_limit
+
+record Request { amount: Int }
+
+rule in_range(amount: Int): Bool =
+  amount >= 0 and amount <= 500;
+
+export rule decide(r: Request): Verdict =
+  if in_range(r.amount) then Allow
+  else Deny { reasons: [Reason {
+    clause: "amount-out-of-range",
+    text: "amount {r.amount} is outside the allowed range 0..500",
+    evidence: ["{r.amount}"],
+  }] };
+```

@@ -1,0 +1,45 @@
+```python
+import sys
+import json
+
+def main():
+    data = sys.stdin.read()
+    # Handle potential UTF-8 BOM
+    if data.startswith('\ufeff'):
+        data = data[1:]
+    data = data.strip()
+    
+    if not data:
+        print("deny")
+        return
+    
+    try:
+        request = json.loads(data)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    # Request must be a JSON object per specification
+    if not isinstance(request, dict):
+        print("deny")
+        return
+    
+    amount = request.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    
+    try:
+        amount = float(amount)
+    except (ValueError, TypeError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

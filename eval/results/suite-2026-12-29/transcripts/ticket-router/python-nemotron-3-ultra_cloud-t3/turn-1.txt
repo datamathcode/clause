@@ -1,0 +1,38 @@
+```python
+import sys
+import json
+import re
+
+def decide(request: dict) -> str:
+    # Rule 1 validation
+    ticket_id = request.get("id")
+    area = request.get("area")
+    severity = request.get("severity")
+    urgent = request.get("urgent", False)
+
+    if not isinstance(ticket_id, str) or not re.fullmatch(r"^T-[0-9]+$", ticket_id):
+        return "deny"
+    if not isinstance(area, str) or not re.fullmatch(r"^[a-z][a-z0-9-]*$", area):
+        return "deny"
+    if not isinstance(severity, int) or not (1 <= severity <= 5):
+        return "deny"
+    if not isinstance(urgent, bool):
+        return "deny"
+
+    # Rule 2: known queues
+    known_queues = {"billing", "platform", "security"}
+    if area not in known_queues:
+        return "deny"
+
+    # Rule 3: urgent and severity 4 or 5
+    if urgent and severity in (4, 5):
+        return "needs_approval"
+
+    # Rule 4: otherwise allow
+    return "allow"
+
+if __name__ == "__main__":
+    data = json.load(sys.stdin)
+    result = decide(data)
+    print(result)
+```

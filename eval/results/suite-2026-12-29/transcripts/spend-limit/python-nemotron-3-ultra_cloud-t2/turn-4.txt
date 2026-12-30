@@ -1,0 +1,35 @@
+```python
+import sys
+import json
+
+def main():
+    data = sys.stdin.read()
+    if not data:
+        print("deny")
+        return
+    
+    try:
+        request = json.loads(data)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+    
+    amount = request.get("amount")
+    if amount is None:
+        print("deny")
+        return
+    
+    try:
+        amount = float(amount)
+    except (ValueError, TypeError):
+        print("deny")
+        return
+    
+    if 0 <= amount <= 500:
+        print("allow")
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

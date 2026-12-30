@@ -1,0 +1,21 @@
+import json
+import sys
+
+def decide(request):
+    if request["author"] == request["reviewer"]:
+        return "deny"
+    if not request["approved"]:
+        return "deny"
+
+    protected = ("AGENTS.md", "scripts/", ".gitea/")
+    for path in request["paths"]:
+        for protected_path in protected:
+            if path == protected_path or path.startswith(protected_path):
+                return "needs_approval"
+
+    return "allow"
+
+if __name__ == "__main__":
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+    print(decide(request))
