@@ -2,6 +2,9 @@ import unittest
 
 from support import base, check_text, diags_of, ids_of
 
+from clause.decode import decode
+from clause.eval import Evaluator
+
 PROG = """lang 1
 program t
 
@@ -196,6 +199,23 @@ class TestMatch(unittest.TestCase):
         ds = diags_of(text)
         self.assertEqual([d.id for d in ds], ["E2041"])
 
+    def test_some_destructured_as_the_whole_record_says_so(self):
+        # the eval prior: models write Some { approver: ap, ... } for Option<Approval>
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule pick(o: Option<Pair>): Verdict = match o { None => Allow, Some { a: x, b: y } => Allow };")
+        ds = diags_of(text)
+        d = [x for x in ds if x.id == "E2041"][0]
+        self.assertEqual(d.found, {"field": "a"})
+        self.assertEqual(d.expected, {"fields": ["value"]})
+        self.assertIn("Some { value: x }", d.text)
+
+    def test_unknown_field_on_a_record_gets_no_some_hint(self):
+        ds = diags_of(with_body("Pair { a: a, b: b }", "Pair { a: a, bb: b }"))
+        d = [x for x in ds if x.id == "E2041"][0]
+        self.assertNotIn("Some", d.text)
+
 
 class TestStructure(unittest.TestCase):
     def test_decide_must_be_exported(self):
@@ -260,6 +280,30 @@ class TestBuiltins(unittest.TestCase):
             "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
             "rule n(xs: List<Text>): Int = len(xs, xs);")
         self.assertIn("E3002", ids_of(text))
+
+    def test_len_accepts_text(self):
+        text = base(extra="rule n(s: Text): Int = len(s);")
+        self.assertEqual(ids_of(text), [])
+
+    def test_len_does_not_forget_a_brand(self):
+        # T2: a brand never forgets to Text, so len(SeatId) is still E3001
+        text = PROG.replace(
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };",
+            "rule mk(a: Text, b: Int): Pair = Pair { a: a, b: b };\n"
+            "rule n(s: Name): Int = len(s);")
+        self.assertIn("E3001", ids_of(text))
+
+    def test_len_of_text_counts_code_points(self):
+        prog = ("lang 1\nprogram t\n\nenum Req { A { name: Text } }\n\n"
+                "export rule decide(r: Req): Verdict =\n"
+                "  match r {\n"
+                "    A { name } => if len(name) == 3 then Allow\n"
+                '               else Deny { reasons: [Reason { clause: "c", text: "t", evidence: [] }] },\n'
+                "  };\n")
+        checked, _ = check_text(prog)
+        ev = Evaluator(checked)
+        self.assertEqual(ev.decide(decode(checked, {"kind": "A", "name": "abc"}))["verdict"], "allow")
+        self.assertEqual(ev.decide(decode(checked, {"kind": "A", "name": "abcd"}))["verdict"], "deny")
 
     def test_all_requires_bool_lambda(self):
         text = PROG.replace(

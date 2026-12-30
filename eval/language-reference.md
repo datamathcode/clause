@@ -112,7 +112,7 @@ is never a binding.
 Builtins:
 
 ```
-len(xs)                       -> Int
+len(xs)                       -> Int     List<T>, or Text: number of code points
 contains(xs, x)               -> Bool
 all(xs, |x| …)                -> Bool
 any(xs, |x| …)                -> Bool
