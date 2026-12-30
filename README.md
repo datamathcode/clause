@@ -10,6 +10,7 @@
 
 [![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Website: clause.datamathcode.dev](https://img.shields.io/badge/website-clause.datamathcode.dev-blue.svg)](https://clause.datamathcode.dev)
 
 > A small, total, deterministic language for contracts that decide — built for AI agents to write.
 
