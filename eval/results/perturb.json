@@ -1,0 +1,210 @@
+{
+ "fixtures": 25,
+ "contract_sha256": "c395bd729ab96cd826ca2112856ac41aee426b4bb3775c51b4296f3416bb9b9c",
+ "neutral_edits": 3,
+ "neutral_false_semantic_alarms": 0,
+ "neutral_verdict_changes": 0,
+ "neutral_hash_moves": 1,
+ "meaningful_edits": 6,
+ "meaningful_compiled": 6,
+ "meaningful_diffed": 6,
+ "meaningful_missed_by_diff": [],
+ "silent_invalidations": [
+  "M05"
+ ],
+ "python_silent_invalidations": [],
+ "verdict_changes_per_edit": {
+  "N01": 0,
+  "N02": 0,
+  "N03": 0,
+  "M01": 2,
+  "M02": 1,
+  "M03": 5,
+  "M04": 3,
+  "M05": 0,
+  "M06": 1
+ },
+ "rows": [
+  {
+   "id": "N01",
+   "kind": "neutral",
+   "description": "comment-only edit",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": false,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": []
+   },
+   "verdicts_changed": [],
+   "python_changes": null
+  },
+  {
+   "id": "N02",
+   "kind": "neutral",
+   "description": "whitespace-only edit",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": false,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": []
+   },
+   "verdicts_changed": [],
+   "python_changes": null
+  },
+  {
+   "id": "N03",
+   "kind": "neutral",
+   "description": "declaration reorder (two independent opaque types swapped)",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": []
+   },
+   "verdicts_changed": [],
+   "python_changes": null
+  },
+  {
+   "id": "M01",
+   "kind": "meaningful",
+   "description": "inverted approver check",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "decide_change"
+    ]
+   },
+   "verdicts_changed": [
+    "c-approved",
+    "c-wrong-approver"
+   ],
+   "python_changes": [
+    "c-approved",
+    "c-wrong-approver"
+   ]
+  },
+  {
+   "id": "M02",
+   "kind": "meaningful",
+   "description": "self-approval gate dropped",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "decide_change"
+    ]
+   },
+   "verdicts_changed": [
+    "c-self-approval"
+   ],
+   "python_changes": [
+    "c-self-approval"
+   ]
+  },
+  {
+   "id": "M03",
+   "kind": "meaningful",
+   "description": "risk gate dropped (everything allowed)",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "decide_change"
+    ]
+   },
+   "verdicts_changed": [
+    "c-action-mismatch",
+    "c-approval-missing",
+    "c-self-approval",
+    "c-target-mismatch",
+    "c-wrong-approver"
+   ],
+   "python_changes": [
+    "c-action-mismatch",
+    "c-approval-missing",
+    "c-self-approval",
+    "c-target-mismatch",
+    "c-wrong-approver"
+   ]
+  },
+  {
+   "id": "M04",
+   "kind": "meaningful",
+   "description": "protected-path check dropped",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "decide_review"
+    ]
+   },
+   "verdicts_changed": [
+    "r-protected-dir",
+    "r-protected-exact",
+    "r-protected-prefix"
+   ],
+   "python_changes": [
+    "r-protected-dir",
+    "r-protected-exact",
+    "r-protected-prefix"
+   ]
+  },
+  {
+   "id": "M05",
+   "kind": "meaningful",
+   "description": "refinement dropped from a brand",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "SeatId"
+    ]
+   },
+   "verdicts_changed": [],
+   "python_changes": null
+  },
+  {
+   "id": "M06",
+   "kind": "meaningful",
+   "description": "review-verdict check dropped",
+   "compiles": true,
+   "compile_ids": [],
+   "hash_moved": true,
+   "semantic_diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+     "decide_review"
+    ]
+   },
+   "verdicts_changed": [
+    "r-not-approved"
+   ],
+   "python_changes": [
+    "r-not-approved"
+   ]
+  }
+ ]
+}
