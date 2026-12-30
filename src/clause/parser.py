@@ -175,6 +175,10 @@ class Parser:
             ftok = self.expect_ident("field name")
             self.expect_sym(":")
             ftype = self.parse_type()
+            if self.at_sym("="):
+                raise self.err(self.peek(),
+                               f"no default field value: `{ftok.text}` is declared as "
+                               "`name: Type`; pass the field at every construction")
             fields.append(ast.Field(name=ftok.text, type=ftype, span=self.span(ftok)))
             if self.at_sym(","):
                 self.next()
@@ -237,6 +241,11 @@ class Parser:
         if tok.kind != "ident":
             raise self.err(tok, f"expected a type, found `{tok.text or 'end of file'}`")
         self.next()
+        if self.at_sym(".") and self.peek(1).kind == "ident":
+            variant = self.peek(1)
+            raise self.err(self.peek(),
+                           f"`{tok.text}.{variant.text}` is a variant, not a type: "
+                           f"use `{tok.text}` and `match` on `{variant.text}`")
         args: list[ast.TypeRef] = []
         if self.at_sym("<"):
             self.next()
