@@ -1,0 +1,76 @@
+{
+  "title": "clause documentation",
+  "site": "https://clause.datamathcode.dev",
+  "base": "/docs/",
+  "groups": [
+    {
+      "label": "Getting started",
+      "pages": [
+        {
+          "slug": "index",
+          "title": "Documentation",
+          "nav": "Overview",
+          "file": "index.md",
+          "description": "What clause is, the three verdicts, and how these docs are organised."
+        },
+        {
+          "slug": "install",
+          "title": "Install and first contract",
+          "nav": "Install",
+          "file": "install.md",
+          "description": "Install clause from PyPI or the repo, check the worked example, and read the exit codes."
+        }
+      ]
+    },
+    {
+      "label": "Language",
+      "pages": [
+        {
+          "slug": "language",
+          "title": "The language",
+          "nav": "Language guide",
+          "file": "language.md",
+          "description": "Programs, types and brands, rules and match, the closed builtin catalogue, and effect rows."
+        }
+      ]
+    },
+    {
+      "label": "Tools",
+      "pages": [
+        {
+          "slug": "cli",
+          "title": "CLI reference",
+          "nav": "CLI",
+          "file": "cli.md",
+          "description": "Every clause command: check, fmt, diff, holes, fill, migrate, reference, errors, version, mcp."
+        },
+        {
+          "slug": "mcp",
+          "title": "MCP server",
+          "nav": "MCP server",
+          "file": "mcp.md",
+          "description": "The clause MCP stdio server and its tools."
+        }
+      ]
+    },
+    {
+      "label": "Reference",
+      "pages": [
+        {
+          "slug": "diagnostics",
+          "title": "Diagnostics",
+          "nav": "Diagnostics",
+          "file": "diagnostics.md",
+          "description": "The diags/v1 and diag/v1 shapes, the forty diagnostic codes, and the fixable set."
+        },
+        {
+          "slug": "eval",
+          "title": "Evaluation",
+          "nav": "Evaluation",
+          "file": "eval.md",
+          "description": "What the eval measures and where the numbers live."
+        }
+      ]
+    }
+  ]
+}

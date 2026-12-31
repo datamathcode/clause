@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnostics — clause docs</title>
+  <meta name="description" content="The diags/v1 and diag/v1 shapes, the forty diagnostic codes, and the fixable set.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/docs/diagnostics/">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="Diagnostics — clause docs">
+  <meta property="og:description" content="The diags/v1 and diag/v1 shapes, the forty diagnostic codes, and the fixable set.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/docs/diagnostics/">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="clause — home"><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/brand/clause-logo-dark.svg"><img src="/assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90"></picture></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/eval/">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-side">
+      <label class="docs-search-label" for="docs-search">Search docs</label>
+      <input class="docs-search" id="docs-search" type="search" placeholder="Search" autocomplete="off">
+      <ul class="docs-hits" id="docs-hits" hidden></ul>
+      <nav class="docs-nav" aria-label="Documentation"><p class="docs-group">Getting started</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/install/">Install</a></li></ul><p class="docs-group">Language</p><ul><li><a href="/docs/language/">Language guide</a></li></ul><p class="docs-group">Tools</p><ul><li><a href="/docs/cli/">CLI</a></li><li><a href="/docs/mcp/">MCP server</a></li></ul><p class="docs-group">Reference</p><ul><li><a href="/docs/diagnostics/" aria-current="page">Diagnostics</a></li><li><a href="/docs/eval/">Evaluation</a></li></ul></nav>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="diagnostics">Diagnostics</h1>
+<p>Every defect the compiler or the JSON boundary decoder finds is a <code>diag/v1</code> object; a run's diagnostics are wrapped in a <code>diags/v1</code> envelope.</p>
+<h2 id="diagsv1-the-stream"><code>diags/v1</code> — the stream</h2>
+<p>Diagnostics go to stderr as one JSON object:</p>
+<pre><code class="language-json">{"schema": "diags/v1", "total": 12, "truncated": true, "diagnostics": [ { "schema": "diag/v1", … } ]}</code></pre>
+<ul><li><code>total</code> — the number of diagnostics before capping;</li><li><code>truncated</code> — <code>true</code> when the caps dropped any;</li><li><code>diagnostics</code> — at most <strong>10 per file</strong> and <strong>50 per run</strong>, in deterministic order</li></ul>
+<p>(file, then start byte, then code).</p>
+<p><code>--format text</code> renders the same objects with a caret line and prints <code>N more diagnostic(s) not shown</code> when capped.</p>
+<h2 id="diagv1-the-object"><code>diag/v1</code> — the object</h2>
+<pre><code class="language-json">{"schema": "diag/v1", "id": "E2041", "severity": "error",
+ "text": "unknown field `RiskClasss` on `Change`; did you mean `risk_class`?",
+ "span": {"file": "examples/has-sop-001.clause", "start_byte": 1121, "end_byte": 1131, "line": 41, "col": 12},
+ "found": {"field": "RiskClasss"},
+ "expected": {"fields": ["requested_by", "action", "target", "risk_class"]},
+ "fix": {"start_byte": 1121, "end_byte": 1131, "text": "risk_class"}}</code></pre>
+<ul><li><code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code> are the API; <code>text</code> is for a reader.</li><li><code>severity</code> is <code>error</code> or <code>warning</code> (unused binding <code>W2001</code>, unreachable arm</li></ul>
+<p><code>W4002</code>).</p>
+<ul><li><code>span</code> is a byte range plus line and column.</li><li><code>fix</code> is a <strong>byte-span replacement</strong>: apply <code>text</code> over <code>start_byte</code>–<code>end_byte</code>.</li></ul>
+<p><code>clause check --fix</code> applies them in a loop.</p>
+<ul><li>Decode errors (<code>D1xxx</code>) carry <code>path</code> (a JSON path) instead of a source span.</li></ul>
+<h2 id="codes-by-range">Codes by range</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">range</th><th scope="col">kind</th><th scope="col">codes</th></tr></thead><tbody><tr><td><code>E1xxx</code></td><td>syntax</td><td><code>E1001</code> unexpected token, <code>E1002</code> unsupported <code>lang</code> version, <code>E1003</code> bad literal, <code>E1004</code> chained comparison, <code>E1005</code> an effect row needs <code>lang 2</code></td></tr><tr><td><code>E2xxx</code></td><td>names</td><td><code>E2001</code> unknown name, <code>E2002</code> duplicate declaration, <code>E2003</code> unknown type, <code>E2004</code> duplicate field, <code>E2005</code> missing field, <code>E2006</code> reserved name, <code>E2007</code> unknown variant, <code>E2008</code> bad identifier name, <code>E2041</code> unknown field</td></tr><tr><td><code>E3xxx</code></td><td>types</td><td><code>E3001</code> mismatch, <code>E3002</code> arity, <code>E3004</code> empty list needs an expected type, <code>E3005</code> refinement rejected, <code>E3006</code> brand constructor needs a literal, <code>E3007</code> empty where <code>nonempty</code> required, <code>E3008</code> bad <code>decide</code> signature, <code>E3009</code> field access on non-record, <code>E3010</code> <code>try</code> on a non-brand, <code>E3011</code> hole needs an expected type, <code>E3012</code> cannot evaluate a program with holes, <code>E3013</code> an effect is required and not declared, <code>E3014</code> unknown effect</td></tr><tr><td><code>E4xxx</code></td><td>matching</td><td><code>E4001</code> non-exhaustive match, <code>E4002</code> match on a type that cannot be matched, <code>W4002</code> unreachable arm</td></tr><tr><td><code>W2xxx</code></td><td>warnings</td><td><code>W2001</code> unused binding</td></tr><tr><td><code>E5xxx</code></td><td>recursion</td><td><code>E5001</code> type cycle, <code>E5002</code> rule recursion</td></tr><tr><td><code>D1xxx</code></td><td>decode</td><td><code>D1000</code> malformed JSON, <code>D1001</code> missing field, <code>D1002</code> wrong JSON type, <code>D1003</code> unknown field, <code>D1004</code> refinement rejected, <code>D1005</code> unknown variant, <code>D1006</code> type is not decodable</td></tr></tbody></table></div>
+<p>Codes are append-only: they are never reused or renumbered.</p>
+<h2 id="the-fixable-set">The fixable set</h2>
+<p><code>fix</code> is populated for six codes: <code>E2001</code> unknown name, <code>E2003</code> unknown type, <code>E2007</code> unknown variant, <code>E2041</code> unknown field, <code>E3006</code> brand constructor that needs <code>try</code> (wrapped around the call), and <code>E3013</code> missing effect (appended as <code>[approval]</code> to the rule's return type). The same set is reported by <code>clause errors --json</code> and <code>clause reference --json</code>.</p>
+<h2 id="the-registry">The registry</h2>
+<p>Generated from the compiler's own table (<code>clause errors --json</code>):</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">code</th><th scope="col">kind</th><th scope="col">meaning</th><th scope="col">fix</th></tr></thead><tbody><tr><td><code>E1001</code></td><td>syntax</td><td>unexpected token</td><td>no</td></tr><tr><td><code>E1002</code></td><td>syntax</td><td>unsupported <code>lang</code> version</td><td>no</td></tr><tr><td><code>E1003</code></td><td>syntax</td><td>bad literal</td><td>no</td></tr><tr><td><code>E1004</code></td><td>syntax</td><td>chained comparison</td><td>no</td></tr><tr><td><code>E1005</code></td><td>syntax</td><td>an effect row needs <code>lang 2</code></td><td>no</td></tr><tr><td><code>E2001</code></td><td>name</td><td>unknown name</td><td>yes</td></tr><tr><td><code>E2002</code></td><td>name</td><td>duplicate declaration</td><td>no</td></tr><tr><td><code>E2003</code></td><td>name</td><td>unknown type</td><td>yes</td></tr><tr><td><code>E2004</code></td><td>name</td><td>duplicate field</td><td>no</td></tr><tr><td><code>E2005</code></td><td>name</td><td>missing field</td><td>no</td></tr><tr><td><code>E2006</code></td><td>name</td><td>reserved name</td><td>no</td></tr><tr><td><code>E2007</code></td><td>name</td><td>unknown variant</td><td>yes</td></tr><tr><td><code>E2008</code></td><td>name</td><td>bad identifier name</td><td>no</td></tr><tr><td><code>E2041</code></td><td>name</td><td>unknown field</td><td>yes</td></tr><tr><td><code>E3001</code></td><td>type</td><td>mismatch</td><td>no</td></tr><tr><td><code>E3002</code></td><td>type</td><td>arity</td><td>no</td></tr><tr><td><code>E3004</code></td><td>type</td><td>empty list needs an expected type</td><td>no</td></tr><tr><td><code>E3005</code></td><td>type</td><td>refinement rejected</td><td>no</td></tr><tr><td><code>E3006</code></td><td>type</td><td>brand constructor needs a literal</td><td>yes</td></tr><tr><td><code>E3007</code></td><td>type</td><td>empty where <code>nonempty</code> required</td><td>no</td></tr><tr><td><code>E3008</code></td><td>type</td><td>bad <code>decide</code> signature</td><td>no</td></tr><tr><td><code>E3009</code></td><td>type</td><td>field access on a non-record</td><td>no</td></tr><tr><td><code>E3010</code></td><td>type</td><td><code>try</code> on a non-brand</td><td>no</td></tr><tr><td><code>E3011</code></td><td>type</td><td>a hole needs an expected type</td><td>no</td></tr><tr><td><code>E3012</code></td><td>type</td><td>cannot evaluate a program that still has holes</td><td>no</td></tr><tr><td><code>E3013</code></td><td>type</td><td>an effect is required and not declared</td><td>yes</td></tr><tr><td><code>E3014</code></td><td>type</td><td>unknown effect</td><td>no</td></tr><tr><td><code>E4001</code></td><td>match</td><td>non-exhaustive match</td><td>no</td></tr><tr><td><code>E4002</code></td><td>match</td><td>match on a type that cannot be matched</td><td>no</td></tr><tr><td><code>W4002</code></td><td>warning</td><td>unreachable arm</td><td>no</td></tr><tr><td><code>W2001</code></td><td>warning</td><td>unused binding</td><td>no</td></tr><tr><td><code>E5001</code></td><td>cycle</td><td>type cycle</td><td>no</td></tr><tr><td><code>E5002</code></td><td>cycle</td><td>rule recursion</td><td>no</td></tr><tr><td><code>D1000</code></td><td>decode</td><td>malformed JSON</td><td>no</td></tr><tr><td><code>D1001</code></td><td>decode</td><td>missing field</td><td>no</td></tr><tr><td><code>D1002</code></td><td>decode</td><td>wrong JSON type</td><td>no</td></tr><tr><td><code>D1003</code></td><td>decode</td><td>unknown field</td><td>no</td></tr><tr><td><code>D1004</code></td><td>decode</td><td>refinement rejected</td><td>no</td></tr><tr><td><code>D1005</code></td><td>decode</td><td>unknown variant</td><td>no</td></tr><tr><td><code>D1006</code></td><td>decode</td><td>type is not decodable</td><td>no</td></tr></tbody></table></div>
+        <p class="docs-edit">
+          <a href="https://github.com/datamathcode/clause/blob/main/site/docs/diagnostics.md">Markdown</a>
+          <span>·</span>
+          <a href="https://github.com/datamathcode/clause/edit/main/site/docs/diagnostics.md">Edit on GitHub</a>
+        </p>
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/mcp/">← MCP server</a><a class="pager-next" href="/docs/eval/">Evaluation →</a></nav>
+    </main>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#diagsv1-the-stream">diags/v1 — the stream</a></li><li class="toc-h2"><a href="#diagv1-the-object">diag/v1 — the object</a></li><li class="toc-h2"><a href="#codes-by-range">Codes by range</a></li><li class="toc-h2"><a href="#the-fixable-set">The fixable set</a></li><li class="toc-h2"><a href="#the-registry">The registry</a></li></ul></aside>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/docs/docs.js" defer></script>
+</body>
+</html>

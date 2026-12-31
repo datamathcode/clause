@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP server — clause docs</title>
+  <meta name="description" content="The clause MCP stdio server and its tools.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/docs/mcp/">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="MCP server — clause docs">
+  <meta property="og:description" content="The clause MCP stdio server and its tools.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/docs/mcp/">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="clause — home"><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/brand/clause-logo-dark.svg"><img src="/assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90"></picture></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/eval/">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-side">
+      <label class="docs-search-label" for="docs-search">Search docs</label>
+      <input class="docs-search" id="docs-search" type="search" placeholder="Search" autocomplete="off">
+      <ul class="docs-hits" id="docs-hits" hidden></ul>
+      <nav class="docs-nav" aria-label="Documentation"><p class="docs-group">Getting started</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/install/">Install</a></li></ul><p class="docs-group">Language</p><ul><li><a href="/docs/language/">Language guide</a></li></ul><p class="docs-group">Tools</p><ul><li><a href="/docs/cli/">CLI</a></li><li><a href="/docs/mcp/" aria-current="page">MCP server</a></li></ul><p class="docs-group">Reference</p><ul><li><a href="/docs/diagnostics/">Diagnostics</a></li><li><a href="/docs/eval/">Evaluation</a></li></ul></nav>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="mcp-server">MCP server</h1>
+<p><code>clause mcp</code> (also installed as <code>clause-mcp</code>) serves the CLI verbs as MCP tools over stdio — newline-delimited JSON-RPC 2.0, standard library only.</p>
+<pre><code class="language-json">{"mcpServers": {"clause": {"command": "clause-mcp"}}}</code></pre>
+<h2 id="tools">Tools</h2>
+<p>Every tool is the CLI verb, unchanged. Each returns <code>{exit_code, stdout, stderr}</code> as text content — the same JSON the CLI prints (<code>verdict/v1</code>, <code>diags/v1</code>, <code>diag/v1</code>, <code>fix/v1</code>, <code>holes/v1</code>, <code>reference/v1</code>), with the CLI's exit codes: <code>0</code> allow, <code>1</code> needs_approval, <code>2</code> deny, <code>3</code> diagnostics.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">tool</th><th scope="col">arguments</th></tr></thead><tbody><tr><td><code>clause_check</code></td><td><code>file</code>, <code>request?</code>, <code>fix?</code>, <code>dry_run?</code>, <code>format?</code></td></tr><tr><td><code>clause_fmt</code></td><td><code>file</code>, <code>check?</code>, <code>in_place?</code></td></tr><tr><td><code>clause_diff</code></td><td><code>old</code>, <code>new</code></td></tr><tr><td><code>clause_reference</code></td><td>—</td></tr><tr><td><code>clause_errors</code></td><td>—</td></tr><tr><td><code>clause_holes</code></td><td><code>file</code></td></tr><tr><td><code>clause_fill</code></td><td><code>file</code>, <code>hole</code>, <code>expr</code></td></tr><tr><td><code>clause_migrate</code></td><td><code>file</code>, <code>to?</code></td></tr></tbody></table></div>
+<p><code>clause_check</code> is the one an agent loops on: it returns the verdict, or the <code>diags/v1</code> envelope on stderr with structured fields (<code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code>) — read <code>id</code>, <code>found</code> and <code>expected</code>, not <code>text</code>.</p>
+<h2 id="example-session">Example session</h2>
+<pre><code class="language-json">→ {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+← {"jsonrpc": "2.0", "id": 1, "result": {"tools": [ … ]}}
+
+→ {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+   "params": {"name": "clause_check",
+              "arguments": {"file": "examples/has-sop-001.clause",
+                            "request": "examples/request-deny.json"}}}
+← {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text",
+     "text": "{\"exit_code\": 2, \"stdout\": \"{\\\"verdict\\\": \\\"deny\\\", …}\", \"stderr\": \"\"}"}]}}</code></pre>
+<h2 id="when-not-to-use-mcp">When not to use MCP</h2>
+<p><code>clause check</code> from a shell does the same thing with less ceremony; MCP exists for assistants that only have a tool-call loop. Both run the same code in-process.</p>
+        <p class="docs-edit">
+          <a href="https://github.com/datamathcode/clause/blob/main/site/docs/mcp.md">Markdown</a>
+          <span>·</span>
+          <a href="https://github.com/datamathcode/clause/edit/main/site/docs/mcp.md">Edit on GitHub</a>
+        </p>
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/cli/">← CLI</a><a class="pager-next" href="/docs/diagnostics/">Diagnostics →</a></nav>
+    </main>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#tools">Tools</a></li><li class="toc-h2"><a href="#example-session">Example session</a></li><li class="toc-h2"><a href="#when-not-to-use-mcp">When not to use MCP</a></li></ul></aside>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/docs/docs.js" defer></script>
+</body>
+</html>

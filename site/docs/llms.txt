@@ -1,0 +1,29 @@
+# clause documentation
+
+> clause is a small, total, deterministic language for contracts that decide.
+
+## Getting started
+
+- [Documentation](https://clause.datamathcode.dev/docs/): What clause is, the three verdicts, and how these docs are organised.
+  Markdown: https://clause.datamathcode.dev/docs/index.md
+- [Install and first contract](https://clause.datamathcode.dev/docs/install/): Install clause from PyPI or the repo, check the worked example, and read the exit codes.
+  Markdown: https://clause.datamathcode.dev/docs/install.md
+
+## Language
+
+- [The language](https://clause.datamathcode.dev/docs/language/): Programs, types and brands, rules and match, the closed builtin catalogue, and effect rows.
+  Markdown: https://clause.datamathcode.dev/docs/language.md
+
+## Tools
+
+- [CLI reference](https://clause.datamathcode.dev/docs/cli/): Every clause command: check, fmt, diff, holes, fill, migrate, reference, errors, version, mcp.
+  Markdown: https://clause.datamathcode.dev/docs/cli.md
+- [MCP server](https://clause.datamathcode.dev/docs/mcp/): The clause MCP stdio server and its tools.
+  Markdown: https://clause.datamathcode.dev/docs/mcp.md
+
+## Reference
+
+- [Diagnostics](https://clause.datamathcode.dev/docs/diagnostics/): The diags/v1 and diag/v1 shapes, the forty diagnostic codes, and the fixable set.
+  Markdown: https://clause.datamathcode.dev/docs/diagnostics.md
+- [Evaluation](https://clause.datamathcode.dev/docs/eval/): What the eval measures and where the numbers live.
+  Markdown: https://clause.datamathcode.dev/docs/eval.md
