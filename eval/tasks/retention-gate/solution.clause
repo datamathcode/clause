@@ -1,0 +1,98 @@
+lang 1
+program retention_gate
+
+// What may happen to a stored dataset: keep it, export it, or delete it.
+
+opaque type DatasetId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Policy {
+  retention_days: Int,
+  exportable: Bool,
+  requires_consent: Bool,
+}
+
+enum Request {
+  Keep {
+    dataset: DatasetId,
+    age_days: Int,
+    policy: Policy,
+    consent: Bool,
+  },
+  Export {
+    dataset: DatasetId,
+    policy: Policy,
+    destination: Text,
+    consent: Bool,
+  },
+  Delete {
+    dataset: DatasetId,
+    legal_hold: Bool,
+    reason: Text,
+  },
+}
+
+const trusted_destinations: List<Text> = ["dmc-labs", "regulator"];
+
+rule past_window(age_days: Int, retention_days: Int): Bool =
+  age_days > retention_days;
+
+rule trusted(destination: Text): Bool =
+  contains(trusted_destinations, destination);
+
+rule consent_needed(policy: Policy, consent: Bool): Bool =
+  policy.requires_consent and not consent;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Keep { dataset, age_days, policy, consent } =>
+      if past_window(age_days, policy.retention_days) then
+        Deny { reasons: [Reason {
+          clause: "retention-expired",
+          text: "the dataset is past its retention window",
+          evidence: ["{dataset}"],
+        }] }
+      else if consent_needed(policy, consent) then
+        NeedsApproval { reason: Reason {
+          clause: "consent-missing",
+          text: "keeping this dataset needs recorded consent",
+          evidence: ["{dataset}"],
+        } }
+      else
+        Allow,
+    Export { dataset, policy, destination, consent } =>
+      if not policy.exportable then
+        Deny { reasons: [Reason {
+          clause: "export-not-permitted",
+          text: "the policy does not allow this dataset to leave",
+          evidence: ["{dataset}"],
+        }] }
+      else if not trusted(destination) then
+        NeedsApproval { reason: Reason {
+          clause: "export-destination-unknown",
+          text: "this destination is not a trusted one",
+          evidence: ["{dataset}", destination],
+        } }
+      else if consent_needed(policy, consent) then
+        Deny { reasons: [Reason {
+          clause: "export-without-consent",
+          text: "exporting needs recorded consent",
+          evidence: ["{dataset}"],
+        }] }
+      else
+        Allow,
+    Delete { dataset, legal_hold, reason } =>
+      if legal_hold then
+        Deny { reasons: [Reason {
+          clause: "legal-hold",
+          text: "the dataset is under a legal hold",
+          evidence: ["{dataset}"],
+        }] }
+      else if len(reason) == 0 then
+        Deny { reasons: [Reason {
+          clause: "delete-no-reason",
+          text: "a deletion must say why",
+          evidence: ["{dataset}"],
+        }] }
+      else
+        Allow,
+  };

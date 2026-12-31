@@ -45,6 +45,11 @@
       "id": "release-gate",
       "tier": "frontier",
       "title": "Release gate end to end"
+    },
+    {
+      "id": "retention-gate",
+      "tier": "stretch",
+      "title": "Retention gate (mid-size)"
     }
   ]
 }
