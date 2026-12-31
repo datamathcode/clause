@@ -456,6 +456,42 @@ mechanism. For models that never miss, compaction is harmless; for models that
 miss, it does not help and can hurt. The honest summary of the authoring gap is
 still the model-specific one in the section above.
 
+## The repair loop: where the leverage is, and what blocks it
+
+Repair is the one lever the data supports: glm goes 4/9 -> 9/9 and nemotron 2/9 ->
+8/9 purely by acting on diagnostics, while gpt-oss, which ignores them, never
+converges. So the loop was measured directly.
+
+**Fix coverage is 6%.** Across 130 stored turn-1 programs from the three-contract
+run and the compaction sweep, the failures produced 82 diagnostics, and 5 of them
+carry a machine-applicable `fix` — all of them `E3013`. The spec (§7, R3 and the
+code map) says `fix` is populated for `E2041`, `E2001`, `E2003`, `E2007` and
+`E3006`, and the CLI loop (`--fix`, `--dry-run`, `fix/v1`) exists; the payloads for
+four of those codes do not. That is spec-code drift on a headline promise
+("every defect localised to one span, with a machine-applicable fix").
+
+**Populating them would not close the loop either.** The same 82 diagnostics are
+dominated by `E1001` (36, syntax) and `E3001` (14, type mismatch) — classes the
+spec deliberately leaves message-only because the repair is not unambiguous. The
+rename-style fixes the code map promises cover 23 of 82, and on the observed cases
+the names are not near-misses (`approver`, `action`, `target`, `rollback` are
+structural mistakes, not typos).
+
+**So the cost is re-emission, not the absence of fixes.** Every repair turn sends
+the whole program back to the model. A prototype repair protocol was built where
+the model is asked only for the replacement text of the diagnostic's span
+(`results/experiments/repair-protocol-2026-12-31/`). It did not pay off: over three
+trials per arm with glm, full re-emission solved 3/3 in 5,841 tokens and the patch
+arm solved 2/3 in 9,366 — because models answer a request for "replacement text"
+with a complete fenced program anyway. The same run also showed the arms swapping
+places between attempts (3, 3, 2 turns against 1, 1, 2), so at n=3 this design
+measures noise.
+
+Recorded conclusion: the repair loop's next increment is to make the spec true —
+populate the four missing `fix` codes with tests, and verify `--fix` on real
+failures offline — and only then to spend model trials on protocol changes, at ten
+trials per cell rather than three.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1
