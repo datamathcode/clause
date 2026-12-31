@@ -39,6 +39,9 @@ and source-quality notes in [`../EVIDENCE.md`](../EVIDENCE.md)):
 | attack success with a per-call privilege policy vs without | 41.2% → 2.2% (AgentDojo), 70.3% → 7.3% (ASB) | E5, Progent |
 | the field's named mitigation | a pre-execution policy enforcement point ("intent gate") | E1, OWASP ASI02 |
 
+The `G` numbers (G1, G2, G4) are the research gaps defined in
+[`../../research/agentic-programming-languages/GAPS.md`](../../research/agentic-programming-languages/GAPS.md).
+
 The pain is not that agents are malicious. It is that the only thing between an
 agent and a destructive API call is a sentence in a system prompt, and a
 sentence is not a boundary (E4).
@@ -172,8 +175,12 @@ Reasons, in order of weight:
 
 The contract's own grant-table variant is still shipped as
 [`contract.clause`](contract.clause) because it makes the rule legible in one
-file; the product uses the request-carries-grant shape. Both are the same
-policy, and the fixtures in this folder apply to both.
+file; the product uses the request-carries-grant shape, shipped as
+[`gate-contract.clause`](gate-contract.clause). Both are the same policy, but
+their request schemas differ: each manifest's fixtures apply only to the
+contract they declare — [`expected.json`](expected.json) →
+[`contract.clause`](contract.clause), [`expected-gate.json`](expected-gate.json)
+→ [`gate-contract.clause`](gate-contract.clause).
 
 The deciding order (first failure wins; every deny carries exactly one reason):
 
@@ -253,8 +260,10 @@ its hash is pinned in the audit record.
 
 - Grants are read at call time from a cache with a TTL (default 60 s) and a
   version. Revocation propagation target: 60 s p95, 5 min p99.
-- The cache version is included in the request as `grant.version` when the store
-  provides one; a stale version is visible in the record rather than invisible.
+- When the grant store provides a cache version, recording it on the request as
+  `grant.version` is a v1.1 addition — v1's request schema (4.1) carries no
+  version field — so that a stale version is visible in the record rather than
+  invisible.
 - A revoke that must be immediate is a different mechanism (credential
   withdrawal, section 6.5), not a cache flush.
 
@@ -370,7 +379,7 @@ Field notes:
 | T2 | a stale allow is replayed for a different call | record binds `request_sha256`; the recorder stores the request; a replay of a different call does not hash the same | an identical call replayed is indistinguishable — acceptable, it is the same decision |
 | T3 | a malicious MCP server advertises an unregistered tool | tool registry pinning; unknown tool → deny; reconciliation diffs `tools/list` against the registry and alerts | a registered tool whose server turns hostile — argument constraints are v1.1 |
 | T4 | the agent bypasses the PEP | network egress default-deny; PEP identity in the record; alert on tool traffic with no decision record | in-process SDK shape (6.1) is bypassable by design; use it for first-party only |
-| T5 | grant drift — the store and the registry disagree | daily reconciliation; `grant.version` in the record; drift metric | window between drift and detection (target < 24 h) |
+| T5 | grant drift — the store and the registry disagree | daily reconciliation; cache version in the record when the store provides one (5.3, v1.1); drift metric | window between drift and detection (target < 24 h) |
 | T6 | policy tampering | contract hash pinned per deployment; a changed contract is a new version and a reviewed diff (`clause diff`); CI runs the fixture suite and the defect benchmark | a compromised deploy pipeline |
 | T7 | confused deputy — the agent acts for a user without delegation | request carries `delegation` in v1.1; v1 denies tool use that requires a human principal unless the grant is `Autonomous` | v1 has no delegation model at all; state it |
 | T8 | escalation flood to exhaust approvers | escalation is narrow by design (one clause, prod + Delete); rate limit holds per agent; the inverted-U finding (E7) is why "escalate more" is not a fix | a determined flood can still bury one legitimate hold |
@@ -387,7 +396,8 @@ process is where it is managed.
 1. **Author.** A model or a person writes the contract; `clause check` localises
    every defect to a span with a `fix` (`diag/v1` fields `id`, `span`, `found`,
    `expected`, `fix`).
-2. **Test.** The fixture manifest (`expected.json`) declares the verdict, exit
+2. **Test.** Each fixture manifest (`expected.json` for `contract.clause`,
+   `expected-gate.json` for `gate-contract.clause`) declares the verdict, exit
    code and firing clause for each request; the suite fails if any contract
    stops exercising all three verdicts.
 3. **Review.** A policy diff is reviewed like code: `clause diff old new` prints
@@ -527,7 +537,7 @@ Numbered so a reviewer can disagree with one:
 ## 15. Layout for the implementing repository
 
 ```
-contract/            the clause contract + fixtures + expected.json (copy from here)
+contract/            the clause contract + its fixtures + manifest (copy from here)
 src/toolgate/        contract loading, decide, request assembly, record writer
 src/toolgate/pep/    mcp.py, http.py, sdk.py
 src/toolgate/registry/  agents, tools, grants, class resolver
