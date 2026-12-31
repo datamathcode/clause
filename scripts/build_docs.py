@@ -250,6 +250,7 @@ HEADER = f"""  <header class="site-header">
       {BRAND}
       <nav class="nav-links" aria-label="Main">
         <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/use-cases">Use Cases</a>
         <a href="/docs/eval/">Eval</a>
         <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
       </nav>
@@ -265,6 +266,7 @@ FOOTER = """  <footer class="site-footer">
       <nav aria-label="Project links">
         <a href="https://github.com/datamathcode/clause">GitHub</a>
         <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="/use-cases">Use Cases</a>
         <a href="/docs/">Docs</a>
         <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
         <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
