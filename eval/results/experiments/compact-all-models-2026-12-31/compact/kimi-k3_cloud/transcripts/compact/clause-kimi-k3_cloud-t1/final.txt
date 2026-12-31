@@ -1,0 +1,41 @@
+lang 2
+program has_sop_001
+
+record Field { name: Text, value: Text }
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+  Change { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+rule deny(c: Text(pat: "^[a-z][a-z0-9-]*$"), t: Text): Verdict =
+  Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then deny("handoff-id", "unknown handoff {handoff}")
+      else if (handoff == "H6" and (from != "ml-research" or to != "default")) or (handoff == "H3" and (from != "cody" or to != "default")) then deny("handoff-route", "bad sender or receiver for {handoff}")
+      else if not (all(["artifact", "check", "owner", "check_time", "risk_class"], |n| any(fields, |f| f.name == n and f.value != ""))) or (handoff == "H3" and not (any(fields, |f| f.name == "approval" and f.value != ""))) then deny("handoff-fields", "missing or empty field for {handoff}")
+      else Allow,
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class != "question" and risk_class != "read_only" and risk_class != "change" then deny("risk-class", "unknown risk class {risk_class}")
+      else if risk_class != "change" then Allow
+      else match approval {
+        None => NeedsApproval { reason: Reason { clause: "change-approval", text: "change requires approval by founder-ceo", evidence: ["founder-ceo"] } },
+        Some { value: a } =>
+          if a.approver != "founder-ceo" then deny("change-approver", "approver must be founder-ceo")
+          else if a.approver == requested_by then deny("change-self", "approver must not be the requester")
+          else if a.action != action or a.target != target then deny("change-scope", "approval does not match action and target")
+          else Allow,
+      },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then deny("review-author", "author must differ from reviewer")
+      else if verdict != "approve" then deny("review-verdict", "verdict must be approve")
+      else if reviewed_sha != head_sha then deny("review-sha", "reviewed sha must equal head sha")
+      else if not checks_green then deny("review-checks", "checks must be green")
+      else if any(paths, |p| any(["AGENTS.md", ".gitea/", "scripts/"], |q| p == q or starts_with(p, q))) then NeedsApproval { reason: Reason { clause: "review-protected", text: "protected path requires approval by founder-ceo", evidence: ["founder-ceo"] } }
+      else Allow,
+  };

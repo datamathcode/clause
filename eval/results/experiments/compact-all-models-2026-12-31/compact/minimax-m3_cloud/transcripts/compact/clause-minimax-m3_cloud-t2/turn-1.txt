@@ -1,0 +1,52 @@
+```clause
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+record Approval { approver: SeatId, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const protected: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule has_value(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let senders = if handoff == "H6" then [SeatId("ml-research")] else if handoff == "H3" then [SeatId("cody")] else [];
+      if len(senders) == 0 then Deny { reasons: [Reason { clause: "unknown-handoff", text: "handoff {handoff} is not declared", evidence: ["{handoff}"] }] }
+      else if not contains(senders, from) then Deny { reasons: [Reason { clause: "bad-sender", text: "seat {from} may not send handoff {handoff}", evidence: ["{from}"] }] }
+      else if to != SeatId("default") then Deny { reasons: [Reason { clause: "bad-receiver", text: "seat {to} may not receive handoff {handoff}", evidence: ["{to}"] }] }
+      else if any(base_fields, |n| not has_value(fields, n)) then Deny { reasons: [Reason { clause: "missing-field", text: "a required field is missing or empty", evidence: [] }] }
+      else if handoff == "H3" and not has_value(fields, "approval") then Deny { reasons: [Reason { clause: "missing-field", text: "a required field is missing or empty", evidence: [] }] }
+      else Allow
+    },
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class != "question" and risk_class != "read_only" and risk_class != "change" then Deny { reasons: [Reason { clause: "unknown-risk", text: "risk class {risk_class} is not declared", evidence: ["{risk_class}"] }] }
+      else if risk_class != "change" then Allow
+      else match approval {
+        None => NeedsApproval { reason: Reason { clause: "needs-approval", text: "this change requires approval from founder-ceo", evidence: ["founder-ceo"] } },
+        Some { value: a } =>
+          if a.approver != SeatId("founder-ceo") then Deny { reasons: [Reason { clause: "wrong-approver", text: "approver must be founder-ceo", evidence: ["{a.approver}"] }] }
+          else if a.approver == requested_by then Deny { reasons: [Reason { clause: "self-approval", text: "approver may not be the requester", evidence: ["{a.approver}"] }] }
+          else if a.action != action or a.target != target then Deny { reasons: [Reason { clause: "approval-mismatch", text: "approval does not match the request", evidence: [] }] }
+          else Allow,
+      },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then Deny { reasons: [Reason { clause: "self-review", text: "author and reviewer must differ", evidence: ["{author}"] }] }
+      else if verdict != "approve" then Deny { reasons: [Reason { clause: "verdict-not-approve", text: "verdict must be approve", evidence: ["{verdict}"] }] }
+      else if reviewed_sha != head_sha then Deny { reasons: [Reason { clause: "sha-mismatch", text: "reviewed_sha must equal head_sha", evidence: ["{reviewed_sha}", "{head_sha}"] }] }
+      else if not checks_green then Deny { reasons: [Reason { clause: "checks-not-green", text: "checks must be green", evidence: [] }] }
+      else if any(paths, |p| any(protected, |pp| p == pp or starts_with(p, pp))) then NeedsApproval { reason: Reason { clause: "protected-path", text: "a protected path requires Founder & CEO approval", evidence: ["founder-ceo"] } }
+      else Allow,
+  };
+```

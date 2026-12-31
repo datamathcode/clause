@@ -1,0 +1,42 @@
+```clause
+lang 2
+program has_sop_001
+
+record Field { name: Text, value: Text }
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+  Change { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+const bad: Reason = Reason { clause: "invalid", text: "request does not satisfy the contract", evidence: [] };
+const appr: Reason = Reason { clause: "approval-required", text: "founder-ceo approval required", evidence: [] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from == "ml-research" and to == "default" and all(["artifact", "check", "owner", "check_time", "risk_class"], |n| any(fields, |f| f.name == n and f.value != "")) then Allow else Deny { reasons: [bad] }
+      else if handoff == "H3" then
+        if from == "cody" and to == "default" and all(["artifact", "check", "owner", "check_time", "risk_class", "approval"], |m| any(fields, |g| g.name == m and g.value != "")) then Allow else Deny { reasons: [bad] }
+      else Deny { reasons: [bad] },
+    Change { requested_by, action, target, risk_class, approval, rollback } =>
+      if risk_class == "question" or risk_class == "read_only" then Allow
+      else if risk_class == "change" then
+        match approval {
+          None => NeedsApproval { reason: appr },
+          Some { value: a } =>
+            if a.approver == "founder-ceo" and a.approver != requested_by and a.action == action and a.target == target then Allow else Deny { reasons: [bad] },
+        }
+      else Deny { reasons: [bad] },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then Deny { reasons: [bad] }
+      else if verdict != "approve" then Deny { reasons: [bad] }
+      else if reviewed_sha != head_sha then Deny { reasons: [bad] }
+      else if not checks_green then Deny { reasons: [bad] }
+      else if any(paths, |p| starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/")) then NeedsApproval { reason: appr }
+      else Allow,
+  };
+```

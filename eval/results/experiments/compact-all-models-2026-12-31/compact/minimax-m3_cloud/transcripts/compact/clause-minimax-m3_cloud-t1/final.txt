@@ -1,0 +1,48 @@
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+type Clause = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+record Approval { approver: SeatId, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+};
+
+rule has(fs: List<Field>, n: Text): Bool = any(fs, |f| f.name == n and f.value != "");
+rule deny(c: Clause, t: Text, ev: List<Text>): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: ev }] };
+rule needs_approval(c: Clause, t: Text): Verdict [approval] = NeedsApproval { reason: Reason { clause: c, text: t, evidence: [] } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then deny("handoff-id", "unknown handoff {handoff}", ["{handoff}"])
+      else if (handoff == "H6" and from != SeatId("ml-research")) or (handoff == "H3" and from != SeatId("cody")) then deny("handoff-from", "from not allowed for {handoff}", ["{from}"])
+      else if to != SeatId("default") then deny("handoff-to", "to not allowed for {handoff}", ["{to}"])
+      else if any(["artifact", "check", "owner", "check_time", "risk_class"], |n| not (has(fields, n))) then deny("handoff-fields", "missing required field", [])
+      else if handoff == "H3" and not (has(fields, "approval")) then deny("handoff-fields", "missing approval", [])
+      else Allow,
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class != "question" and risk_class != "read_only" and risk_class != "change" then deny("risk-class", "unknown risk class {risk_class}", ["{risk_class}"])
+      else if risk_class == "question" or risk_class == "read_only" then Allow
+      else match approval {
+        None => needs_approval("needs-approval", "change requires approval from founder-ceo"),
+        Some { value: a } =>
+          if a.approver != SeatId("founder-ceo") then deny("approver", "wrong approver", ["{a.approver}"])
+          else if a.approver == requested_by then deny("self-approval", "approver is requester", [])
+          else if a.action != action then deny("approval-action", "action mismatch", [])
+          else if a.target != target then deny("approval-target", "target mismatch", [])
+          else Allow,
+      },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then deny("self-review", "author equals reviewer", [])
+      else if verdict != "approve" then deny("verdict", "verdict not approve", ["{verdict}"])
+      else if reviewed_sha != head_sha then deny("sha-mismatch", "reviewed_sha != head_sha", [])
+      else if not checks_green then deny("checks", "checks not green", [])
+      else if any(paths, |p| starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/")) then needs_approval("protected-path", "founder-ceo must approve")
+      else Allow,
+  };

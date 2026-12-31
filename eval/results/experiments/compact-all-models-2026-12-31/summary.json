@@ -1,0 +1,153 @@
+{
+  "task": "has-sop-001",
+  "trials": 5,
+  "models": [
+    {
+      "model": "deepseek-v4.1-flash:cloud",
+      "unconstrained": {
+        "pass": 5,
+        "n": 5,
+        "median_lines": 175,
+        "ci": [
+          56.5508505247919,
+          100.00000000000003
+        ]
+      },
+      "compact": {
+        "pass": 5,
+        "n": 5,
+        "median_lines": 40,
+        "ci": [
+          56.5508505247919,
+          100.00000000000003
+        ]
+      }
+    },
+    {
+      "model": "glm-5.3:cloud",
+      "unconstrained": {
+        "pass": 1,
+        "n": 5,
+        "median_lines": 105,
+        "ci": [
+          3.6223160969787456,
+          62.44717358814612
+        ]
+      },
+      "compact": {
+        "pass": 1,
+        "n": 5,
+        "median_lines": 43,
+        "ci": [
+          3.6223160969787456,
+          62.44717358814612
+        ]
+      }
+    },
+    {
+      "model": "kimi-k3:cloud",
+      "unconstrained": {
+        "pass": 5,
+        "n": 5,
+        "median_lines": 93,
+        "ci": [
+          56.5508505247919,
+          100.00000000000003
+        ]
+      },
+      "compact": {
+        "pass": 5,
+        "n": 5,
+        "median_lines": 45,
+        "ci": [
+          56.5508505247919,
+          100.00000000000003
+        ]
+      }
+    },
+    {
+      "model": "mistral-large-4:cloud",
+      "unconstrained": {
+        "pass": 5,
+        "n": 5,
+        "median_lines": 152,
+        "ci": [
+          56.5508505247919,
+          100.00000000000003
+        ]
+      },
+      "compact": {
+        "pass": 1,
+        "n": 5,
+        "median_lines": 39,
+        "ci": [
+          3.6223160969787456,
+          62.44717358814612
+        ]
+      }
+    },
+    {
+      "model": "gpt-oss:120b-cloud",
+      "unconstrained": {
+        "pass": 0,
+        "n": 5,
+        "median_lines": 230,
+        "ci": [
+          -3.139202815737979e-15,
+          43.4491494752081
+        ]
+      },
+      "compact": {
+        "pass": 0,
+        "n": 5,
+        "median_lines": 112,
+        "ci": [
+          -3.139202815737979e-15,
+          43.4491494752081
+        ]
+      }
+    },
+    {
+      "model": "minimax-m3:cloud",
+      "unconstrained": {
+        "pass": 0,
+        "n": 5,
+        "median_lines": 168.0,
+        "ci": [
+          -3.139202815737979e-15,
+          43.4491494752081
+        ]
+      },
+      "compact": {
+        "pass": 1,
+        "n": 5,
+        "median_lines": 50,
+        "ci": [
+          3.6223160969787456,
+          62.44717358814612
+        ]
+      }
+    },
+    {
+      "model": "nemotron-3-ultra:cloud",
+      "unconstrained": {
+        "pass": 0,
+        "n": 5,
+        "median_lines": 158,
+        "ci": [
+          -3.139202815737979e-15,
+          43.4491494752081
+        ]
+      },
+      "compact": {
+        "pass": 1,
+        "n": 5,
+        "median_lines": 54,
+        "ci": [
+          3.6223160969787456,
+          62.44717358814612
+        ]
+      }
+    }
+  ]
+}

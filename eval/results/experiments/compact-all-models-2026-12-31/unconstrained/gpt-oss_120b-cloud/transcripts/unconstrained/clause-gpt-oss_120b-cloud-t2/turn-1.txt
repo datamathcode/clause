@@ -1,0 +1,196 @@
+```clause
+lang 2
+program has_sop_001
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  },
+}
+
+// Approval record used in Change requests
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const handoff_ids: List<Text> = ["H6", "H3"];
+
+// Handoff definitions
+// base fields required for every handoff
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+];
+
+// extra fields per handoff id
+const extra_fields_H6: List<Text> = [];
+const extra_fields_H3: List<Text> = ["approval"];
+
+// risk class definitions
+enum RiskClass {
+  Question { requires: Bool, approver: Option<SeatId> },
+  ReadOnly { requires: Bool, approver: Option<SeatId> },
+  Change { requires: Bool, approver: Option<SeatId> },
+}
+const risk_classes: List<RiskClass> = [
+  Question { requires: false, approver: None },
+  ReadOnly { requires: false, approver: None },
+  Change { requires: true, approver: Some { value: SeatId("founder-ceo") } },
+];
+
+// protected paths
+const protected_paths: List<Text> = [
+  "AGENTS.md",
+  ".gitea/",
+  "scripts/",
+];
+
+// Helpers
+rule find_field(fields: List<Field>, name: Text): Option<Field> =
+  find(fields, |f| f.name == name);
+
+rule field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find_field(fields, name) {
+    Some { value } => Some { value: value },
+    None => None,
+  };
+
+rule all_required_present(fields: List<Field>, req: List<Text>): Bool =
+  all(req, |n| match field_value(fields, n) {
+    Some { value } => value != "",
+    None => false,
+  });
+
+rule handoff_extra(id: Text): List<Text> =
+  if id == "H6" then extra_fields_H6
+  else if id == "H3" then extra_fields_H3
+  else [];
+
+rule risk_lookup(cls: Text): Option<RiskClass> =
+  find(risk_classes, |c|
+    match c {
+      Question {} => cls == "question",
+      ReadOnly {} => cls == "read_only",
+      Change {} => cls == "change",
+    });
+
+rule is_protected_path(p: Text): Bool =
+  any(protected_paths, |prot|
+    p == prot or starts_with(p, prot)
+  );
+
+rule needs_approval(reason: Text, evidence: List<Text>): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approval",
+    text: reason,
+    evidence: evidence,
+  } };
+
+rule deny(reason: Text, evidence: List<Text]): Verdict =
+  Deny { reasons: [Reason {
+    clause: "deny",
+    text: reason,
+    evidence: evidence,
+  }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    // Handoff handling
+    Handoff { handoff, from, to, fields } =>
+      // 1. handoff id must be declared
+      if not (contains(handoff_ids, handoff)) then
+        deny("unknown handoff id", [handoff])
+      // 2. from must be allowed sender (for simplicity, any seat is allowed)
+      else if not (contains(seats, from)) then
+        deny("unknown sender seat", [from])
+      // 3. to must be allowed receiver (any seat)
+      else if not (contains(seats, to)) then
+        deny("unknown receiver seat", [to])
+      // 4. all required fields present
+      else
+        let required = base_fields ++ handoff_extra(handoff);
+        if not (all_required_present(fields, required)) then
+          deny("missing required fields", required)
+        else Allow,
+
+    // Change handling
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match risk_lookup(risk_class) {
+        None => deny("unknown risk class", [risk_class]),
+        Some { requires, approver } =>
+          if not requires then Allow
+          else
+            match approval {
+              None => needs_approval(
+                "approval required from " ++ (match approver {
+                  Some { value } => value,
+                  None => "unknown",
+                }),
+                [requested_by, action, target]
+              ),
+              Some { approver: appr, action: appr_act, target: appr_tgt, rollback: _ } =>
+                if appr != (match approver { Some { value } => value, None => "" }) then
+                  deny("approver mismatch", [appr, (match approver { Some { value } => value, None => "" })])
+                else if appr == requested_by then
+                  deny("approver cannot be requester", [appr])
+                else if appr_act != action or appr_tgt != target then
+                  deny("approval details mismatch", [appr_act, action, appr_tgt, target])
+                else Allow,
+            },
+      },
+
+    // Review handling
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        deny("author equals reviewer", [author])
+      else if verdict != "approve" then
+        deny("verdict not approve", [verdict])
+      else if head_sha != reviewed_sha then
+        deny("sha mismatch", [head_sha, reviewed_sha])
+      else if not checks_green then
+        deny("checks not green", [])
+      else if any(paths, |p| is_protected_path(p)) then
+        needs_approval(
+          "protected path change needs founder-ceo approval",
+          paths
+        )
+      else Allow,
+  };
+```

@@ -1,0 +1,274 @@
+```clause
+lang 2
+program has_sop_001
+
+// Brands for seats
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Reason clause must match pattern
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+// Request definitions
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  },
+}
+
+// Helper records
+record Field { name: Text, value: Text }
+record Approval { approver: SeatId, action: Text, target: Text, rollback: Text }
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const handoff_ids: List<Text> = ["H6", "H3"];
+
+const handoff_senders: List<SeatId> = [
+  SeatId("ml-research"), // H6 sender
+  SeatId("cody")        // H3 sender
+];
+
+const handoff_receivers: List<SeatId> = [
+  SeatId("default"), // both H6 and H3 receiver
+  SeatId("default")
+];
+
+const handoff_extra: List<Text> = [
+  "",        // H6 extra none
+  "approval" // H3 extra field name
+];
+
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+];
+
+record RiskInfo {
+  requires_approval: Bool,
+  approver: Option<SeatId>,
+}
+
+const risk_table: List<RiskInfo> = [
+  // question
+  RiskInfo { requires_approval = false, approver = None },
+  // read_only
+  RiskInfo { requires_approval = false, approver = None },
+  // change
+  RiskInfo { requires_approval = true, approver = Some { value = SeatId("founder-ceo") } }
+];
+
+const risk_names: List<Text> = ["question", "read_only", "change"];
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+// Helpers
+rule index_of(txt: Text, xs: List<Text>): Option<Int> =
+  find(xs, |x| x == txt);
+
+rule risk_info(name: Text): Option<RiskInfo> =
+  match index_of(name, risk_names) {
+    Some { value = i } => Some { value = risk_table[i] },
+    None => None,
+  };
+
+rule field_value(name: Text, fs: List<Field>): Option<Text> =
+  match find(fs, |f| f.name == name) {
+    Some { value = f } => Some { value = f.value },
+    None => None,
+  };
+
+rule all_base_present(fs: List<Field>): Bool =
+  all(base_fields, |n| match field_value(n, fs) {
+    Some { value = v } => v != "",
+    None => false,
+  });
+
+rule extra_present(extra: Text, fs: List<Field>): Bool =
+  if extra == "" then true
+  else match field_value(extra, fs) {
+    Some { value = v } => v != "",
+    None => false,
+  };
+
+rule handoff_check(r: Request.Handoff): Verdict [approval] =
+  // 1. handoff id declared
+  if not (contains(handoff_ids, r.handoff)) then
+    Deny { reasons: [Reason {
+      clause = "handoff-id",
+      text = "unknown handoff id {r.handoff}",
+      evidence = ["{r.handoff}"]
+    }] }
+  else
+    // locate index
+    let idx_opt: Option<Int> = index_of(r.handoff, handoff_ids) in
+    match idx_opt {
+      Some { value = idx } =>
+        // 2. sender check
+        if r.from != handoff_senders[idx] then
+          Deny { reasons: [Reason {
+            clause = "handoff-from",
+            text = "seat {r.from} not allowed to send {r.handoff}",
+            evidence = ["{r.from}"]
+          }] }
+        else
+          // 3. receiver check
+          if r.to != handoff_receivers[idx] then
+            Deny { reasons: [Reason {
+              clause = "handoff-to",
+              text = "seat {r.to} not allowed to receive {r.handoff}",
+              evidence = ["{r.to}"]
+            }] }
+          else
+            // 4. fields check
+            if not (all_base_present(r.fields) and extra_present(handoff_extra[idx], r.fields)) then
+              Deny { reasons: [Reason {
+                clause = "handoff-fields",
+                text = "missing or empty required fields for {r.handoff}",
+                evidence = ["{r.handoff}"]
+              }] }
+            else Allow,
+      None => Deny { reasons: [Reason {
+        clause = "handoff-id",
+        text = "unknown handoff id {r.handoff}",
+        evidence = ["{r.handoff}"]
+      }] }
+    };
+
+rule change_check(r: Request.Change): Verdict [approval] =
+  // 1. risk class declared
+  match risk_info(r.risk_class) {
+    None => Deny { reasons: [Reason {
+      clause = "risk-unknown",
+      text = "unknown risk class {r.risk_class}",
+      evidence = ["{r.risk_class}"]
+    }] },
+    Some { value = info } =>
+      // 2. if no approval required
+      if not info.requires_approval then Allow
+      else
+        // 3. approval null -> needs approval
+        match r.approval {
+          None => NeedsApproval { reason = Reason {
+            clause = "needs-approval",
+            text = "approval required from {info.approver}",
+            evidence = []
+          } },
+          Some { approver, action, target, rollback } =>
+            // 4. approver matches
+            match info.approver {
+              Some { value = appr } =>
+                if approver != appr then
+                  Deny { reasons: [Reason {
+                    clause = "approver-mismatch",
+                    text = "approver {approver} not authorized",
+                    evidence = ["{approver}"]
+                  }] }
+                else
+                  //5. approver not requester
+                  if approver == r.requested_by then
+                    Deny { reasons: [Reason {
+                      clause = "approver-self",
+                      text = "requester cannot approve own change",
+                      evidence = ["{approver}"]
+                    }] }
+                  else
+                    //6. action and target match
+                    if action != r.action or target != r.target then
+                      Deny { reasons: [Reason {
+                        clause = "approval-mismatch",
+                        text = "approval details do not match request",
+                        evidence = ["{action}", "{target}"]
+                      }] }
+                    else Allow,
+              None => NeedsApproval { reason = Reason {
+                clause = "needs-approval",
+                text = "approval required but no approver defined",
+                evidence = []
+              } }
+            }
+        }
+  };
+
+rule review_check(r: Request.Review): Verdict [approval] =
+  // 1. author != reviewer
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause = "author-reviewer-same",
+      text = "author and reviewer must differ",
+      evidence = ["{r.author}"]
+    }] }
+  else
+    // 2. verdict approve
+    if r.verdict != "approve" then
+      Deny { reasons: [Reason {
+        clause = "verdict-not-approve",
+        text = "verdict must be approve",
+        evidence = ["{r.verdict}"]
+      }] }
+    else
+      //3. sha match
+      if r.reviewed_sha != r.head_sha then
+        Deny { reasons: [Reason {
+          clause = "sha-mismatch",
+          text = "reviewed_sha does not match head_sha",
+          evidence = ["{r.reviewed_sha}", "{r.head_sha}"]
+        }] }
+      else
+        //4. checks green
+        if not r.checks_green then
+          Deny { reasons: [Reason {
+            clause = "checks-failed",
+            text = "checks must be green",
+            evidence = []
+          }] }
+        else
+          //5. protected paths
+          if any(r.paths, |p|
+                any(protected_paths, |prot|
+                  p == prot or starts_with(p, prot))) then
+            NeedsApproval { reason = Reason {
+              clause = "needs-approval",
+              text = "protected path change requires founder-ceo approval",
+              evidence = []
+            } }
+          else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => handoff_check(r),
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      change_check(r),
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      review_check(r),
+  };
+```

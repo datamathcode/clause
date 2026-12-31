@@ -410,27 +410,51 @@ it. `gpt-oss` alone fails to converge (3/9 solved, six turns spent). Read this a
 a property of the interface: the diagnostic contract, not the language surface, is
 what carries a mid-tier model from a wrong first attempt to a correct program.
 
-## Prompt-side control: compactness, not grammar
+## Prompt-side control: compactness is not a free lever
 
-`results/experiments/glm-compact-2026-12-31/`: `glm-5.3`, `has-sop-001`, one turn
-per trial (first-try only), five trials per condition. The only difference is a
-prefix on the task.
+A single-model probe (`glm-5.3`, `has-sop-001`, five one-turn trials per condition)
+suggested that asking for "the most compact correct program" lifted first-try
+success from 1/5 to 4/5. The same experiment across all seven models, five trials
+per cell, refutes it as a general lever:
 
-| condition | pass@1 | median turn-1 lines | median output tokens |
+| model | unconstrained | compact | median turn-1 lines |
 |---|---|---|---|
-| unconstrained | 1/5 | 106 | 1,862 |
-| compact — "write the most compact correct program you can" | **4/5** | **43** | 2,042 |
+| deepseek-v4.1-flash | 5/5 | 5/5 | 175 → 40 |
+| kimi-k3 | 5/5 | 5/5 | 93 → 45 |
+| mistral-large-4 | **5/5** | **1/5** | 152 → 39 |
+| glm-5.3 | 1/5 | 1/5 | 105 → 43 |
+| minimax-m3 | 0/5 | 1/5 | 168 → 50 |
+| nemotron-3-ultra | 0/5 | 1/5 | 158 → 54 |
+| gpt-oss:120b | 0/5 | 0/5 | 230 → 112 |
+| **total** | **16/35** | **14/35** | — |
 
-Asking for brevity cut the program by 59% and moved first-try success from 1/5 to
-4/5, with the same model, the same fixtures and the same single-turn budget. For
-scale: four rounds of language-side prevention plus a 32k output budget moved the
-frontier by +2, +4 and +1 trials out of 21. This one line of prompt moved two of
-five.
+The instruction does compress, everywhere — 40% to 77% fewer lines — but the
+compression does not buy correctness, and where it buys anything it costs
+something else. Classifying each turn-1 program (does it compile, and if it
+compiles does it decide correctly):
 
-Honest limits: n=5 per condition, one model, one contract, unblinded. It is a
-signal to replicate, not a law. But it is the largest single effect measured here,
-and it costs nothing — which points at the interface (how the task is put to the
-agent), not the grammar, as the place to spend the next effort.
+- **mistral 5/5 → 1/5**, four of five programmes no longer compiling at all: asked
+  to be terse, it produced broken programs rather than shorter ones.
+- **minimax 0/5 → 1/5**, but its compact programs compile *more* often and decide
+  wrongly twice — compaction there traded syntax errors for dropped clauses.
+- **glm and gpt-oss are unchanged**: the compact instruction shortened glm's
+  programs (105 → 43 lines) with no effect on its miss rate, and did nothing at
+  all for gpt-oss, which never compiles at either length.
+- **deepseek and kimi hold 5/5 at 40 and 45 lines**, i.e. they can be four times
+  shorter than the reference and still correct — so line count is not what makes
+  them right.
+
+**And the probe itself did not replicate.** The same model, the same compact
+prompt and the same contract scored **4/5** one day and **1/5** here. A 60-point
+swing between two five-trial cells of a single condition is the most direct
+measurement of noise this project has, and it is why no cell this small can carry
+a claim — including, it turns out, the one this section was first written to
+announce.
+
+What survives: terseness is not a free lever, and length is not a single
+mechanism. For models that never miss, compaction is harmless; for models that
+miss, it does not help and can hurt. The honest summary of the authoring gap is
+still the model-specific one in the section above.
 
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
