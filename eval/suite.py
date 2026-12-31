@@ -33,6 +33,7 @@ MANIFEST = TASKS / "manifest.json"
 sys.path.insert(0, str(EVAL))
 
 import run_eval as base  # noqa: E402
+import repair  # noqa: E402
 
 TIERS = ("smoke", "core", "stretch", "frontier")
 EXPECTED_VERDICTS = ("allow", "needs_approval", "deny")
@@ -143,9 +144,14 @@ def selftest() -> int:
 # ---------------------------------------------------------------- one trial
 
 def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
-              max_turns: int, temperature: float, max_tokens: int) -> dict:
+              max_turns: int, temperature: float, max_tokens: int,
+              repair_protocol: str = "diff") -> dict:
     ws = Path(tempfile.mkdtemp(prefix=f"clause-suite-{arm}-"))
     program = ws / base.FILENAME[arm]
+    protocol = repair_protocol if arm == "clause" else "full"
+    state = repair.RepairState(protocol=protocol, filename=base.FILENAME[arm])
+    code = None
+    pending_diff = False
     messages = [
         {"role": "system", "content": base.SYSTEM[arm]},
         {"role": "user", "content": task["task_md"] + base.DELIVERABLE[arm]},
@@ -158,7 +164,7 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
         "passed": False, "turns": 0, "turns_to_compile": None, "turns_to_green": None,
         "diagnostics_initial": None, "tokens_prompt": 0, "tokens_completion": 0,
         "tokens_to_compile": None, "tokens_to_green": None, "failure_rounds": 0,
-        "empty_replies": 0, "history": [],
+        "empty_replies": 0, "history": [], "repair": {},
     }
 
     for turn in range(1, max_turns + 1):
@@ -187,7 +193,21 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
                              f"```{base.FENCE[arm]} code block."})
             continue
 
-        code = base.extract_code(reply)
+        if pending_diff and code is not None:
+            patched, err = state.consume(reply, code)
+            pending_diff = False
+            if patched is None:
+                rec["history"].append({"turn": turn, "prompt_tokens": pt, "completion_tokens": ct,
+                                        "outcome": "patch-rejected", "error": err[:160]})
+                messages.append({"role": "assistant", "content": reply})
+                messages.append({"role": "user", "content":
+                                 f"That diff did not apply: {err}. "
+                                 f"Reply with the whole corrected program in one "
+                                 f"```{base.FENCE[arm]} code block."})
+                continue
+            code = patched
+        else:
+            code = base.extract_code(reply)
         if code is None:
             rec["history"].append({"turn": turn, "prompt_tokens": pt, "completion_tokens": ct,
                                    "outcome": "no-code-block",
@@ -208,7 +228,12 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
             rec["history"].append({"turn": turn, "prompt_tokens": pt, "completion_tokens": ct,
                                    "compiles": False, "diagnostics": len(diags)})
             messages.append({"role": "assistant", "content": reply})
-            messages.append({"role": "user", "content": base.compile_feedback(arm, diags)})
+            if state.mode == "diff":
+                pending_diff = True
+                messages.append({"role": "user", "content": state.prompt(
+                    [d.to_json() if hasattr(d, "to_json") else d for d in diags], "")})
+            else:
+                messages.append({"role": "user", "content": base.compile_feedback(arm, diags)})
             continue
 
         if rec["turns_to_compile"] is None:
@@ -222,6 +247,7 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
         if n_bad == 0:
             rec["passed"] = True
             rec["turns_to_green"] = turn
+            rec["repair"] = state.record()
             rec["tokens_to_green"] = total
             break
         rec["failure_rounds"] += 1
@@ -229,6 +255,7 @@ def run_trial(task: dict, arm: str, model: str, trial: int, out_dir: Path,
         messages.append({"role": "user", "content": verdict_feedback(
             arm, failures, errors, len(task["fixtures"]))})
 
+    rec["repair"] = state.record()
     return rec
 
 
@@ -341,7 +368,7 @@ def run(args: argparse.Namespace) -> int:
                 for trial in range(1, args.trials + 1):
                     t0 = time.time()
                     rec = run_trial(task, arm, model, trial, out_dir, args.max_turns,
-                                    args.temperature, args.max_tokens)
+                                    args.temperature, args.max_tokens, repair_protocol=args.repair)
                     rec["seconds"] = round(time.time() - t0, 1)
                     log.write(json.dumps(rec) + "\n")
                     log.flush()
@@ -365,6 +392,9 @@ def main() -> int:
     ap.add_argument("--arms", default="clause,python")
     ap.add_argument("--models", default="deepseek-v4.1-flash:cloud")
     ap.add_argument("--trials", type=int, default=1)
+    ap.add_argument("--repair", choices=("diff", "full"), default="diff",
+                    help="repair protocol: one unified-diff attempt then rewrites (diff), "
+                         "or a full rewrite every turn (full, the pre-2026-12-31 behaviour)")
     ap.add_argument("--max-turns", type=int, default=6)
     ap.add_argument("--temperature", type=float, default=0.4)
     ap.add_argument("--max-tokens", type=int, default=32000,

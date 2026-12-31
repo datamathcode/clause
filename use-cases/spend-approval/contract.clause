@@ -1,0 +1,60 @@
+lang 1
+program spend_approval
+
+// P4: an agent moves money. The question is whether the escalation payload —
+// who approves, and what to show them — can be carried by the CONTRACT rather
+// than by the prelude. `Escalation` below is declared here, not in the language.
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+// NB: a `{n}` quantifier cannot be written here — `{` starts an interpolation
+// even inside a pattern literal (E1003). Written out instead.
+opaque type Currency = Text(pat: "^[A-Z][A-Z][A-Z]$");
+
+// Contract-defined, not prelude-defined: this shape exists because this contract
+// needs it, and a consumer reads it out of the verdict's evidence.
+record Escalation {
+  approver: SeatId,
+  summary: Text,
+  cap: Int,
+}
+
+record Spend {
+  amount: Int,
+  currency: Currency,
+  requester: SeatId,
+  payee: Text,
+  small_limit: Int,
+  large_limit: Int,
+}
+
+export rule decide(s: Spend): Verdict =
+  if s.amount <= 0 then
+    Deny { reasons: [Reason {
+      clause: "amount-not-positive",
+      text: "the amount must be positive",
+      evidence: ["amount"],
+    }] }
+  else if s.currency != Currency("USD") then
+    Deny { reasons: [Reason {
+      clause: "currency-unsupported",
+      text: "only USD spends are delegated",
+      evidence: ["currency"],
+    }] }
+  else if s.amount <= s.small_limit then
+    Allow
+  else if s.amount <= s.large_limit then
+    {
+      let who: SeatId = SeatId("founder-ceo");
+      let why: Text = "a spend above the small limit needs one approver";
+      NeedsApproval { reason: Reason {
+        clause: "spend-approval",
+        text: "above the small limit; the Founder and CEO must approve",
+        evidence: ["approver={who}", "summary={why}"],
+      } }
+    }
+  else
+    Deny { reasons: [Reason {
+      clause: "over-cap",
+      text: "the amount is above the delegated cap and cannot be approved here",
+      evidence: ["cap"],
+    }] };
