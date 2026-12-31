@@ -44,6 +44,27 @@ CI runs the same tests on Python 3.11–3.13.
 - **Totality is not negotiable.** No exit, no throw, no unbounded loop, no
   non-exhaustive match may enter the language.
 
+## Skills for copy, README and releases
+
+When prose, the README or a release is in scope, follow these skills; they
+carry the house standards.
+
+- **copywriting** ([coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills/blob/main/skills/copywriting/SKILL.md),
+  `skills/copywriting/SKILL.md`): for site pages and docs copy. State the
+  diagnosis before writing (blank, real voice present, or a point edit); keep
+  the repo's voice; remove the AI tells (no "it's not X, it's Y", no
+  "no X, no Y, no Z" lists, no em-dash pile-ons in short copy); every claim
+  must be supportable or declined with the evidence that would unlock it.
+- **awesome-copilot:create-readme**: README structure and tone. Logo in the
+  header, GFM, GitHub admonitions where they help, concise; no LICENSE,
+  CONTRIBUTING or CHANGELOG sections (those files exist); install and quick
+  start early, the docs linked.
+- **awesome-copilot:github-release**: the release workflow. Read the last
+  version tag from git (not `gh release list`), classify the diff for the
+  SemVer bump, confirm the version, branch `release/vX.Y.Z`, write the
+  CHANGELOG entry in Keep a Changelog form, open the PR with `--body-file`,
+  then tag the merge commit and publish the GitHub Release from that tag.
+
 ## Preparing a pull request
 
 Before opening or refreshing any PR, follow the author-side procedure in

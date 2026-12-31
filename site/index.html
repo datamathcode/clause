@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>clause — a small, total, deterministic language for contracts that decide</title>
-  <meta name="description" content="clause: a small, total, deterministic language for contracts that decide — built for AI agents to write. A typed Request goes in; a Verdict comes out — allow, needs_approval or deny — with the clause that fired.">
+  <title>clause: a small, total, deterministic language for contracts that decide</title>
+  <meta name="description" content="clause: a small, total, deterministic language for contracts that decide, built for AI agents to write. A typed Request goes in; a Verdict comes out with the clause that fired: allow, needs_approval or deny.">
   <link rel="canonical" href="https://clause.datamathcode.dev/">
   <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="clause">
-  <meta property="og:title" content="clause — contracts that decide">
-  <meta property="og:description" content="A small, total, deterministic language for contracts that decide — built for AI agents to write. MIT licensed, stdlib-only Python.">
+  <meta property="og:title" content="clause: contracts that decide">
+  <meta property="og:description" content="A small, total, deterministic language for contracts that decide, built for AI agents to write. MIT licensed, stdlib-only Python.">
   <meta property="og:url" content="https://clause.datamathcode.dev/">
   <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -56,11 +56,12 @@
           </p>
           <h1>A small, total, deterministic language for contracts that decide.</h1>
           <p class="lede">
-            Built for AI agents to write. A typed <code>Request</code> goes in, a
-            <code>Verdict</code> comes out — with the clause that fired. There are
-            no loops, no recursion, no effects, no <code>null</code>, and no way to
-            fail at run time: evaluation is total by construction, so the same
-            request and the same program always give the same verdict.
+            Built for AI agents to write. A typed <code>Request</code> goes in, and
+            a <code>Verdict</code> comes out naming the clause that fired.
+            Evaluation is total: rules cannot call themselves, every
+            <code>match</code> is exhaustive, there is no <code>null</code>, and
+            nothing reads a clock, the environment, a file or the network. The
+            same program and the same request always give the same verdict.
           </p>
           <ul class="verdicts" aria-label="Possible verdicts">
             <li class="v-allow">Allow</li>
@@ -74,7 +75,7 @@
             <a class="hero-link" href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Read the spec ↗</a>
           </div>
           <ul class="hero-facts">
-            <li>227 tests</li>
+            <li>229 tests</li>
             <li>40 diagnostic codes</li>
             <li>lang 1 and 2</li>
             <li>MCP stdio server</li>
@@ -92,8 +93,8 @@
         <div class="section-head">
           <h2>Three readers, one contract</h2>
           <p>
-            Every rule in the language is justified by what it owes one of these
-            three readers — not by taste.
+            Every rule in the language is there because one of these three
+            readers needs it.
           </p>
         </div>
         <div class="grid-3">
@@ -102,17 +103,18 @@
             <h3>Writes the program</h3>
             <p>
               Then reads an error and edits. Every defect is localised to one
-              span, with a machine-applicable fix — a byte-span replacement an
-              agent can apply without inventing syntax.
+              span and carries a machine-applicable fix: a byte-span replacement
+              an agent can apply without inventing syntax.
             </p>
           </article>
           <article class="card">
             <p class="kicker">Evaluator</p>
             <h3>Runs it</h3>
             <p>
-              With no model, no clock, no network. Totality and determinism are
-              type-level properties: no <code>null</code>, no exceptions,
-              exhaustive <code>match</code>, no recursion, types may not cycle.
+              Runs it with no model, no clock and no network. Totality and
+              determinism are type-level properties: rules cannot recurse, every
+              <code>match</code> is exhaustive, types cannot cycle, and there is
+              no <code>null</code> or exception.
             </p>
           </article>
           <article class="card">
@@ -203,11 +205,10 @@
   };</code></pre>
 </div>
         <p class="caption">
-          Excerpt from <a href="https://github.com/datamathcode/clause/blob/main/examples/has-sop-001.clause"><code>examples/has-sop-001.clause</code></a>
-          — the handoff rules of HAS-SOP-001 as a decision procedure.
-          <code>Deny</code>'s payload is a non-empty list by refinement, so
-          “a deny must name a clause” is a compile error when violated, not a
-          convention.
+          Excerpt from <a href="https://github.com/datamathcode/clause/blob/main/examples/has-sop-001.clause"><code>examples/has-sop-001.clause</code></a>,
+          the handoff rules of HAS-SOP-001 written as a decision procedure.
+          <code>Deny</code> carries a non-empty list by refinement: a denial with
+          no clause fails to compile.
         </p>
       </div>
     </section>
@@ -217,14 +218,14 @@
         <div class="section-head">
           <h2>Quick start</h2>
           <p>
-            One file is one program. No imports, no package system, no new
-            dependency — the reference implementation is stdlib-only Python.
+            One file is one program. The reference implementation is stdlib-only
+            Python, and a program imports nothing.
           </p>
         </div>
         <div class="grid-2">
           <div>
             <div class="code">
-  <div class="code-head"><span>quick start — shell</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <div class="code-head"><span>quick start: shell</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
   <pre><code><span class="tok-f">python3</span> <span class="tok-k">-m</span> venv .venv &amp;&amp; .venv/bin/pip install <span class="tok-k">-e</span> .
 <span class="tok-f">.venv/bin/clause</span> check <span class="tok-s">examples/has-sop-001.clause</span> \
   <span class="tok-s">examples/request-allow.json</span>
@@ -297,7 +298,7 @@
               </tr>
               <tr>
                 <td><code>clause reference [--json]</code></td>
-                <td>the language reference — prelude, builtins, refinements, errors, exit codes</td>
+                <td>the language reference: prelude, builtins, refinements, errors, exit codes</td>
               </tr>
               <tr>
                 <td><code>clause errors [--json]</code></td>
@@ -327,7 +328,7 @@
           </table>
         </div>
         <p class="caption">
-          <code>clause mcp</code> serves the same verbs as MCP tools over stdio —
+          <code>clause mcp</code> serves the same verbs as MCP tools over stdio:
           newline-delimited JSON-RPC 2.0, stdlib only: <code>clause_check</code>,
           <code>clause_fmt</code>, <code>clause_diff</code>,
           <code>clause_reference</code>, <code>clause_errors</code>,
@@ -362,7 +363,7 @@
  <span class="tok-t">"fix"</span>: {<span class="tok-t">"start_byte"</span>: <span class="tok-n">1121</span>, <span class="tok-t">"end_byte"</span>: <span class="tok-n">1131</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"risk_class"</span>}}</code></pre>
 </div>
             <p class="caption">
-              Diagnostics go to stderr as a <code>diags/v1</code> envelope —
+              Diagnostics go to stderr as a <code>diags/v1</code> envelope:
               <code>total</code>, <code>truncated</code> and a
               <code>diagnostics</code> array of <code>diag/v1</code> objects, capped
               at 10 per file and 50 per run. Structured fields (<code>id</code>,
@@ -382,7 +383,7 @@
             <p class="caption">
               A verdict is <code>verdict/v1</code>: the <code>reasons</code> say
               why, and the <code>proof</code> block says what it was decided
-              against. Hashes are of the file as given — format to canonical form
+              against. Hashes are of the file as given: format to canonical form
               first and two semantically identical contracts hash the same.
             </p>
           </div>
@@ -391,9 +392,9 @@
           <span>
             <strong>lang 2 adds effect rows.</strong>
             <code>rule f(x: T): R [approval] = …</code> declares the only effect,
-            <code>approval</code> — the right to return <code>NeedsApproval</code>,
-            a capability and not an operation. A rule without it may not return
-            <code>NeedsApproval</code> and calling a rule carries the effect.
+            <code>approval</code>: the right to return <code>NeedsApproval</code>.
+            A rule without the row cannot return <code>NeedsApproval</code>, and a
+            call carries the effects of the rule it calls.
             <code>clause migrate FILE --to 2</code> rewrites the header and adds
             the row where it is needed. <code>_</code> in expression position is a
             typed hole: it type-checks against its goal but cannot be evaluated.
@@ -407,8 +408,8 @@
         <div class="section-head">
           <h2>The type system in one table</h2>
           <p>
-            Decidable without a solver, local in its errors, and structurally
-            incapable of expressing a nondeterministic or partial program.
+            Decidable without a solver, local in its errors, and unable to express
+            a nondeterministic or partial program.
           </p>
         </div>
         <div class="table-wrap">
@@ -453,19 +454,20 @@
             <span class="label">clause first-try pass@1 · Python 130 / 168</span>
           </div>
           <div class="stat">
-            <span class="num">180</span>
+            <span class="num">229</span>
             <span class="label">stdlib unittest tests · CI on Python 3.11–3.13</span>
           </div>
         </div>
         <div class="callout">
           <span>
-            <strong>The honest result.</strong> On the HAS-SOP-001 eval, Python was
-            cheaper and more reliable than clause (12/12 vs 15/15, about 4× the
-            tokens). What the eval did show is that the diagnostic loop works, and
-            that three grammar/checker fixes found by watching models fail cut the
-            clause arm's repair turns in half. After the Phase 0 reference fixes (2026-12-29), clause first-try pass@1
-            rose from 92/168 to 136/168 against Python's 130/168 (see RESULTS.md for
-            the per-model detail).
+            <strong>The honest result.</strong> On the HAS-SOP-001 authoring eval,
+            Python passed 15/15 trials and clause passed 12/15 (the three misses
+            are <code>gpt-oss:120b</code>), at about 4× the tokens. The diagnostic
+            loop did work: three grammar and checker fixes, found by watching
+            models fail, cut the clause arm's repair turns in half. After the
+            Phase 0 reference fixes (2026-12-29), clause first-try pass@1 rose
+            from 92/168 to 136/168 against Python's 130/168 (RESULTS.md has the
+            per-model detail).
             <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Read the results ↗</a>
           </span>
         </div>
@@ -477,7 +479,7 @@
         <div class="section-head">
           <h2>Status and design</h2>
           <p>
-            v0.1.1 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
+            v0.1.1: lexer, parser, checker, JSON boundary decoder, evaluator, CLI
             (<code>check</code>, <code>fmt</code>, <code>diff</code>,
             <code>reference</code>, <code>errors</code>, <code>holes</code>,
             <code>fill</code>, <code>migrate</code>, <code>version</code>,
@@ -491,8 +493,8 @@
             <p class="kicker">Design</p>
             <h3>The spec is the contract</h3>
             <p>
-              <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Design spec ↗</a>
-              — syntax, type system, <code>diag/v1</code>.
+              <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Design spec ↗</a>:
+              syntax, type system, <code>diag/v1</code>.
             </p>
             <p>
               <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md">v0.1 build plan ↗</a>
@@ -520,7 +522,7 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <span>
-        <a href="https://github.com/datamathcode/clause">clause</a> —
+        <a href="https://github.com/datamathcode/clause">clause</a> ·
         MIT licensed · built by DMC Labs
       </span>
       <nav aria-label="Project links">
