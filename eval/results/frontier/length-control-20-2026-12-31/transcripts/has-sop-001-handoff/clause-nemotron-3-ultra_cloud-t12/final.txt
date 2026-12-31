@@ -1,0 +1,81 @@
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+record HandoffDef {
+  id: Text,
+  from: SeatId,
+  to: SeatId,
+  extra_fields: List<Text>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoffs: List<HandoffDef> = [
+  HandoffDef { id: "H6", from: SeatId("ml-research"), to: SeatId("default"), extra_fields: [] },
+  HandoffDef { id: "H3", from: SeatId("cody"), to: SeatId("default"), extra_fields: ["approval"] },
+];
+
+rule find_handoff(id: Text): Option<HandoffDef> = find(handoffs, |h| h.id == id);
+
+rule has_field(fields: List<Field>, name: Text): Bool = any(fields, |f| f.name == name and f.value != "");
+
+rule check_handoff_id(handoff: Text): Verdict =
+  match find_handoff(handoff) {
+    None => Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff {handoff}", evidence: ["{handoff}"] }] },
+    Some { value: _ } => Allow,
+  };
+
+rule check_from(handoff_def: HandoffDef, from: SeatId): Verdict =
+  if from == handoff_def.from then Allow
+  else Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff_def.id}", evidence: ["{from}", "{handoff_def.id}"] }] };
+
+rule check_to(handoff_def: HandoffDef, to: SeatId): Verdict =
+  if to == handoff_def.to then Allow
+  else Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff_def.id}", evidence: ["{to}", "{handoff_def.id}"] }] };
+
+rule check_fields(handoff_def: HandoffDef, fields: List<Field>): Verdict = {
+  let required: List<Text> = base_fields ++ handoff_def.extra_fields;
+  let missing: List<Text> = filter(required, |name| not (has_field(fields, name)));
+  if len(missing) == 0 then Allow
+  else Deny { reasons: [Reason { clause: "handoff-fields", text: "missing required fields: {missing}", evidence: missing }] }
+};
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let id_check = check_handoff_id(handoff);
+      match id_check {
+        Allow => {
+          let h_opt = find_handoff(handoff);
+          match h_opt {
+            Some { value: h } => {
+              let from_check = check_from(h, from);
+              match from_check {
+                Allow => {
+                  let to_check = check_to(h, to);
+                  match to_check {
+                    Allow => check_fields(h, fields),
+                    Deny { reasons } => Deny { reasons: reasons },
+                  }
+                },
+                Deny { reasons } => Deny { reasons: reasons },
+              }
+            },
+            None => Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff {handoff}", evidence: ["{handoff}"] }] },
+          }
+        },
+        Deny { reasons } => Deny { reasons: reasons },
+      }
+    }
+  };

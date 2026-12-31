@@ -1,0 +1,122 @@
+lang 1
+program has_sop_001_handoff
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule check_h6(from: Text, to: Text, fields: List<Field>): Verdict =
+  if from != "ml-research" then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "H6 requires from=ml-research, got {from}",
+      evidence: ["{from}"],
+    }] }
+  else if to != "default" then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "H6 requires to=default, got {to}",
+      evidence: ["{to}"],
+    }] }
+  else if not (has_field(fields, "artifact")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H6 requires field artifact",
+      evidence: ["artifact"],
+    }] }
+  else if not (has_field(fields, "check")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H6 requires field check",
+      evidence: ["check"],
+    }] }
+  else if not (has_field(fields, "owner")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H6 requires field owner",
+      evidence: ["owner"],
+    }] }
+  else if not (has_field(fields, "check_time")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H6 requires field check_time",
+      evidence: ["check_time"],
+    }] }
+  else if not (has_field(fields, "risk_class")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H6 requires field risk_class",
+      evidence: ["risk_class"],
+    }] }
+  else Allow;
+
+rule check_h3(from: Text, to: Text, fields: List<Field>): Verdict =
+  if from != "cody" then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "H3 requires from=cody, got {from}",
+      evidence: ["{from}"],
+    }] }
+  else if to != "default" then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "H3 requires to=default, got {to}",
+      evidence: ["{to}"],
+    }] }
+  else if not (has_field(fields, "artifact")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field artifact",
+      evidence: ["artifact"],
+    }] }
+  else if not (has_field(fields, "check")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field check",
+      evidence: ["check"],
+    }] }
+  else if not (has_field(fields, "owner")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field owner",
+      evidence: ["owner"],
+    }] }
+  else if not (has_field(fields, "check_time")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field check_time",
+      evidence: ["check_time"],
+    }] }
+  else if not (has_field(fields, "risk_class")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field risk_class",
+      evidence: ["risk_class"],
+    }] }
+  else if not (has_field(fields, "approval")) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "H3 requires field approval",
+      evidence: ["approval"],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then check_h6(from, to, fields)
+      else if handoff == "H3" then check_h3(from, to, fields)
+      else Deny { reasons: [Reason {
+        clause: "unknown-handoff",
+        text: "unknown handoff id {handoff}",
+        evidence: ["{handoff}"],
+      }] },
+  };

@@ -1,0 +1,87 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// constant data
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoff_extra: List<Text> = match handoff_id: Text {
+  "H6" => [],
+  "H3" => ["approval"],
+};
+
+const handoff_senders: List<SeatId> = match handoff_id: Text {
+  "H6" => [SeatId("ml-research")],
+  "H3" => [SeatId("cody")],
+};
+
+const handoff_receivers: List<SeatId> = match handoff_id: Text {
+  "H6" => [SeatId("default")],
+  "H3" => [SeatId("default")],
+};
+
+// helpers
+rule id_ok(id: Text): Bool =
+  id == "H6" or id == "H3";
+
+rule sender_ok(id: Text, from: SeatId): Bool =
+  any(handoff_senders(id), |s| s == from);
+
+rule receiver_ok(id: Text, to: SeatId): Bool =
+  any(handoff_receivers(id), |r| r == to);
+
+rule required_fields(id: Text): List<Text> =
+  base_fields ++ handoff_extra(id);
+
+rule fields_ok(req: Handoff): Bool =
+  let req_fields = req.fields;
+  let req_names = map(req_fields, |f| f.name);
+  all(required_fields(req.handoff), |name|
+    any(req_fields, |f| f.name == name and f.value != "")
+  );
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (id_ok(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "rule-1",
+          text: "unknown handoff id {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "rule-2",
+          text: "sender {from} not allowed for handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "rule-3",
+          text: "receiver {to} not allowed for handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not (fields_ok(Handoff { handoff, from, to, fields })) then
+        Deny { reasons: [Reason {
+          clause: "rule-4",
+          text: "missing or empty required fields for handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

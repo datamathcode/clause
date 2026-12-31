@@ -1,0 +1,132 @@
+lang 1
+program has_sop_001_handoff
+
+// basic types
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// handoff definition
+record HandoffDef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+
+// constant data
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+];
+
+const handoff_defs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: [],
+  },
+  HandoffDef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// helpers
+rule find_def(id: Text): Option<HandoffDef> =
+  find(handoff_defs, |d| d.id == id);
+
+rule field_by_name(name: Text, xs: List<Field>): Option<Field> =
+  find(xs, |f| f.name == name);
+
+rule all_required_present(r: Request.Handoff, def: HandoffDef): Bool =
+  let required: List<Text> = base_fields ++ def.extra;
+  all(required, |nm| {
+    match field_by_name(nm, r.fields) {
+      Some { value } => value != "",
+      None => false,
+    }
+  });
+
+rule check_id(r: Request.Handoff): Verdict =
+  match find_def(r.handoff) {
+    Some { id } => Allow,
+    None => Deny {
+      reasons: [Reason {
+        clause: "hand-off-id",
+        text: "unknown handoff id {r.handoff}",
+        evidence: ["{r.handoff}"],
+      }]
+    },
+  };
+
+rule check_from(r: Request.Handoff, def: HandoffDef): Verdict =
+  if contains(def.froms, r.from) then Allow else
+    Deny {
+      reasons: [Reason {
+        clause: "hand-off-from",
+        text: "sender {r.from} not allowed for handoff {r.handoff}",
+        evidence: ["{r.from}"],
+      }]
+    };
+
+rule check_to(r: Request.Handoff, def: HandoffDef): Verdict =
+  if contains(def.tos, r.to) then Allow else
+    Deny {
+      reasons: [Reason {
+        clause: "hand-off-to",
+        text: "receiver {r.to} not allowed for handoff {r.handoff}",
+        evidence: ["{r.to}"],
+      }]
+    };
+
+rule check_fields(r: Request.Handoff, def: HandoffDef): Verdict =
+  if all_required_present(r, def) then Allow else
+    Deny {
+      reasons: [Reason {
+        clause: "hand-off-fields",
+        text: "missing or empty required field for handoff {r.handoff}",
+        evidence: [],
+      }]
+    };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // step 1
+      match find_def(handoff) {
+        None => check_id(r),
+        Some def => {
+          // step 2
+          match check_from(r, def) {
+            Allow => {
+              // step 3
+              match check_to(r, def) {
+                Allow => {
+                  // step 4
+                  check_fields(r, def)
+                },
+                deny => deny,
+              }
+            },
+            deny => deny,
+          }
+        },
+      }
+    },
+  };

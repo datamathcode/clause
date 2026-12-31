@@ -1,0 +1,118 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// request shape
+record Field {
+  name: Text,
+  value: Text,
+}
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+
+// handoff definitions
+record HandoffSpec {
+  id: Text,
+  senders: List<Text>,
+  receivers: List<Text>,
+  extra: List<Text>,
+}
+const handoffs: List<HandoffSpec> = [
+  HandoffSpec {
+    id: "H6",
+    senders: ["ml-research"],
+    receivers: ["default"],
+    extra: [],
+  },
+  HandoffSpec {
+    id: "H3",
+    senders: ["cody"],
+    receivers: ["default"],
+    extra: ["approval"],
+  },
+]
+
+// utility: find spec by id
+rule find_spec(id: Text): Option<HandoffSpec> =
+  find(handoffs, |h| h.id == id)
+
+// utility: check field present with non‑empty value
+rule field_ok(name: Text, xs: List<Field>): Bool =
+  any(xs, |f| f.name == name and f.value != "")
+
+// rule 1: handoff id declared
+rule rule1(r: Request.Handoff): Option<Reason> =
+  match find_spec(r.handoff) {
+    Some { value: _ } => None,
+    None => Some { value: Reason {
+      clause: "rule1",
+      text: "unknown handoff id {r.handoff}",
+      evidence: [r.handoff],
+    } },
+  }
+
+// rule 2: from is allowed sender
+rule rule2(r: Request.Handoff, spec: HandoffSpec): Option<Reason> =
+  if contains(spec.senders, r.from) then None
+  else Some { value: Reason {
+    clause: "rule2",
+    text: "sender {r.from} not allowed for handoff {r.handoff}",
+    evidence: [r.from],
+  } }
+
+// rule 3: to is allowed receiver
+rule rule3(r: Request.Handoff, spec: HandoffSpec): Option<Reason> =
+  if contains(spec.receivers, r.to) then None
+  else Some { value: Reason {
+    clause: "rule3",
+    text: "receiver {r.to} not allowed for handoff {r.handoff}",
+    evidence: [r.to],
+  } }
+
+// rule 4: required fields present
+rule rule4(r: Request.Handoff, spec: HandoffSpec): Option<Reason> =
+  let base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+  let required: List<Text> = base ++ spec.extra;
+  if all(required, |n| field_ok(n, r.fields)) then None
+  else Some { value: Reason {
+    clause: "rule4",
+    text: "missing or empty required field for handoff {r.handoff}",
+    evidence: [],
+  } }
+
+// main decision
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let spec_opt = find_spec(handoff);
+      match spec_opt {
+        None => Deny { reasons: [Reason {
+          clause: "rule1",
+          text: "unknown handoff id {handoff}",
+          evidence: [handoff],
+        }] },
+        Some { value: spec } => {
+          // collect possible denial reasons
+          let r1 = rule2(r, spec);
+          let r2 = rule3(r, spec);
+          let r3 = rule4(r, spec);
+          match r1 {
+            Some { value: reason } => Deny { reasons: [reason] },
+            None => match r2 {
+              Some { value: reason } => Deny { reasons: [reason] },
+              None => match r3 {
+                Some { value: reason } => Deny { reasons: [reason] },
+                None => Allow,
+              },
+            },
+          }
+        },
+      },
+  };
+```

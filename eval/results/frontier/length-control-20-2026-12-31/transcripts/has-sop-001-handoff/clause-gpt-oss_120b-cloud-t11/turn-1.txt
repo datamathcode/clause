@@ -1,0 +1,141 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+// handoff definitions
+enum HandoffDef {
+  H6 {
+    senders: List<SeatId>,
+    receivers: List<SeatId>,
+    extra: List<Text>,
+  },
+  H3 {
+    senders: List<SeatId>,
+    receivers: List<SeatId>,
+    extra: List<Text>,
+  },
+}
+
+const handoff_defs: List<HandoffDef> = [
+  H6 {
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  H3 {
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// helpers
+rule get_def(id: Text): Option<HandoffDef> =
+  find(handoff_defs, |d| match d {
+    H6 { } => id == "H6",
+    H3 { } => id == "H3",
+  });
+
+rule required_fields(id: Text): List<Text> =
+  match get_def(id) {
+    Some { value: def } =>
+      match def {
+        H6 { extra } => base_fields + extra,
+        H3 { extra } => base_fields + extra,
+      },
+    None => [],
+  };
+
+rule field_present(name: Text, fields: List<Field>): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule rule_id_exists(r: Request.Handoff): Bool =
+  get_def(r.handoff) != None;
+
+rule rule_sender_ok(r: Request.Handoff): Bool =
+  match get_def(r.handoff) {
+    Some { value: def } =>
+      match def {
+        H6 { senders } => contains(senders, r.from),
+        H3 { senders } => contains(senders, r.from),
+      },
+    None => false,
+  };
+
+rule rule_receiver_ok(r: Request.Handoff): Bool =
+  match get_def(r.handoff) {
+    Some { value: def } =>
+      match def {
+        H6 { receivers } => contains(receivers, r.to),
+        H3 { receivers } => contains(receivers, r.to),
+      },
+    None => false,
+  };
+
+rule rule_fields_ok(r: Request.Handoff): Bool =
+  let req = required_fields(r.handoff);
+  all(req, |name| field_present(name, r.fields));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not rule_id_exists(r) then
+        Deny { reasons: [Reason {
+          clause: "rule_id_exists",
+          text: "hand off id {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not rule_sender_ok(r) then
+        Deny { reasons: [Reason {
+          clause: "rule_sender_ok",
+          text: "sender {from} not allowed for handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if not rule_receiver_ok(r) then
+        Deny { reasons: [Reason {
+          clause: "rule_receiver_ok",
+          text: "receiver {to} not allowed for handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not rule_fields_ok(r) then
+        Deny { reasons: [Reason {
+          clause: "rule_fields_ok",
+          text: "required fields missing or empty for handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

@@ -1,0 +1,72 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_extra: List<Text> = ["approval"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule has_all(fields: List<Field>, extra: List<Text>): Bool =
+  all(base_fields, |n| field_ok(fields, n)) and all(extra, |n| field_ok(fields, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if handoff == "H6" then
+        if from != SeatId("ml-research") then
+          Deny { reasons: [Reason {
+            clause: "bad-sender",
+            text: "seat {from} may not send H6",
+            evidence: ["{from}"],
+          }] }
+        else if to != SeatId("default") then
+          Deny { reasons: [Reason {
+            clause: "bad-receiver",
+            text: "seat {to} may not receive H6",
+            evidence: ["{to}"],
+          }] }
+        else if not (has_all(fields, [])) then
+          Deny { reasons: [Reason {
+            clause: "missing-field",
+            text: "H6 is missing a required base field with a non-empty value",
+            evidence: [],
+          }] }
+        else Allow
+      else
+        if from != SeatId("cody") then
+          Deny { reasons: [Reason {
+            clause: "bad-sender",
+            text: "seat {from} may not send H3",
+            evidence: ["{from}"],
+          }] }
+        else if to != SeatId("default") then
+          Deny { reasons: [Reason {
+            clause: "bad-receiver",
+            text: "seat {to} may not receive H3",
+            evidence: ["{to}"],
+          }] }
+        else if not (has_all(fields, h3_extra)) then
+          Deny { reasons: [Reason {
+            clause: "missing-field",
+            text: "H3 is missing a required field with a non-empty value",
+            evidence: [],
+          }] }
+        else Allow,
+  };
+```

@@ -1,0 +1,94 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+record HandoffInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: [],
+  },
+  HandoffInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id);
+
+rule field_value(name: Text, xs: List<Field>): Option<Text> =
+  match find(xs, |f| f.name == name) {
+    Some { value } => Some { value: value },
+    None => None,
+  };
+
+rule has_nonempty(name: Text, xs: List<Field>): Bool =
+  match field_value(name, xs) {
+    Some { value } => value != "",
+    None => false,
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find_handoff(handoff) {
+        None =>
+          Deny { reasons: [Reason {
+            clause: "rule1",
+            text: "unknown handoff {handoff}",
+            evidence: ["{handoff}"],
+          }] },
+        Some { froms, tos, extra } =>
+          if not (contains(froms, from)) then
+            Deny { reasons: [Reason {
+              clause: "rule2",
+              text: "sender {from} not allowed for handoff {handoff}",
+              evidence: ["{from}"],
+            }] }
+          else if not (contains(tos, to)) then
+            Deny { reasons: [Reason {
+              clause: "rule3",
+              text: "receiver {to} not allowed for handoff {handoff}",
+              evidence: ["{to}"],
+            }] }
+          else
+            let required: List<Text> = base_fields + extra;
+            if not (all(required, |name| has_nonempty(name, fields))) then
+              Deny { reasons: [Reason {
+                clause: "rule4",
+                text: "missing or empty required field for handoff {handoff}",
+                evidence: ["{handoff}"],
+              }] }
+            else Allow,
+      },
+  };
+```

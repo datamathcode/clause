@@ -1,0 +1,79 @@
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+rule seat_ok(s: SeatId): Bool = contains(seats, s);
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule required_fields(id: Text): List<Text> =
+  if id == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else
+    ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule fields_ok(id: Text, fields: List<Field>): Bool =
+  all(required_fields(id), |name| field_present(fields, name));
+
+rule deny(clause_name: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: clause_name,
+    text: text,
+    evidence: evidence,
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let declared: Bool = handoff == "H6" or handoff == "H3";
+      let from_ok: Bool =
+        if handoff == "H6" then from == SeatId("ml-research")
+        else if handoff == "H3" then from == SeatId("cody")
+        else false;
+      let to_ok: Bool =
+        if handoff == "H6" then to == SeatId("default")
+        else if handoff == "H3" then to == SeatId("default")
+        else false;
+      if not declared then
+        deny("handoff-undeclared",
+             "handoff {handoff} is not declared",
+             ["{handoff}"])
+      else if not seat_ok(from) then
+        deny("handoff-from-seat",
+             "sender seat {from} is not a known seat",
+             ["{from}"])
+      else if not seat_ok(to) then
+        deny("handoff-to-seat",
+             "receiver seat {to} is not a known seat",
+             ["{to}"])
+      else if not from_ok then
+        deny("handoff-from",
+             "seat {from} may not send handoff {handoff}",
+             ["{from}", "{handoff}"])
+      else if not to_ok then
+        deny("handoff-to",
+             "handoff {handoff} may not be sent to seat {to}",
+             ["{handoff}", "{to}"])
+      else if not fields_ok(handoff, fields) then
+        deny("handoff-fields",
+             "handoff {handoff} is missing required fields or has empty values",
+             ["{handoff}"])
+      else Allow;
+    }
+  };

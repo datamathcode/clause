@@ -1,0 +1,91 @@
+The program decodes the `Handoff` request, then checks the four rules in order: declared id, sender, receiver, and required fields (base plus H3's `approval`), denying with a named clause for each failure.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule check_handoff(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if handoff != "H6" and handoff != "H3" then
+    Deny { reasons: [Reason {
+      clause: "handoff-id-unknown",
+      text: "handoff {handoff} is not declared",
+      evidence: ["{handoff}"],
+    }] }
+  else if handoff == "H6" and from != SeatId("ml-research") then
+    Deny { reasons: [Reason {
+      clause: "handoff-from-mismatch",
+      text: "handoff {handoff} does not allow sender {from}",
+      evidence: ["{from}"],
+    }] }
+  else if handoff == "H6" and to != SeatId("default") then
+    Deny { reasons: [Reason {
+      clause: "handoff-to-mismatch",
+      text: "handoff {handoff} does not allow receiver {to}",
+      evidence: ["{to}"],
+    }] }
+  else if handoff == "H3" and from != SeatId("cody") then
+    Deny { reasons: [Reason {
+      clause: "handoff-from-mismatch",
+      text: "handoff {handoff} does not allow sender {from}",
+      evidence: ["{from}"],
+    }] }
+  else if handoff == "H3" and to != SeatId("default") then
+    Deny { reasons: [Reason {
+      clause: "handoff-to-mismatch",
+      text: "handoff {handoff} does not allow receiver {to}",
+      evidence: ["{to}"],
+    }] }
+  else if not (has_field(fields, "artifact")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field artifact",
+      evidence: ["artifact"],
+    }] }
+  else if not (has_field(fields, "check")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field check",
+      evidence: ["check"],
+    }] }
+  else if not (has_field(fields, "owner")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field owner",
+      evidence: ["owner"],
+    }] }
+  else if not (has_field(fields, "check_time")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field check_time",
+      evidence: ["check_time"],
+    }] }
+  else if not (has_field(fields, "risk_class")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field risk_class",
+      evidence: ["risk_class"],
+    }] }
+  else if handoff == "H3" and not (has_field(fields, "approval")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field-missing",
+      text: "handoff {handoff} is missing field approval",
+      evidence: ["approval"],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => check_handoff(handoff, from, to, fields),
+  };
+```

@@ -1,0 +1,63 @@
+lang 1
+program has_sop_001_handoff
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule valid_handoff(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule valid_from(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then from == "ml-research"
+  else if handoff == "H3" then from == "cody"
+  else false;
+
+rule valid_to(handoff: Text, to: Text): Bool =
+  (handoff == "H6" or handoff == "H3") and to == "default";
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else if handoff == "H3" then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else [];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_present(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |r| field_present(fields, r));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (valid_handoff(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (valid_from(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "invalid-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if not (valid_to(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "invalid-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not (all_present(fields, required_fields(handoff))) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff {handoff} is missing a required field",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };

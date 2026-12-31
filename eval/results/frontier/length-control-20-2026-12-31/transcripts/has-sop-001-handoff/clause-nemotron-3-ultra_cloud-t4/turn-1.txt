@@ -1,0 +1,81 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  }
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const h3_all_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule has_nonempty_value(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value != "",
+    None => false
+  };
+
+rule all_fields_present(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |name| has_nonempty_value(fields, name));
+
+rule validate_handoff_id(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule validate_from(handoff: Text, from: SeatId): Bool =
+  if handoff == "H6" then from == SeatId("ml-research")
+  else if handoff == "H3" then from == SeatId("cody")
+  else false;
+
+rule validate_to(handoff: Text, to: SeatId): Bool =
+  if handoff == "H6" then to == SeatId("default")
+  else if handoff == "H3" then to == SeatId("default")
+  else false;
+
+rule validate_fields(handoff: Text, fields: List<Field>): Bool =
+  if handoff == "H6" then all_fields_present(fields, base_fields)
+  else if handoff == "H3" then all_fields_present(fields, h3_all_fields)
+  else false;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (validate_handoff_id(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "unknown handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (validate_from(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (validate_to(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{handoff}", "{to}"],
+        }] }
+      else if not (validate_fields(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {handoff} is missing required fields",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

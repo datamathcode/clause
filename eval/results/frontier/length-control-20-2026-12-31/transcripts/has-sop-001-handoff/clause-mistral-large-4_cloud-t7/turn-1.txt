@@ -1,0 +1,64 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+rule declared_handoff(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule sender_ok(handoff: Text, from: SeatId): Bool =
+  if handoff == "H6" then from == SeatId("ml-research")
+  else if handoff == "H3" then from == SeatId("cody")
+  else false;
+
+rule receiver_ok(to: SeatId): Bool =
+  to == SeatId("default");
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule fields_ok(handoff: Text, fields: List<Field>): Bool =
+  has_field(fields, "artifact")
+  and has_field(fields, "check")
+  and has_field(fields, "owner")
+  and has_field(fields, "check_time")
+  and has_field(fields, "risk_class")
+  and (if handoff == "H3" then has_field(fields, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared_handoff(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff id {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "bad-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (receiver_ok(to)) then
+        Deny { reasons: [Reason {
+          clause: "bad-receiver",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff {handoff} is missing a required non-empty field",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

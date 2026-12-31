@@ -1,0 +1,61 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule base_ok(fs: List<Field>): Bool =
+  has_field(fs, "artifact") and has_field(fs, "check") and has_field(fs, "owner")
+  and has_field(fs, "check_time") and has_field(fs, "risk_class");
+
+rule d_undeclared(h: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-undeclared",
+    text: "handoff {h} is not declared",
+    evidence: [h],
+  }] };
+
+rule d_from(h: Text, f: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {f} may not send handoff {h}",
+    evidence: [h, f],
+  }] };
+
+rule d_to(h: Text, t: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {t} may not receive handoff {h}",
+    evidence: [h, t],
+  }] };
+
+rule d_fields(h: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {h} is missing required fields",
+    evidence: [h],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then d_from(handoff, from)
+        else if to != "default" then d_to(handoff, to)
+        else if not base_ok(fields) then d_fields(handoff)
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then d_from(handoff, from)
+        else if to != "default" then d_to(handoff, to)
+        else if not (base_ok(fields) and has_field(fields, "approval")) then d_fields(handoff)
+        else Allow
+      else d_undeclared(handoff),
+  };
+```

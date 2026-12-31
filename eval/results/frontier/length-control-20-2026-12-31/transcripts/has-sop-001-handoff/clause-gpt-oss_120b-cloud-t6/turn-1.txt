@@ -1,0 +1,126 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+// Handoff definitions
+record HandoffDef {
+  id: Text,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+// All handoffs
+const handoffs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  HandoffDef {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: [Text("approval")],
+  },
+];
+
+// Helpers
+rule find_handoff(id: Text): Option<HandoffDef> =
+  find(handoffs, |h| h.id == id);
+
+rule find_field(name: Text, xs: List<Field>): Option<Field> =
+  find(xs, |f| f.name == name);
+
+rule all_required_present(def: HandoffDef, xs: List<Field>): Bool =
+  all(
+    // combine base and extra fields
+    base_fields ++ def.extra,
+    |fname| match find_field(fname, xs) {
+      Some { value } => value != "",
+    }
+  );
+
+rule deny_reason(rule_id: Text, msg: Text, ev: List<Text>): Verdict =
+  Deny {
+    reasons: [Reason {
+      clause: rule_id,
+      text: msg,
+      evidence: ev,
+    }]
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // 1. handoff must be declared
+      let hdef_opt: Option<HandoffDef> = find_handoff(handoff);
+      match hdef_opt {
+        None => deny_reason(
+          "rule-1",
+          "unknown handoff id `{handoff}`",
+          ["{handoff}"]
+        ),
+        Some { id, senders, receivers, extra } => {
+          // 2. from must be allowed sender
+          if not (contains(senders, from)) then
+            deny_reason(
+              "rule-2",
+              "sender `{from}` not allowed for handoff `{handoff}`",
+              ["{from}", "{handoff}"]
+            )
+          // 3. to must be allowed receiver
+          else if not (contains(receivers, to)) then
+            deny_reason(
+              "rule-3",
+              "receiver `{to}` not allowed for handoff `{handoff}`",
+              ["{to}", "{handoff}"]
+            )
+          // 4. all required fields present with non‑empty values
+          else if not (all_required_present(
+                     HandoffDef { id, senders, receivers, extra },
+                     fields)) then
+            deny_reason(
+              "rule-4",
+              "missing or empty required field for handoff `{handoff}`",
+              ["{handoff}"]
+            )
+          else Allow
+        }
+      }
+    }
+  };
+```

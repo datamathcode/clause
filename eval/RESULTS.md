@@ -722,6 +722,48 @@ level on a 199-line contract; three sit between 45% and 70%; one never compiles.
 length curve (81% → 57% → 52% as contracts grow) is unaffected — it used 42 trials
 per arm — but every per-model sentence built on n=3 is hereby withdrawn.
 
+### The length lever, tested directly: it is real, and it is a middle-tier lever
+
+`results/frontier/length-control-20-2026-12-31/` against `parity-20-2026-12-31/`.
+Same domain, same brands, same style, same four rules — the control is the frontier
+contract **sliced down to its `Handoff` variant**, 199 lines to **86** (−57%), all
+eight surviving fixtures producing identical verdicts. Seven models, twenty one-turn
+trials each, so the two runs differ only in how much contract there is.
+
+| model | 199 lines | 86 lines | Δ | CIs separate? |
+|---|---|---|---|---|
+| deepseek-v4.1-flash | 19/20 (95%) | 20/20 (100%) | +1pp | no (ceiling) |
+| kimi-k3 | 16/20 (80%) | 20/20 (100%) | +4pp | no |
+| mistral-large-4 | 14/20 (70%) | 20/20 (100%) | +6pp | no |
+| glm-5.3 | 11/20 (55%) | 8/20 (40%) | −3pp | no (noise) |
+| minimax-m3 | 9/20 (45%) | **19/20 (95%)** | **+50pp** | **yes** |
+| nemotron-3-ultra | 4/20 (20%) | 9/20 (45%) | +5pp | no |
+| gpt-oss:120b | 0/20 (0%) | 0/20 (0%) | 0 | — |
+| **aggregate** | **73/140 (52%)** | **96/140 (69%)** | **+16pp** | **yes (44–60 vs 60–76)** |
+
+This is the first intervention in the programme to move the aggregate with
+non-overlapping intervals. Three things are worth separating from it:
+
+- **It is a middle-tier lever.** `minimax` moves from 45% to 95% — it was a model
+  that could write the contract but not this much of it. `mistral`, `kimi` and
+  `nemotron` move up too. Against that: **`gpt-oss` stays at 0/20 under both
+  sizes**, so its failure is not length; and `glm` does not improve at all, going
+  55% → 40% (inside noise, but emphatically not a gain). Size governs the middle of
+  the distribution and leaves the floor where it is.
+- **It is consistent with the length curve, not a contradiction of it.** 81% at 98
+  lines, 57% at 183, 52% at 199; halving the frontier contract recovers 17 points.
+- **The confound is stated, not hidden.** The control changes *size and concept
+  count together* — one request kind instead of three, two handoffs instead of
+  three rule sets. "Fewer lines" and "fewer ideas" cannot be separated by this
+  task alone. Separating them needs a verbose-equivalent control: the same four
+  rules, deliberately long.
+
+**The practical reading.** A model that can author a small contract often cannot
+author the same rules plus two more; so decomposition is a real lever, and it is a
+lever on the *authoring* side — how a contract is scoped — rather than on the
+grammar. That is the first evidence that the interface advice ("attack the
+interface, not the syntax") has a measurable payoff.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

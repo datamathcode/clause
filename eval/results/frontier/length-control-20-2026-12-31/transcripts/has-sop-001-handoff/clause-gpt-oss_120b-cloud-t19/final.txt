@@ -1,0 +1,88 @@
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// base fields required for every handoff
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// handoff definitions
+record HandoffInfo {
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+rule info(id: Text): Option<HandoffInfo> =
+  match id {
+    "H6" => Some { value: HandoffInfo {
+      senders: [SeatId("ml-research")],
+      receivers: [SeatId("default")],
+      extra: [],
+    } },
+    "H3" => Some { value: HandoffInfo {
+      senders: [SeatId("cody")],
+      receivers: [SeatId("default")],
+      extra: ["approval"],
+    } },
+    _ => None,
+  };
+
+rule rule1_id_exists(r: Request.Handoff): Bool =
+  match info(r.handoff) {
+    Some { value: _ } => true,
+    None => false,
+  };
+
+rule rule2_sender(r: Request.Handoff, info: HandoffInfo): Bool =
+  contains(info.senders, r.from);
+
+rule rule3_receiver(r: Request.Handoff, info: HandoffInfo): Bool =
+  contains(info.receivers, r.to);
+
+rule all_required_fields_present(r: Request.Handoff, info: HandoffInfo): Bool =
+  let required: List<Text> = base_fields + info.extra;
+  all(required, |name|
+    match find(r.fields, |f| f.name == name) {
+      Some { value: f } => f.value != "",
+      None => false,
+    }
+  );
+
+rule deny(reason_clause: Text, r: Request.Handoff): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: "denied by " ++ reason_clause,
+    evidence: [],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let opt_info = info(handoff);
+      match opt_info {
+        Some { value: info } =>
+          if not (rule2_sender(r, info)) then
+            deny("rule2_sender", r)
+          else if not (rule3_receiver(r, info)) then
+            deny("rule3_receiver", r)
+          else if not (all_required_fields_present(r, info)) then
+            deny("rule4_fields", r)
+          else Allow,
+        None => deny("rule1_id_exists", r),
+      },
+  };

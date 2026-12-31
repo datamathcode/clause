@@ -1,0 +1,64 @@
+lang 1
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule check_all(fs: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fs, n));
+
+rule base_ok(fs: List<Field>): Bool =
+  check_all(fs, ["artifact", "check", "owner", "check_time", "risk_class"]);
+
+rule h3_ok(fs: List<Field>): Bool =
+  check_all(fs, ["artifact", "check", "owner", "check_time", "risk_class", "approval"]);
+
+rule deny_from(handoff: Text, from: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: ["{handoff}", "{from}"],
+  }] };
+
+rule deny_to(handoff: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "handoff {handoff} may not be sent to seat {to}",
+    evidence: ["{handoff}", "{to}"],
+  }] };
+
+rule deny_fields(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing required fields or has empty values",
+    evidence: ["{handoff}"],
+  }] };
+
+rule deny_unknown(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-unknown",
+    text: "handoff {handoff} is not declared",
+    evidence: ["{handoff}"],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then deny_from(handoff, from)
+        else if to != "default" then deny_to(handoff, to)
+        else if not base_ok(fields) then deny_fields(handoff)
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then deny_from(handoff, from)
+        else if to != "default" then deny_to(handoff, to)
+        else if not h3_ok(fields) then deny_fields(handoff)
+        else Allow
+      else deny_unknown(handoff),
+  };

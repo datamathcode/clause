@@ -1,0 +1,117 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// brand for seats
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// request shape
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// handoff definitions
+record HandoffInfo {
+  id: Text,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+// the two handoffs
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  HandoffInfo {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// find handoff info by id
+rule find_info(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id);
+
+// check that a seat is in a list
+rule in_list(x: SeatId, xs: List<SeatId>): Bool = contains(xs, x);
+
+// check that a field with given name exists and has non‑empty value
+rule field_ok(name: Text, fs: List<Field>): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+
+// collect missing base fields
+rule missing_base(fs: List<Field>): List<Text> =
+  filter(["artifact", "check", "owner", "check_time", "risk_class"], |n|
+    not field_ok(n, fs));
+
+// collect missing extra fields
+rule missing_extra(extra: List<Text>, fs: List<Field>): List<Text> =
+  filter(extra, |n| not field_ok(n, fs));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let info_opt: Option<HandoffInfo> = find_info(handoff);
+      match info_opt {
+        None => Deny {
+          reasons: [Reason {
+            clause: "rule-1",
+            text: "unknown handoff id {handoff}",
+            evidence: [handoff],
+          }]
+        },
+        Some { value: info } => {
+          // rule 2
+          if not in_list(from, info.senders) then
+            Deny {
+              reasons: [Reason {
+                clause: "rule-2",
+                text: "sender {from} not allowed for handoff {handoff}",
+                evidence: [from],
+              }]
+            }
+          // rule 3
+          else if not in_list(to, info.receivers) then
+            Deny {
+              reasons: [Reason {
+                clause: "rule-3",
+                text: "receiver {to} not allowed for handoff {handoff}",
+                evidence: [to],
+              }]
+            }
+          // rule 4
+          else {
+            let missing_base_fields = missing_base(fields);
+            let missing_extra_fields = missing_extra(info.extra, fields);
+            let all_missing = missing_base_fields ++ missing_extra_fields;
+            if len(all_missing) > 0 then
+              Deny {
+                reasons: [Reason {
+                  clause: "rule-4",
+                  text: "missing required fields {all_missing}",
+                  evidence: all_missing,
+                }]
+              }
+            else Allow
+          }
+        }
+      }
+    }
+  };
+```

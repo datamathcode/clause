@@ -1,0 +1,71 @@
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+const known_handoffs: List<Text> = ["H6", "H3"];
+
+rule expected_from(h: Text): SeatId =
+  if h == "H6" then SeatId("ml-research")
+  else if h == "H3" then SeatId("cody")
+  else SeatId("invalid");  // will never match a valid request
+
+rule expected_to(h: Text): SeatId = SeatId("default");
+
+rule required_names(h: Text): List<Text> =
+  if h == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else if h == "H3" then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else [];
+
+rule field_present(fields: List<Field>, n: Text): Bool =
+  match find(fields, |f| f.name == n) {
+    Some { value } => value != "",
+    None => false,
+  };
+
+rule all_fields_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (contains(known_handoffs, handoff)) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-id",
+          text: "unknown handoff id {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else if from != expected_from(handoff) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-from",
+          text: "invalid sender {from} for handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if to != expected_to(handoff) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-to",
+          text: "invalid receiver {to} for handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not (all_fields_present(fields, required_names(handoff))) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-fields",
+          text: "missing or empty required fields for handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };

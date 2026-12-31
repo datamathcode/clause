@@ -1,0 +1,113 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record Field { name: Text, value: Text }
+
+// Handoff metadata
+record HandoffInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>,
+}
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: [],
+  },
+  HandoffInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"],
+  },
+];
+
+// Helpers
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id);
+
+rule seat_in_list(s: SeatId, lst: List<SeatId>): Bool =
+  contains(lst, s);
+
+rule required_names(info: HandoffInfo): List<Text> =
+  base_fields ++ info.extras;
+
+rule has_required_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_required_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_required_field(fields, n));
+
+rule deny(reason_clause: Text, msg: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: msg,
+    evidence: ev,
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let maybe_info: Option<HandoffInfo> = find_handoff(handoff);
+      match maybe_info {
+        Some { value: info } => {
+          if not seat_in_list(from, info.froms) then
+            deny("hand-off-from",
+                 "sender {from} not allowed for handoff {handoff}",
+                 ["{from}"])
+          else if not seat_in_list(to, info.tos) then
+            deny("hand-off-to",
+                 "receiver {to} not allowed for handoff {handoff}",
+                 ["{to}"])
+          else {
+            let req: List<Text> = required_names(info);
+            if not all_required_present(fields, req) then
+              deny("hand-off-fields",
+                   "missing or empty required fields for handoff {handoff}",
+                   [])
+            else Allow
+          }
+        },
+        None => deny("hand-off-id",
+                     "unknown handoff id {handoff}",
+                     ["{handoff}"]),
+      }
+    },
+  };
+```

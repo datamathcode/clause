@@ -1,0 +1,90 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+// basic types
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// handoff definitions
+record HandoffSpec {
+  id: Text,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+// the two handoffs
+const handoffs: List<HandoffSpec> = [
+  HandoffSpec {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  HandoffSpec {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// lookup a handoff spec by id, returns Option<HandoffSpec>
+rule get_spec(id: Text): Option<HandoffSpec> =
+  find(handoffs, |h| h.id == id);
+
+// check that a list of required names appear with non‑empty values
+rule fields_ok(required: List<Text>, flds: List<Field>): Bool =
+  all(required, |n|
+    any(flds, |f| f.name == n and f.value != "")
+  );
+
+// rule to produce a denial reason
+rule deny(reason_clause: Text, reason_text: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: reason_text,
+    evidence: [],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let spec_opt: Option<HandoffSpec> = get_spec(handoff);
+      match spec_opt {
+        None => deny("hand-off-id", "unknown handoff id {handoff}"),
+        Some { value: spec } => {
+          // rule 2: sender
+          if not (contains(spec.senders, from)) then
+            deny("hand-off-from", "sender {from} not allowed for handoff {handoff}")
+          // rule 3: receiver
+          else if not (contains(spec.receivers, to)) then
+            deny("hand-off-to", "receiver {to} not allowed for handoff {handoff}")
+          // rule 4: required fields (base + extra)
+          else {
+            let base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+            let required: List<Text> = base + spec.extra;
+            if not (fields_ok(required, fields)) then
+              deny("hand-off-fields", "missing or empty required fields for handoff {handoff}")
+            else Allow
+          }
+        }
+      }
+    }
+  };
+```
