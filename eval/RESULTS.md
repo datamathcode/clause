@@ -462,20 +462,26 @@ Repair is the one lever the data supports: glm goes 4/9 -> 9/9 and nemotron 2/9 
 8/9 purely by acting on diagnostics, while gpt-oss, which ignores them, never
 converges. So the loop was measured directly.
 
-**Fix coverage is 6%.** Across 130 stored turn-1 programs from the three-contract
-run and the compaction sweep, the failures produced 82 diagnostics, and 5 of them
-carry a machine-applicable `fix` — all of them `E3013`. The spec (§7, R3 and the
-code map) says `fix` is populated for `E2041`, `E2001`, `E2003`, `E2007` and
-`E3006`, and the CLI loop (`--fix`, `--dry-run`, `fix/v1`) exists; the payloads for
-four of those codes do not. That is spec-code drift on a headline promise
-("every defect localised to one span, with a machine-applicable fix").
+**Fix coverage in real failures is 2%, and that is correct behaviour.** Of 55 stored
+failing programs, running the fix loop to exhaustion makes **1** clean. An earlier
+draft of this section called that spec-code drift; it is not — `E2041`, `E2001`,
+`E2003`, `E2007` and `E3006` all populate `fix`, and `tests/test_fix.py` covers
+them. The payloads are absent on our failures because the names are not typos:
+`approver`, `action`, `target` and `rollback` are structural mistakes, and R3
+("`fix` is present iff the repair is unambiguous") correctly declines them.
 
-**Populating them would not close the loop either.** The same 82 diagnostics are
-dominated by `E1001` (36, syntax) and `E3001` (14, type mismatch) — classes the
-spec deliberately leaves message-only because the repair is not unambiguous. The
-rename-style fixes the code map promises cover 23 of 82, and on the observed cases
-the names are not near-misses (`approver`, `action`, `target`, `rollback` are
-structural mistakes, not typos).
+The audit did find a real defect in the helper. It scored candidates with
+`difflib`'s similarity ratio at a 0.6 cutoff, which is length-biased: `action`
+scored 0.67 against `action_taken` and would have been "repaired" into a different
+field. `_nearest` now uses a bounded Levenshtein distance (≤ 2 edits, strictly
+closer than every other candidate), so `nmae`→`name` still fires while
+`action`→`action_taken` and `target`→`target_ref` do not. Two tests pin the
+negative side of R3 — a different word, and two equally close candidates.
+
+**And even a complete typo repair would not close the loop.** The same 82
+diagnostics are dominated by `E1001` (36, syntax) and `E3001` (14, type mismatch) —
+classes the spec deliberately leaves message-only because the repair is not
+unambiguous. The five fix-bearing codes cover 23 of the 82.
 
 **So the cost is re-emission, not the absence of fixes.** Every repair turn sends
 the whole program back to the model. A prototype repair protocol was built where
