@@ -51,7 +51,7 @@ clause check examples/has-sop-001.clause examples/request-deny.json
 ```
 
 A request that does not match the contract's `Request` type never reaches a
-rule — the boundary decoder refuses it with exit code `3` and a `D1xxx`
+rule. The boundary decoder refuses it with exit code `3` and a `D1xxx`
 diagnostic on stderr:
 
 ```sh
@@ -62,26 +62,25 @@ clause check examples/has-sop-001.clause examples/request-unknown-field.json
 
 | exit code | meaning |
 |---|---|
-| `0` | `allow` — the request passes |
-| `1` | `needs_approval` — a person must look before it stands |
-| `2` | `deny` — the request is refused |
-| `3` | compile or decode error — diagnostics on stderr |
+| `0` | `allow`: the request passes |
+| `1` | `needs_approval`: a person must look before it stands |
+| `2` | `deny`: the request is refused |
+| `3` | compile or decode error; diagnostics on stderr |
 
 ## What a verdict carries
 
 A verdict is `verdict/v1`:
 
-- `verdict` — `allow`, `needs_approval` or `deny`;
-- `reasons` — for `needs_approval` and `deny`: the `clause` that fired, a readable
+- `verdict`: `allow`, `needs_approval` or `deny`;
+- `reasons`, for `needs_approval` and `deny`: the `clause` that fired, a readable
   `text`, and the `evidence` it was decided on;
-- `proof` — the contract name and `lang`, the SHA-256 of the contract and of the
+- `proof`: the contract name and `lang`, the SHA-256 of the contract and of the
   request, and the `checker` version.
 
-Hashes are of the file as given: format a contract to canonical form
-(`clause fmt`) before hashing and two semantically identical contracts hash the
-same.
+Hashes cover the file as given. Run `clause fmt` before hashing and two
+semantically identical contracts hash the same.
 
 ## Next
 
-- [The language](/docs/language/) — syntax, types, rules, effects.
-- [CLI reference](/docs/cli/) — every command.
+- [The language](/docs/language/): syntax, types, rules, effects.
+- [CLI reference](/docs/cli/): every command.

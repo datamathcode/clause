@@ -207,9 +207,9 @@
      "text": "Example session"
     },
     {
-     "id": "when-not-to-use-mcp",
+     "id": "from-a-shell-instead",
      "level": 2,
-     "text": "When not to use MCP"
+     "text": "From a shell instead"
     }
    ],
    "title": "MCP server",
@@ -221,12 +221,12 @@
     {
      "id": "diagsv1-the-stream",
      "level": 2,
-     "text": "diags/v1 — the stream"
+     "text": "diags/v1: the stream"
     },
     {
      "id": "diagv1-the-object",
      "level": 2,
-     "text": "diag/v1 — the object"
+     "text": "diag/v1: the object"
     },
     {
      "id": "codes-by-range",

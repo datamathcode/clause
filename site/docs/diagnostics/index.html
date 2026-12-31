@@ -44,19 +44,19 @@
       <article class="docs-article">
 <h1 id="diagnostics">Diagnostics</h1>
 <p>Every defect the compiler or the JSON boundary decoder finds is a <code>diag/v1</code> object; a run's diagnostics are wrapped in a <code>diags/v1</code> envelope.</p>
-<h2 id="diagsv1-the-stream"><code>diags/v1</code> — the stream</h2>
+<h2 id="diagsv1-the-stream"><code>diags/v1</code>: the stream</h2>
 <p>Diagnostics go to stderr as one JSON object:</p>
-<pre><code class="language-json">{"schema": "diags/v1", "total": 12, "truncated": true, "diagnostics": [ { "schema": "diag/v1", … } ]}</code></pre>
-<ul><li><code>total</code> — the number of diagnostics before capping;</li><li><code>truncated</code> — <code>true</code> when the caps dropped any;</li><li><code>diagnostics</code> — at most <strong>10 per file</strong> and <strong>50 per run</strong>, in deterministic order</li></ul>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diags/v1"</span><span class="tok-p">,</span> <span class="tok-t">"total"</span><span class="tok-p">:</span> <span class="tok-n">12</span><span class="tok-p">,</span> <span class="tok-t">"truncated"</span><span class="tok-p">:</span> <span class="tok-k">true</span><span class="tok-p">,</span> <span class="tok-t">"diagnostics"</span><span class="tok-p">:</span> <span class="tok-p">[</span> <span class="tok-p">{</span> <span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diag/v1"</span><span class="tok-p">,</span> … <span class="tok-p">}</span> <span class="tok-p">]</span><span class="tok-p">}</span></code></pre>
+<ul><li><code>total</code>: the number of diagnostics before capping;</li><li><code>truncated</code>: <code>true</code> when the caps dropped any;</li><li><code>diagnostics</code>: at most <strong>10 per file</strong> and <strong>50 per run</strong>, in deterministic order</li></ul>
 <p>(file, then start byte, then code).</p>
 <p><code>--format text</code> renders the same objects with a caret line and prints <code>N more diagnostic(s) not shown</code> when capped.</p>
-<h2 id="diagv1-the-object"><code>diag/v1</code> — the object</h2>
-<pre><code class="language-json">{"schema": "diag/v1", "id": "E2041", "severity": "error",
- "text": "unknown field `RiskClasss` on `Change`; did you mean `risk_class`?",
- "span": {"file": "examples/has-sop-001.clause", "start_byte": 1121, "end_byte": 1131, "line": 41, "col": 12},
- "found": {"field": "RiskClasss"},
- "expected": {"fields": ["requested_by", "action", "target", "risk_class"]},
- "fix": {"start_byte": 1121, "end_byte": 1131, "text": "risk_class"}}</code></pre>
+<h2 id="diagv1-the-object"><code>diag/v1</code>: the object</h2>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diag/v1"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-s">"E2041"</span><span class="tok-p">,</span> <span class="tok-t">"severity"</span><span class="tok-p">:</span> <span class="tok-s">"error"</span><span class="tok-p">,</span>
+ <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"unknown field `RiskClasss` on `Change`; did you mean `risk_class`?"</span><span class="tok-p">,</span>
+ <span class="tok-t">"span"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"file"</span><span class="tok-p">:</span> <span class="tok-s">"examples/has-sop-001.clause"</span><span class="tok-p">,</span> <span class="tok-t">"start_byte"</span><span class="tok-p">:</span> <span class="tok-n">1121</span><span class="tok-p">,</span> <span class="tok-t">"end_byte"</span><span class="tok-p">:</span> <span class="tok-n">1131</span><span class="tok-p">,</span> <span class="tok-t">"line"</span><span class="tok-p">:</span> <span class="tok-n">41</span><span class="tok-p">,</span> <span class="tok-t">"col"</span><span class="tok-p">:</span> <span class="tok-n">12</span><span class="tok-p">}</span><span class="tok-p">,</span>
+ <span class="tok-t">"found"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"field"</span><span class="tok-p">:</span> <span class="tok-s">"RiskClasss"</span><span class="tok-p">}</span><span class="tok-p">,</span>
+ <span class="tok-t">"expected"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"fields"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"requested_by"</span><span class="tok-p">,</span> <span class="tok-s">"action"</span><span class="tok-p">,</span> <span class="tok-s">"target"</span><span class="tok-p">,</span> <span class="tok-s">"risk_class"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">,</span>
+ <span class="tok-t">"fix"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"start_byte"</span><span class="tok-p">:</span> <span class="tok-n">1121</span><span class="tok-p">,</span> <span class="tok-t">"end_byte"</span><span class="tok-p">:</span> <span class="tok-n">1131</span><span class="tok-p">,</span> <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"risk_class"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
 <ul><li><code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code> are the API; <code>text</code> is for a reader.</li><li><code>severity</code> is <code>error</code> or <code>warning</code> (unused binding <code>W2001</code>, unreachable arm</li></ul>
 <p><code>W4002</code>).</p>
 <ul><li><code>span</code> is a byte range plus line and column.</li><li><code>fix</code> is a <strong>byte-span replacement</strong>: apply <code>text</code> over <code>start_byte</code>–<code>end_byte</code>.</li></ul>
@@ -78,7 +78,7 @@
       </article>
       <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/mcp/">← MCP server</a><a class="pager-next" href="/docs/eval/">Evaluation →</a></nav>
     </main>
-    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#diagsv1-the-stream">diags/v1 — the stream</a></li><li class="toc-h2"><a href="#diagv1-the-object">diag/v1 — the object</a></li><li class="toc-h2"><a href="#codes-by-range">Codes by range</a></li><li class="toc-h2"><a href="#the-fixable-set">The fixable set</a></li><li class="toc-h2"><a href="#the-registry">The registry</a></li></ul></aside>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#diagsv1-the-stream">diags/v1: the stream</a></li><li class="toc-h2"><a href="#diagv1-the-object">diag/v1: the object</a></li><li class="toc-h2"><a href="#codes-by-range">Codes by range</a></li><li class="toc-h2"><a href="#the-fixable-set">The fixable set</a></li><li class="toc-h2"><a href="#the-registry">The registry</a></li></ul></aside>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">

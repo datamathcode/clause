@@ -7,10 +7,10 @@ it decodes the request, evaluates the `decide` rule and prints a verdict.
 
 | code | meaning |
 |---|---|
-| `0` | `allow` — or a check with no diagnostics |
+| `0` | `allow`, or a check with no diagnostics |
 | `1` | `needs_approval` |
 | `2` | `deny` |
-| `3` | compile or decode error — diagnostics on stderr |
+| `3` | compile or decode error; diagnostics on stderr |
 
 ## Diagnostics on stderr
 
@@ -31,10 +31,10 @@ objects with a caret line and names how many were not shown. See
 
 Check a program, and if a request is given, decide it. Options:
 
-- `--format json|text` — diagnostics format (default `json`);
-- `--fix` — apply the byte-span fixes diagnostics carry, re-check, repeat until
+- `--format json|text`: diagnostics format (default `json`);
+- `--fix`: apply the byte-span fixes diagnostics carry, re-check, repeat until
   the program is clean or no fix is left;
-- `--dry-run` — with `--fix`, print the `fix/v1` plan (`applied`, `rounds`,
+- `--dry-run`: with `--fix`, print the `fix/v1` plan (`applied`, `rounds`,
   `remaining`) and write nothing.
 
 ```sh
@@ -50,7 +50,7 @@ comments) and idempotent: `fmt(fmt(x)) == fmt(x)`.
 
 ### `clause diff FILE1 FILE2`
 
-Added / Removed / Changed declarations, compared by canonical form — so
+Added, removed and changed declarations, compared by canonical form, so
 reformatting is never a semantic change.
 
 ### `clause holes FILE [--json]`
@@ -64,13 +64,13 @@ file.
 
 ### `clause migrate FILE [--to 2]`
 
-Rewrite the `lang` header (default `2`) and run the fix loop — a `lang 1` contract
+Rewrite the `lang` header (default `2`) and run the fix loop. A `lang 1` contract
 that returns `NeedsApproval` gets the `[approval]` row its rules need.
 
 ### `clause reference [--json]`
 
-The language as data — prelude, builtins, refinements, the entry-point shape,
-`lang` versions, exit codes and the diagnostic codes — as `reference/v1` JSON.
+The language as data (`reference/v1` JSON): prelude, builtins, refinements, the
+entry-point shape, `lang` versions, exit codes and the diagnostic codes.
 
 ### `clause errors [--json]`
 

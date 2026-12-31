@@ -43,24 +43,24 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="mcp-server">MCP server</h1>
-<p><code>clause mcp</code> (also installed as <code>clause-mcp</code>) serves the CLI verbs as MCP tools over stdio — newline-delimited JSON-RPC 2.0, standard library only.</p>
-<pre><code class="language-json">{"mcpServers": {"clause": {"command": "clause-mcp"}}}</code></pre>
+<p><code>clause mcp</code> (also installed as <code>clause-mcp</code>) serves the CLI verbs as MCP tools over stdio: newline-delimited JSON-RPC 2.0, standard library only.</p>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"mcpServers"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"command"</span><span class="tok-p">:</span> <span class="tok-s">"clause-mcp"</span><span class="tok-p">}</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
 <h2 id="tools">Tools</h2>
-<p>Every tool is the CLI verb, unchanged. Each returns <code>{exit_code, stdout, stderr}</code> as text content — the same JSON the CLI prints (<code>verdict/v1</code>, <code>diags/v1</code>, <code>diag/v1</code>, <code>fix/v1</code>, <code>holes/v1</code>, <code>reference/v1</code>), with the CLI's exit codes: <code>0</code> allow, <code>1</code> needs_approval, <code>2</code> deny, <code>3</code> diagnostics.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">tool</th><th scope="col">arguments</th></tr></thead><tbody><tr><td><code>clause_check</code></td><td><code>file</code>, <code>request?</code>, <code>fix?</code>, <code>dry_run?</code>, <code>format?</code></td></tr><tr><td><code>clause_fmt</code></td><td><code>file</code>, <code>check?</code>, <code>in_place?</code></td></tr><tr><td><code>clause_diff</code></td><td><code>old</code>, <code>new</code></td></tr><tr><td><code>clause_reference</code></td><td>—</td></tr><tr><td><code>clause_errors</code></td><td>—</td></tr><tr><td><code>clause_holes</code></td><td><code>file</code></td></tr><tr><td><code>clause_fill</code></td><td><code>file</code>, <code>hole</code>, <code>expr</code></td></tr><tr><td><code>clause_migrate</code></td><td><code>file</code>, <code>to?</code></td></tr></tbody></table></div>
-<p><code>clause_check</code> is the one an agent loops on: it returns the verdict, or the <code>diags/v1</code> envelope on stderr with structured fields (<code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code>) — read <code>id</code>, <code>found</code> and <code>expected</code>, not <code>text</code>.</p>
+<p>Every tool is the CLI verb, unchanged. Each returns <code>{exit_code, stdout, stderr}</code> as text content: the same JSON the CLI prints (<code>verdict/v1</code>, <code>diags/v1</code>, <code>diag/v1</code>, <code>fix/v1</code>, <code>holes/v1</code>, <code>reference/v1</code>), with the CLI's exit codes: <code>0</code> allow, <code>1</code> needs_approval, <code>2</code> deny, <code>3</code> diagnostics.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">tool</th><th scope="col">arguments</th></tr></thead><tbody><tr><td><code>clause_check</code></td><td><code>file</code>, <code>request?</code>, <code>fix?</code>, <code>dry_run?</code>, <code>format?</code></td></tr><tr><td><code>clause_fmt</code></td><td><code>file</code>, <code>check?</code>, <code>in_place?</code></td></tr><tr><td><code>clause_diff</code></td><td><code>old</code>, <code>new</code></td></tr><tr><td><code>clause_reference</code></td><td>none</td></tr><tr><td><code>clause_errors</code></td><td>none</td></tr><tr><td><code>clause_holes</code></td><td><code>file</code></td></tr><tr><td><code>clause_fill</code></td><td><code>file</code>, <code>hole</code>, <code>expr</code></td></tr><tr><td><code>clause_migrate</code></td><td><code>file</code>, <code>to?</code></td></tr></tbody></table></div>
+<p><code>clause_check</code> is the one an agent loops on: it returns the verdict, or the <code>diags/v1</code> envelope on stderr with structured fields (<code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code>). Read the structured fields; <code>text</code> is prose.</p>
 <h2 id="example-session">Example session</h2>
-<pre><code class="language-json">→ {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-← {"jsonrpc": "2.0", "id": 1, "result": {"tools": [ … ]}}
+<pre><code class="language-json">→ <span class="tok-p">{</span><span class="tok-t">"jsonrpc"</span><span class="tok-p">:</span> <span class="tok-s">"2.0"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-n">1</span><span class="tok-p">,</span> <span class="tok-t">"method"</span><span class="tok-p">:</span> <span class="tok-s">"tools/list"</span><span class="tok-p">}</span>
+← <span class="tok-p">{</span><span class="tok-t">"jsonrpc"</span><span class="tok-p">:</span> <span class="tok-s">"2.0"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-n">1</span><span class="tok-p">,</span> <span class="tok-t">"result"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"tools"</span><span class="tok-p">:</span> <span class="tok-p">[</span> … <span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">}</span>
 
-→ {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-   "params": {"name": "clause_check",
-              "arguments": {"file": "examples/has-sop-001.clause",
-                            "request": "examples/request-deny.json"}}}
-← {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text",
-     "text": "{\"exit_code\": 2, \"stdout\": \"{\\\"verdict\\\": \\\"deny\\\", …}\", \"stderr\": \"\"}"}]}}</code></pre>
-<h2 id="when-not-to-use-mcp">When not to use MCP</h2>
-<p><code>clause check</code> from a shell does the same thing with less ceremony; MCP exists for assistants that only have a tool-call loop. Both run the same code in-process.</p>
+→ <span class="tok-p">{</span><span class="tok-t">"jsonrpc"</span><span class="tok-p">:</span> <span class="tok-s">"2.0"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-n">2</span><span class="tok-p">,</span> <span class="tok-t">"method"</span><span class="tok-p">:</span> <span class="tok-s">"tools/call"</span><span class="tok-p">,</span>
+   <span class="tok-t">"params"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"name"</span><span class="tok-p">:</span> <span class="tok-s">"clause_check"</span><span class="tok-p">,</span>
+              <span class="tok-t">"arguments"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"file"</span><span class="tok-p">:</span> <span class="tok-s">"examples/has-sop-001.clause"</span><span class="tok-p">,</span>
+                            <span class="tok-t">"request"</span><span class="tok-p">:</span> <span class="tok-s">"examples/request-deny.json"</span><span class="tok-p">}</span><span class="tok-p">}</span><span class="tok-p">}</span>
+← <span class="tok-p">{</span><span class="tok-t">"jsonrpc"</span><span class="tok-p">:</span> <span class="tok-s">"2.0"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-n">2</span><span class="tok-p">,</span> <span class="tok-t">"result"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"content"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"type"</span><span class="tok-p">:</span> <span class="tok-s">"text"</span><span class="tok-p">,</span>
+     <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"{\"exit_code\": 2, \"stdout\": \"{\\\"verdict\\\": \\\"deny\\\", …}\", \"stderr\": \"\"}"</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<h2 id="from-a-shell-instead">From a shell instead</h2>
+<p>Call <code>clause check</code> from a shell when you have one. MCP is for assistants that only have a tool-call loop. Both run the same code in-process.</p>
         <p class="docs-edit">
           <a href="https://github.com/datamathcode/clause/blob/main/site/docs/mcp.md">Markdown</a>
           <span>·</span>
@@ -69,7 +69,7 @@
       </article>
       <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/cli/">← CLI</a><a class="pager-next" href="/docs/diagnostics/">Diagnostics →</a></nav>
     </main>
-    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#tools">Tools</a></li><li class="toc-h2"><a href="#example-session">Example session</a></li><li class="toc-h2"><a href="#when-not-to-use-mcp">When not to use MCP</a></li></ul></aside>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#tools">Tools</a></li><li class="toc-h2"><a href="#example-session">Example session</a></li><li class="toc-h2"><a href="#from-a-shell-instead">From a shell instead</a></li></ul></aside>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">

@@ -8,12 +8,12 @@ the multi-task suite.
 ## What is measured
 
 - **Authoring**: one contract (HAS-SOP-001), two arms (`clause` and `python`),
-  same model, same fixtures, the same checker loop — compare turns to green,
+  same model, same fixtures and the same checker loop; compare turns to green,
   first-try passes and tokens.
-- **Defect detection**: injected semantic defects — how many `clause check`
+- **Defect detection**: how many injected semantic defects `clause check`
   rejects before any fixture runs.
-- **Multi-task suite**: `eval/tasks/` — small contracts across smoke, core,
-  stretch and frontier tiers, `eval/suite.py`.
+- **Multi-task suite**: small contracts in `eval/tasks/` across smoke, core,
+  stretch and frontier tiers, run by `eval/suite.py`.
 
 ## Where the numbers live
 
