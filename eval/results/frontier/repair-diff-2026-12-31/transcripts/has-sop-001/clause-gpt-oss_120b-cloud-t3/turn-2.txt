@@ -1,0 +1,31 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@
+ enum Request {
+   Handoff {
+     handoff: Text,
+     from: SeatId,
+     to: SeatId,
+     fields: List<Field>,
+   },
+   Change {
+     requested_by: SeatId,
+     action: Text,
+     target: Text,
+     rollback: Text,
+     risk_class: Text,
+     approval: Option<Approval>,
+   },
+   Review {
+     author: SeatId,
+     reviewer: SeatId,
+     verdict: Text,
+     head_sha: Text,
+     reviewed_sha: Text,
+     checks_green: Bool,
+     paths: List<Text>,
+   },
+-}
++};
+```

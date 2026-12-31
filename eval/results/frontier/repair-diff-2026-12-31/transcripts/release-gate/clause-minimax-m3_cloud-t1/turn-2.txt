@@ -1,0 +1,7 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@ -209,1 +209,1 @@
+-    Rollback { merged, reason, requested_by } =>
++    Rollback { version, merged, reason, requested_by } =>
+```

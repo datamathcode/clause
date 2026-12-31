@@ -1,0 +1,13 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@ -29,6 +29,6 @@
+ 
+-rule deny_one(clause: Text, text: Text, evidence: List<Text>): Verdict =
++rule deny_one(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+   Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+ 
+-rule needs(clause: Text, text: Text, evidence: List<Text>): Verdict [approval] =
++rule needs(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict [approval] =
+   NeedsApproval { reason: Reason { clause: clause, text: text, evidence: evidence } };
+```

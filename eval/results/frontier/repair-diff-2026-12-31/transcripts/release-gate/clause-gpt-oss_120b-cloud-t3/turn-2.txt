@@ -1,0 +1,10 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@
+-rule approvals_needed(appr: List<ReviewerId>, touches: Bool): Bool =
+-  let needed: Int = if touches then 2 else 1;
+-  len(appr) >= needed;
++rule approvals_needed(appr: List<ReviewerId>, touches: Bool): Bool =
++  { let needed: Int = if touches then 2 else 1; len(appr) >= needed };
+```

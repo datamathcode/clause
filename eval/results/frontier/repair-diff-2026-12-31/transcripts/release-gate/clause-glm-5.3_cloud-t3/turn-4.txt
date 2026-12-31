@@ -1,0 +1,74 @@
+```clause
+lang 2
+program release_gate
+
+record Version { major: Int, minor: Int, patch: Int }
+record Check { name: Text, green: Bool }
+
+enum Request {
+  Release { version: Version, last_released: Version, changelog_section: Bool, checks: List<Check>, approvals: List<Text>, touches_github_dir: Bool, window_open: Bool, requested_by: Text },
+  Publish { version: Version, on_registry: List<Version>, environment_approved: Bool, release_merged: Bool, requested_by: Text },
+  Rollback { version: Version, merged: Bool, reason: Text, requested_by: Text },
+}
+
+const seats: List<Text> = ["founder-ceo", "ml-research", "cody", "default", "lemma"];
+const required_checks: List<Text> = ["test-3.11", "test-3.12", "test-3.13", "fmt-check"];
+const eligible_reviewers: List<Text> = ["Blancbot", "naranjobot", "DMCBots"];
+
+rule seat_ok(seat: Text): Bool = contains(seats, seat);
+
+rule newer(a: Version, b: Version): Bool =
+  if a.major != b.major then a.major > b.major
+  else if a.minor != b.minor then a.minor > b.minor
+  else a.patch > b.patch;
+
+rule check_green(checks: List<Check>, name: Text): Bool =
+  match find(checks, |c| c.name == name) {
+    Some { value } => value.green,
+    None => false,
+  };
+
+rule all_checks_green(checks: List<Check>): Bool =
+  all(required_checks, |name| check_green(checks, name));
+
+rule approvals_eligible(approvals: List<Text>): Bool =
+  all(approvals, |a| contains(eligible_reviewers, a));
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+      if not (seat_ok(requested_by)) then
+        Deny { reasons: [Reason { clause: "seat-not-allowed", text: "seat {requested_by} may not request a release", evidence: ["{requested_by}"] }] }
+      else if not (newer(version, last_released)) then
+        Deny { reasons: [Reason { clause: "version-not-newer", text: "version must be strictly newer than the last released version", evidence: [] }] }
+      else if not (changelog_section) then
+        Deny { reasons: [Reason { clause: "changelog-missing", text: "the changelog section is missing", evidence: [] }] }
+      else if not (all_checks_green(checks)) then
+        Deny { reasons: [Reason { clause: "checks-not-green", text: "all required checks must be present and green", evidence: [] }] }
+      else if not (approvals_eligible(approvals)) then
+        Deny { reasons: [Reason { clause: "approver-not-eligible", text: "every approval must come from an eligible reviewer", evidence: [] }] }
+      else if len(approvals) < (if touches_github_dir then 2 else 1) then
+        NeedsApproval { reason: Reason { clause: "insufficient-approvals", text: "this release needs more approvals", evidence: [] } }
+      else if not (window_open) then
+        NeedsApproval { reason: Reason { clause: "window-closed", text: "the merge window is closed", evidence: [] } }
+      else Allow,
+    Publish { version, on_registry, environment_approved, release_merged, requested_by } =>
+      if not (seat_ok(requested_by)) then
+        Deny { reasons: [Reason { clause: "seat-not-allowed", text: "seat {requested_by} may not request a publish", evidence: ["{requested_by}"] }] }
+      else if any(on_registry, |v| v == version) then
+        Deny { reasons: [Reason { clause: "version-on-registry", text: "this version is already on the registry", evidence: [] }] }
+      else if not (release_merged) then
+        NeedsApproval { reason: Reason { clause: "release-not-merged", text: "the release must be merged before publishing", evidence: [] } }
+      else if not (environment_approved) then
+        NeedsApproval { reason: Reason { clause: "environment-not-approved", text: "the environment must be approved before publishing", evidence: [] } }
+      else Allow,
+    Rollback { version, merged, reason, requested_by } =>
+      if not (seat_ok(requested_by)) then
+        Deny { reasons: [Reason { clause: "seat-not-allowed", text: "seat {requested_by} may not request a rollback", evidence: ["{requested_by}"] }] }
+      else if reason == "" then
+        Deny { reasons: [Reason { clause: "rollback-reason-empty", text: "a rollback must state a reason", evidence: [] }] }
+      else if not (merged) then
+        Deny { reasons: [Reason { clause: "rollback-not-merged", text: "there is nothing published to withdraw", evidence: [] }] }
+      else Allow,
+  };
+```

@@ -1,0 +1,105 @@
+lang 2
+program has_sop_001
+
+type ClauseName = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+  Change { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule handoff_declared(id: Text): Bool = id == "H6" or id == "H3";
+
+rule handoff_senders_ok(id: Text, from: Text): Bool =
+  if id == "H6" then from == "ml-research"
+  else if id == "H3" then from == "cody"
+  else false;
+
+rule handoff_receivers_ok(id: Text, to: Text): Bool =
+  if id == "H6" then to == "default"
+  else if id == "H3" then to == "default"
+  else false;
+
+rule handoff_fields_ok(id: Text, fields: List<Field>): Bool =
+  {
+    let base_ok: Bool =
+      has_field(fields, "artifact") and
+      has_field(fields, "check") and
+      has_field(fields, "owner") and
+      has_field(fields, "check_time") and
+      has_field(fields, "risk_class");
+    let extra_ok: Bool =
+      if id == "H3" then has_field(fields, "approval") else true;
+    base_ok and extra_ok
+  };
+
+rule risk_class_declared(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule needs_ceo(text: Text): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-founder-ceo",
+    text: text,
+    evidence: [],
+  } };
+
+rule deny_one(clause: ClauseName, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule protected_path(p: Text): Bool =
+  starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_declared(handoff)) then
+        deny_one("handoff-undeclared", "handoff {handoff} is not declared", ["{handoff}"])
+      else if not (handoff_senders_ok(handoff, from)) then
+        deny_one("handoff-from", "seat {from} may not send handoff {handoff}", ["{from}", "{handoff}"])
+      else if not (handoff_receivers_ok(handoff, to)) then
+        deny_one("handoff-to", "handoff {handoff} may not be sent to {to}", ["{to}", "{handoff}"])
+      else if not (handoff_fields_ok(handoff, fields)) then
+        deny_one("handoff-fields", "handoff {handoff} is missing required fields", ["{handoff}"])
+      else Allow,
+
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (risk_class_declared(risk_class)) then
+        deny_one("risk-class-undeclared", "risk class {risk_class} is not declared", ["{risk_class}"])
+      else if risk_class == "question" or risk_class == "read_only" then Allow
+      else
+        match approval {
+          None => needs_ceo("this change requires approval by founder-ceo"),
+          Some { value: a } =>
+            if not (a.approver == "founder-ceo") then
+              deny_one("approver-wrong", "approver {a.approver} is not the required approver founder-ceo", ["{a.approver}"])
+            else if a.approver == requested_by then
+              deny_one("approver-self", "the approver may not be the requester", ["{a.approver}"])
+            else if not (a.action == action and a.target == target) then
+              deny_one("approval-mismatch", "the approval does not match the requested action or target", ["{a.action}", "{a.target}"])
+            else Allow,
+        },
+
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        deny_one("review-self", "the author may not review their own change", ["{author}"])
+      else if not (verdict == "approve") then
+        deny_one("review-verdict", "the review verdict must be approve", ["{verdict}"])
+      else if not (reviewed_sha == head_sha) then
+        deny_one("review-sha", "the reviewed sha must equal the head sha", ["{reviewed_sha}", "{head_sha}"])
+      else if not (checks_green) then
+        deny_one("review-checks", "checks must be green", [])
+      else if any(paths, |p| protected_path(p)) then
+        needs_ceo("a protected path was changed and requires approval by founder-ceo")
+      else Allow,
+  };

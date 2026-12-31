@@ -581,6 +581,42 @@ diagnostic-signature bookkeeping. The stagnation guard is unnecessary complexity
 it never helped in any cell measured, and on the one model it was built for it cost
 more without recovering the miss.
 
+### End-to-end: the protocol changes the reply, not the outcome — and the noise hides the cost
+
+`results/frontier/repair-diff-2026-12-31/`: clause arm, `has-sop-001` and
+`release-gate`, seven models, three trials, with one diff attempt then rewrites.
+
+| | baseline (full rewrite) | new (diff, one attempt) |
+|---|---|---|
+| solved | 37/42 | **37/42** |
+| pass@1 | 23/42 | **23/42** |
+| trials needing repair | 14 | 14 |
+| median completion tokens, repaired trials | 5,810 | 9,065 |
+| median **turn-2 reply** | 5,434 chars | **608 chars** |
+
+Two things are true at once and must not be conflated:
+
+- **The mechanism works.** The repair reply is an order of magnitude smaller —
+  608 characters instead of a whole program — which is exactly what a diff should
+  buy.
+- **The aggregate cannot show it.** Total tokens came out 7% *higher*, because the
+  fourteen repaired trials are **different trials in each run**, and per-trial cost
+  is dominated by the turn-1 program, not the repair: `minimax` alone writes 21k–49k
+  completion tokens for a single contract. Comparing unpaired subsets at n=14
+  measures which trials happened to fail, not which protocol repaired them.
+
+So this run establishes the outcome-neutrality (same solved, same pass@1) and
+refutes nothing; it simply cannot price the protocol. Pricing it needs a paired
+design: take the fourteen failing turn-1 programs as stored, and repair each from
+the identical starting program under both protocols. That is the next measurement,
+and it is the same trick that made the seeded experiment clean — only with real
+defects instead of injected ones.
+
+Also worth recording: the seeded experiment's −59% **overstates** what real defects
+can save, because a one-token defect yields a one-line hunk, while a real failure in
+a 200-line contract often needs a multi-line edit. The seeded number is a ceiling,
+not an expectation.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

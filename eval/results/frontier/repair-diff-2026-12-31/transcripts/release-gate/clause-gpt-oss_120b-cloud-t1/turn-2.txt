@@ -1,0 +1,10 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@
+-rule approvals_all_ok(ap: List<Reviewer]): Bool =
++rule approvals_all_ok(ap: List<Reviewer>): Bool =
+@@
+-rule approvals_needed(ap: List<Reviewer], touches: Bool): Int =
++rule approvals_needed(ap: List<Reviewer>, touches: Bool): Int =
+```

@@ -1,0 +1,9 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@ -89,7 +89,7 @@
+   else if any_path_protected(paths) then
+     NeedsApproval { reason: Reason { clause: "protected-path-change", text: "change to protected path requires founder-ceo approval", evidence: ["founder-ceo"] }] }
+   else
+     Allow;
+```

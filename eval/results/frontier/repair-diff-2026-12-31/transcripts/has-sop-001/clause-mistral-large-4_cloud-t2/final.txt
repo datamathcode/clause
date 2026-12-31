@@ -1,0 +1,180 @@
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  },
+}
+
+const handoff_ids: List<Text> = ["H6", "H3"];
+const h6_senders: List<SeatId> = [SeatId("ml-research")];
+const h3_senders: List<SeatId> = [SeatId("cody")];
+const receivers: List<SeatId> = [SeatId("default")];
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_extra_fields: List<Text> = ["approval"];
+const risk_classes: List<Text> = ["question", "read_only", "change"];
+const no_approval_classes: List<Text> = ["question", "read_only"];
+const change_approver: SeatId = SeatId("founder-ceo");
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule declared_handoff(id: Text): Bool =
+  contains(handoff_ids, id);
+
+rule sender_ok(id: Text, from: SeatId): Bool =
+  if id == "H6" then contains(h6_senders, from)
+  else if id == "H3" then contains(h3_senders, from)
+  else false;
+
+rule receiver_ok(to: SeatId): Bool =
+  contains(receivers, to);
+
+rule field_present(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and len(f.value) > 0);
+
+rule required_fields_ok(id: Text, fs: List<Field>): Bool =
+  all(base_fields, |n| field_present(fs, n))
+  and (if id == "H3" then all(h3_extra_fields, |n| field_present(fs, n)) else true);
+
+rule declared_risk(rc: Text): Bool =
+  contains(risk_classes, rc);
+
+rule needs_no_approval(rc: Text): Bool =
+  contains(no_approval_classes, rc);
+
+rule path_is_protected(p: Text): Bool =
+  any(protected_paths, |prot| p == prot or starts_with(p, prot));
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared_handoff(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "unknown handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (receiver_ok(to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not go to seat {to}",
+          evidence: ["{handoff}", "{to}"],
+        }] }
+      else if not (required_fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {handoff} is missing a required non-empty field",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (declared_risk(risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "risk-class",
+          text: "unknown risk class {risk_class}",
+          evidence: ["{risk_class}"],
+        }] }
+      else if needs_no_approval(risk_class) then Allow
+      else match approval {
+        None =>
+          NeedsApproval { reason: Reason {
+            clause: "change-approval-required",
+            text: "risk class {risk_class} requires approval by {change_approver}",
+            evidence: ["{risk_class}"],
+          } },
+        Some { value: ap } =>
+          if ap.approver != change_approver then
+            Deny { reasons: [Reason {
+              clause: "change-approver",
+              text: "risk class {risk_class} must be approved by {change_approver}, not {ap.approver}",
+              evidence: ["{risk_class}", "{ap.approver}"],
+            }] }
+          else if ap.approver == requested_by then
+            Deny { reasons: [Reason {
+              clause: "change-self-approval",
+              text: "{requested_by} may not approve their own change",
+              evidence: ["{requested_by}"],
+            }] }
+          else if not (ap.action == action and ap.target == target) then
+            Deny { reasons: [Reason {
+              clause: "change-mismatch",
+              text: "approval does not match the requested action and target",
+              evidence: ["{action}", "{target}"],
+            }] }
+          else Allow,
+      },
+
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        Deny { reasons: [Reason {
+          clause: "review-self",
+          text: "{author} may not review their own change",
+          evidence: ["{author}"],
+        }] }
+      else if verdict != "approve" then
+        Deny { reasons: [Reason {
+          clause: "review-verdict",
+          text: "review verdict must be approve, got {verdict}",
+          evidence: ["{verdict}"],
+        }] }
+      else if reviewed_sha != head_sha then
+        Deny { reasons: [Reason {
+          clause: "review-sha",
+          text: "reviewed sha {reviewed_sha} does not match head sha {head_sha}",
+          evidence: ["{reviewed_sha}", "{head_sha}"],
+        }] }
+      else if not checks_green then
+        Deny { reasons: [Reason {
+          clause: "review-checks",
+          text: "checks are not green",
+          evidence: [],
+        }] }
+      else if any(paths, |p| path_is_protected(p)) then
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "a changed path requires approval by {change_approver}",
+          evidence: [],
+        } }
+      else Allow,
+  };

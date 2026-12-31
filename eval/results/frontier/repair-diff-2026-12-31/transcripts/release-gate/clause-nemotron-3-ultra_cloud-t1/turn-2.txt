@@ -1,0 +1,14 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@ -78,7 +78,7 @@
+ rule all_approvals_valid(approvals: List<Reviewer>): Bool =
+   all(approvals, |a| is_valid_reviewer(a));
+ 
+ rule approval_count_ok(approvals: List<Reviewer>, touches_github: Bool): Bool =
+-  let required = if touches_github then 2 else 1;
++  { let required = if touches_github then 2 else 1; len(approvals) >= required };
+   len(approvals) >= required;
+ 
+ rule escalate_needs_approval(reason_clause: Text, reason_text: Text, evidence_list: List<Text>): Verdict [approval] =
+```

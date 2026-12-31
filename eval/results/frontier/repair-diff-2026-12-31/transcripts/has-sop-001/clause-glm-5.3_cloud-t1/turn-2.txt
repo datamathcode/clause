@@ -1,0 +1,26 @@
+```diff
+--- a/contract.clause
++++ b/contract.clause
+@@ -30,12 +30,14 @@
+ rule handoff_fields_ok(id: Text, fields: List<Field>): Bool =
+-  let base_ok: Bool =
+-    has_field(fields, "artifact") and
+-    has_field(fields, "check") and
+-    has_field(fields, "owner") and
+-    has_field(fields, "check_time") and
+-    has_field(fields, "risk_class");
+-  let extra_ok: Bool =
+-    if id == "H3" then has_field(fields, "approval") else true;
+-  base_ok and extra_ok;
++  {
++    let base_ok: Bool =
++      has_field(fields, "artifact") and
++      has_field(fields, "check") and
++      has_field(fields, "owner") and
++      has_field(fields, "check_time") and
++      has_field(fields, "risk_class");
++    let extra_ok: Bool =
++      if id == "H3" then has_field(fields, "approval") else true;
++    base_ok and extra_ok
++  };
+```
