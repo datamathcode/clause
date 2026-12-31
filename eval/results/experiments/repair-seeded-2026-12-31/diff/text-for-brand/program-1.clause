@@ -59,7 +59,7 @@ const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_ti
 const handoffs: List<HandoffSpec> = [
   HandoffSpec {
     id: HandoffId("H6"),
-    from: ["ml-research"],
+    from: [SeatId("ml-research")],
     to: [SeatId("default")],
     extra_fields: [],
   },

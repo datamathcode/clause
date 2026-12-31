@@ -1,5 +1,3 @@
-Fixed the typo `decide_handof` → `decide_handoff` (the only reported diagnostic).
-
 ```clause
 lang 1
 program has_sop_001

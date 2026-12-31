@@ -1,7 +1,8 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -194,7 +194,7 @@
+@@ -193,2 +193,2 @@
+   match r {
 -    Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
 +    Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
 ```

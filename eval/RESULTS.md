@@ -529,6 +529,30 @@ cost one extra turn and was still cheaper than rewriting.
 Caveat: one model, six defects, one trial per cell. `glm` was chosen because it needs
 repairs; the replication across models is the next run.
 
+### Replication across four models, and the one that breaks
+
+Same six seeded defects, same two protocols:
+
+| model | full rewrite | unified diff | saving |
+|---|---|---|---|
+| glm-5.3 | 6/6, 10,945 tok | 6/6, 1,503 tok | **86%** |
+| minimax-m3 | 6/6, 17,217 tok | 6/6, 4,122 tok | **76%** |
+| mistral-large-4 | 6/6, 12,845 tok | 6/6, 4,833 tok | **62%** |
+| nemotron-3-ultra | 6/6, 20,427 tok | **4/6**, 14,586 tok | 29% |
+| **total** | **24/24**, 61,434 tok | **22/24**, 25,044 tok | **59%** |
+
+Three models take the whole saving with no loss of correctness. `nemotron` is the
+exception: it writes diffs that apply and are wrong, so it loses two repairs and
+gains least.
+
+A "diff first, fall back to a full rewrite when the patch will not apply" variant
+was then run on `nemotron` (`results/experiments/repair-seeded-2026-12-31/fallback/`):
+**4/6 green for 21,366 tokens — no better than plain diff and worse than the
+rewrite.** The reason is diagnostic: its patches *do* apply (`patch_failures: 0`);
+they simply do not fix the program. A fallback triggered by a failed patch never
+fires, so the correct trigger is stagnation — the same diagnostic id twice in a
+row — which is the rule to test next.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

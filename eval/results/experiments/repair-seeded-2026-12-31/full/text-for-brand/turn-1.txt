@@ -1,5 +1,3 @@
-The literal `"ml-research"` in the `H6` spec needs the `SeatId` brand constructor.
-
 ```clause
 lang 1
 program has_sop_001

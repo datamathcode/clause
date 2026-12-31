@@ -117,7 +117,7 @@ rule decide_handoff(id: HandoffId, from: SeatId, to: SeatId, fields: List<FieldV
       else Allow,
   };
 
-rule decide_change(requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
+rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
   match find(risk_classes, |c| c.id == risk_class) {
     None => Deny { reasons: [Reason {
       clause: "change-risk-unknown",
@@ -146,10 +146,10 @@ rule decide_change(requested_by: SeatId, action: Text, target: Text, rollback: T
               text: "seat {requested_by} may not approve its own change",
               evidence: ["{requested_by}"],
             }] }
-          else if (ap.action != action) or (ap.target != target) or (ap.rollback != rollback) then
+          else if (ap.action != action) or (ap.target != target) then
             Deny { reasons: [Reason {
               clause: "change-mismatch",
-              text: "the approval does not match the action, target and rollback of the request",
+              text: "the approval does not match the action and target of the request",
               evidence: [action, target],
             }] }
           else Allow,
@@ -193,7 +193,7 @@ export rule decide(r: Request): Verdict =
   match r {
     Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
     Change { requested_by, action, target, rollback, risk_class, approval } =>
-      decide_change(requested_by, action, target, rollback, risk_class, approval),
+      decide_change(requested_by, action, target, risk_class, approval),
     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
   };

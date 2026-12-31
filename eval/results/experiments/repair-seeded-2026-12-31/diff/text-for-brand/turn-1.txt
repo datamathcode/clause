@@ -1,13 +1,7 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -59,7 +59,7 @@
-   },
-   HandoffSpec {
-     id: HandoffId("H3"),
--    from: [SeatId("cody")],
-+    from: [SeatId("cody")],
-     to: [SeatId("default")],
-     extra_fields: ["approval"],
-   },
+@@ -59,1 +59,1 @@
+-    from: ["ml-research"],
++    from: [SeatId("ml-research")],
 ```

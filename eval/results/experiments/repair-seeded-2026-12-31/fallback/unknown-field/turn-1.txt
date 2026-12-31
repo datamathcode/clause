@@ -1,0 +1,13 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -93,7 +93,7 @@
+     None => Deny { reasons: [Reason {
+       clause: "handoff-unknown",
+       text: "handoff {id} is not declared",
+-      evidance: ["{id}"],
++      evidence: ["{id}"],
+     }] },
+     Some { value: spec } =>
+       if not (contains(spec.from, from)) then
+```

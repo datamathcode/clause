@@ -1,8 +1,7 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -93,7 +93,7 @@
-       clause: "handoff-unknown",
+@@ -96,3 +96,3 @@
        text: "handoff {id} is not declared",
 -      evidance: ["{id}"],
 +      evidence: ["{id}"],
