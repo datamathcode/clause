@@ -5,6 +5,47 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.1.1] - 2026-12-31
+
+Patch release: the 0.1.0 artifacts are already on PyPI and cannot be re-uploaded,
+so the first publishable build after the packaging work ships under a new version.
+
+### Added
+
+- `use-cases/` — three decision contracts rebuilt from recorded agent failures
+  (tool authorization, destructive-action gate, human oversight), with an
+  evidence file and manifest-driven tests.
+- `eval/perturb.py` — the evidence-under-perturbation instrument (neutral edits
+  must move no proven verdict; meaningful edits must be visible to `diff`), with
+  its published results.
+- Research notes: the four frontier gaps (`research/.../GAPS.md`), the frontier
+  measurements (`eval/RESULTS.md`), and the length question (`research/.../LENGTH.md`).
+- `.github/workflows/publish.yml` — PyPI Trusted Publishing on `v*.*.*` tags and
+  manual dispatch, with the publish action pinned.
+
+### Changed
+
+- `len(xs)` accepts `Text` as well as `List<T>`; a `Text` brand is still a brand.
+- The eval suite's default completion budget is 32k tokens (was 16k), because 16k
+  truncated long programs mid-write and measured the cap rather than the language.
+- The language reference pre-empts the constructs models guess from other
+  languages: pipe operators, anonymous record types, `rule f: R`, qualified
+  variant types, default field values, literal patterns, `let` outside a block,
+  and annotated lambda parameters.
+
+### Fixed
+
+- `E2041` on a whole-record destructuring of `Option<T>` now suggests
+  `Some { value: x }`.
+- Parser messages name those constructs instead of reporting a bare
+  "unexpected token": a variant is not a type, a field has no default value, a
+  literal is not a pattern, `let` is only inside a block, a lambda parameter
+  takes no type.
+- `test_packaging` asserts the publish action's exact 40-hex pin with a trailing
+  boundary.
+
 ## [0.1.0] - 2026-12-29
 
 First public release.

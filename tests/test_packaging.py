@@ -27,7 +27,7 @@ class TestPackaging(unittest.TestCase):
     def test_publish_workflow_uses_trusted_publishing(self):
         text = (self.root / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertIn("id-token: write", text)
-        self.assertRegex(text, r"pypa/gh-action-pypi-publish@[0-9a-f]{40}")
+        self.assertRegex(text, r"pypa/gh-action-pypi-publish@[0-9a-f]{40}(?![0-9a-f])")
         self.assertIn('"v*.*.*"', text)
 
     def test_readme_links_and_images_are_absolute(self):
