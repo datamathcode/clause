@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI reference — clause docs</title>
+  <meta name="description" content="Every clause command: check, fmt, diff, holes, fill, migrate, reference, errors, version, mcp.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/docs/cli/">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="CLI reference — clause docs">
+  <meta property="og:description" content="Every clause command: check, fmt, diff, holes, fill, migrate, reference, errors, version, mcp.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/docs/cli/">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="clause — home"><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/brand/clause-logo-dark.svg"><img src="/assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90"></picture></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/eval/">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-side">
+      <label class="docs-search-label" for="docs-search">Search docs</label>
+      <input class="docs-search" id="docs-search" type="search" placeholder="Search" autocomplete="off">
+      <ul class="docs-hits" id="docs-hits" hidden></ul>
+      <nav class="docs-nav" aria-label="Documentation"><p class="docs-group">Getting started</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/install/">Install</a></li></ul><p class="docs-group">Language</p><ul><li><a href="/docs/language/">Language guide</a></li></ul><p class="docs-group">Tools</p><ul><li><a href="/docs/cli/" aria-current="page">CLI</a></li><li><a href="/docs/mcp/">MCP server</a></li></ul><p class="docs-group">Reference</p><ul><li><a href="/docs/diagnostics/">Diagnostics</a></li><li><a href="/docs/eval/">Evaluation</a></li></ul></nav>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="cli-reference">CLI reference</h1>
+<p><code>clause</code> checks a program without running anything else, and with a request JSON it decodes the request, evaluates the <code>decide</code> rule and prints a verdict.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code> — or a check with no diagnostics</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code></td></tr><tr><td><code>2</code></td><td><code>deny</code></td></tr><tr><td><code>3</code></td><td>compile or decode error — diagnostics on stderr</td></tr></tbody></table></div>
+<h2 id="diagnostics-on-stderr">Diagnostics on stderr</h2>
+<p>Every diagnostic stream is a <code>diags/v1</code> envelope:</p>
+<pre><code class="language-json">{"schema": "diags/v1", "total": 1, "truncated": false, "diagnostics": [ { "schema": "diag/v1", … } ]}</code></pre>
+<p>capped at 10 per file and 50 per run; <code>total</code> is the count before capping and <code>truncated</code> says whether anything was dropped. <code>--format text</code> renders the same objects with a caret line and names how many were not shown. See <a href="/docs/diagnostics/">Diagnostics</a>.</p>
+<h2 id="commands">Commands</h2>
+<h3 id="clause-check-file-requestjson"><code>clause check FILE [REQUEST.json]</code></h3>
+<p>Check a program, and if a request is given, decide it. Options:</p>
+<ul><li><code>--format json|text</code> — diagnostics format (default <code>json</code>);</li><li><code>--fix</code> — apply the byte-span fixes diagnostics carry, re-check, repeat until</li></ul>
+<p>the program is clean or no fix is left;</p>
+<ul><li><code>--dry-run</code> — with <code>--fix</code>, print the <code>fix/v1</code> plan (<code>applied</code>, <code>rounds</code>,</li></ul>
+<p><code>remaining</code>) and write nothing.</p>
+<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-deny.json
+# exit 2, stdout: {"verdict": "deny", "reasons": [...], "proof": {...}}</code></pre>
+<h3 id="clause-fmt-file---check---in-place"><code>clause fmt FILE [--check] [--in-place]</code></h3>
+<p>Print the canonical form. <code>--check</code> exits <code>1</code> when the file is not canonical; <code>--in-place</code> writes it back. Canonical form is semantic-only (it drops <code>//</code> comments) and idempotent: <code>fmt(fmt(x)) == fmt(x)</code>.</p>
+<h3 id="clause-diff-file1-file2"><code>clause diff FILE1 FILE2</code></h3>
+<p>Added / Removed / Changed declarations, compared by canonical form — so reformatting is never a semantic change.</p>
+<h3 id="clause-holes-file---json"><code>clause holes FILE [--json]</code></h3>
+<p>List typed holes (<code>_</code>) and the type each one must have. <code>--json</code> emits <code>holes/v1</code>.</p>
+<h3 id="clause-fill-file-hole-expr"><code>clause fill FILE HOLE EXPR</code></h3>
+<p>Put <code>EXPR</code> in hole <code>HOLE</code> (ids come from <code>clause holes</code>), re-check, and write the file.</p>
+<h3 id="clause-migrate-file---to-2"><code>clause migrate FILE [--to 2]</code></h3>
+<p>Rewrite the <code>lang</code> header (default <code>2</code>) and run the fix loop — a <code>lang 1</code> contract that returns <code>NeedsApproval</code> gets the <code>[approval]</code> row its rules need.</p>
+<h3 id="clause-reference---json"><code>clause reference [--json]</code></h3>
+<p>The language as data — prelude, builtins, refinements, the entry-point shape, <code>lang</code> versions, exit codes and the diagnostic codes — as <code>reference/v1</code> JSON.</p>
+<h3 id="clause-errors---json"><code>clause errors [--json]</code></h3>
+<p>The diagnostic-code registry (<code>errors/v1</code>): <code>id</code>, <code>kind</code>, <code>text</code>, and whether the code carries a <code>fix</code>.</p>
+<h3 id="clause-mcp"><code>clause mcp</code></h3>
+<p>Run the MCP stdio server. See <a href="/docs/mcp/">MCP server</a>.</p>
+<h3 id="clause-version"><code>clause version</code></h3>
+<p>Print the checker version (the <code>checker</code> field of every verdict's <code>proof</code>).</p>
+<h2 id="data-emitted-for-agents">Data emitted for agents</h2>
+<pre><code class="language-sh">clause reference --json
+clause errors --json
+clause holes FILE --json</code></pre>
+<p>Structured fields (<code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code>) are the API; <code>text</code> is not. A <code>fix</code> is a byte-span replacement, so an agent can apply it without inventing syntax.</p>
+        <p class="docs-edit">
+          <a href="https://github.com/datamathcode/clause/blob/main/site/docs/cli.md">Markdown</a>
+          <span>·</span>
+          <a href="https://github.com/datamathcode/clause/edit/main/site/docs/cli.md">Edit on GitHub</a>
+        </p>
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/language/">← Language guide</a><a class="pager-next" href="/docs/mcp/">MCP server →</a></nav>
+    </main>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#exit-codes">Exit codes</a></li><li class="toc-h2"><a href="#diagnostics-on-stderr">Diagnostics on stderr</a></li><li class="toc-h2"><a href="#commands">Commands</a></li><li class="toc-h3"><a href="#clause-check-file-requestjson">clause check FILE [REQUEST.json]</a></li><li class="toc-h3"><a href="#clause-fmt-file---check---in-place">clause fmt FILE [--check] [--in-place]</a></li><li class="toc-h3"><a href="#clause-diff-file1-file2">clause diff FILE1 FILE2</a></li><li class="toc-h3"><a href="#clause-holes-file---json">clause holes FILE [--json]</a></li><li class="toc-h3"><a href="#clause-fill-file-hole-expr">clause fill FILE HOLE EXPR</a></li><li class="toc-h3"><a href="#clause-migrate-file---to-2">clause migrate FILE [--to 2]</a></li><li class="toc-h3"><a href="#clause-reference---json">clause reference [--json]</a></li><li class="toc-h3"><a href="#clause-errors---json">clause errors [--json]</a></li><li class="toc-h3"><a href="#clause-mcp">clause mcp</a></li><li class="toc-h3"><a href="#clause-version">clause version</a></li><li class="toc-h2"><a href="#data-emitted-for-agents">Data emitted for agents</a></li></ul></aside>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="/use-cases.html">Use Cases</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/docs/docs.js" defer></script>
+</body>
+</html>
