@@ -619,29 +619,34 @@ not an expectation.
 
 ### Paired repair measurement: diff repair is neutral on real defects
 
-`results/experiments/repair-paired-2026-12-31/`: the thirteen failing turn-1
+`results/experiments/repair-paired-2026-12-31/`: the fourteen failing turn-1
 programs from the baseline run, each repaired **twice from the identical starting
 program** — once by full re-emission, once by one diff attempt then rewrites (the
 shipped `eval/repair.py`). Same model, same starting point, so the pair is the unit.
 
 | | full rewrite | diff, one attempt |
 |---|---|---|
-| repaired to green within 4 turns | **7/13** | **7/13** |
-| median completion tokens | — | difference **0** |
-| mean completion tokens | — | difference **−112** (diff slightly dearer) |
-| pairs where diff was cheaper | — | **6/13** |
+| repaired to green within 4 turns | **7/14** | **7/14** |
+| median completion tokens (per arm) | 6,096 | 4,724 |
+| mean completion tokens (per arm) | 14,333 | 14,436 |
+| paired difference, median | — | **14 tokens cheaper** |
+| paired difference, mean | — | **102 tokens dearer** |
+| pairs where diff was cheaper | — | **7/14** |
 
-**Outcome-neutral and cost-neutral.** The seeded experiment's −59% does not
-transfer to real defects: a one-token defect yields a one-line hunk, while a real
-failure in a 200-line contract usually needs a multi-line edit, so the diff
-approaches the size of the rewrite it replaces, before the extra instruction
-tokens. Two pairs (`glm` on `release-gate`) failed under *both* protocols, and one
-(`minimax`) burned its full 128,000-token budget under both.
+**Neutral on outcome, and the cost picture is a coin flip.** The per-arm medians
+look like a 22% saving, but the *paired* comparison — which is the one that controls
+for which program is being repaired — is a 7–7 split with a 14-token median saving
+and a mean that is slightly negative, because two pairs swing hard in each
+direction (`gpt-oss` saves ~1,370 twice; `nemotron` loses 5,145 once).
 
-The honest consequence: the default was switched back to `full` rewrites, with
-`--repair diff` kept and tested for anyone who wants it. A protocol that is equal
-on outcome and equal on cost does not earn a place as the default merely because it
-looks cheaper on an easier problem.
+The seeded experiment's −59% does not transfer, and the reason is structural: a
+one-token defect yields a one-line hunk, while a real failure in a 200-line contract
+usually needs a multi-line edit, so the diff approaches the size of the rewrite it
+replaces, before the extra instruction tokens.
+
+Consequence: the default is `full`, with `--repair diff` kept and tested. A protocol
+that is equal on outcome and equal on cost does not become the default because it
+looked cheaper on an easier problem.
 
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
