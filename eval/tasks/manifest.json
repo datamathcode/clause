@@ -55,6 +55,21 @@
    "id": "has-sop-001-handoff",
    "tier": "frontier",
    "title": "Handoff half (length control)"
+  },
+  {
+   "id": "has-sop-001-change",
+   "tier": "frontier",
+   "title": "Change half (decomposition)"
+  },
+  {
+   "id": "has-sop-001-review",
+   "tier": "frontier",
+   "title": "Review half (decomposition)"
+  },
+  {
+   "id": "has-sop-001-handoff-verbose",
+   "tier": "frontier",
+   "title": "Handoff half, verbose evidence (length control)"
   }
  ]
 }
