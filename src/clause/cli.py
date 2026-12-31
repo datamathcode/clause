@@ -11,7 +11,7 @@ import sys
 from . import __version__
 from .check import check_program
 from .decode import decode
-from .diag import Diagnostic, DiagError, Source, order, render_text
+from .diag import Diagnostic, DiagError, Source, cap, sorted_diags, render_text
 from .eval import EXIT_CODE, Evaluator
 from .parser import SUPPORTED_LANG, parse
 from .printer import print_program
@@ -32,14 +32,25 @@ def _proof(program, contract_text: str, request_text: str) -> dict:
     }
 
 
+DIAGS_SCHEMA = "diags/v1"
+
+
 def _emit(diags: list[Diagnostic], sources: dict, fmt: str) -> None:
-    diags = order(diags)
-    if not diags:
+    kept, total, truncated = cap(diags)
+    if not kept:
         return
     if fmt == "text":
-        print(render_text(diags, sources), file=sys.stderr)
+        out = render_text(kept, sources)
+        if truncated:
+            out += f"\n{total - len(kept)} more diagnostic(s) not shown"
+        print(out, file=sys.stderr)
     else:
-        print(json.dumps([d.to_json() for d in diags], ensure_ascii=False), file=sys.stderr)
+        print(json.dumps({
+            "schema": DIAGS_SCHEMA,
+            "total": total,
+            "truncated": truncated,
+            "diagnostics": [d.to_json() for d in kept],
+        }, ensure_ascii=False), file=sys.stderr)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -59,7 +70,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                 "file": args.file,
                 "applied": planned["applied"],
                 "rounds": planned["rounds"],
-                "remaining": [d.to_json() for d in order(planned["remaining"])],
+                "remaining": [d.to_json() for d in sorted_diags(planned["remaining"])],
             }, ensure_ascii=False))
             return 3 if any(d.severity == "error" for d in planned["remaining"]) else 0
         if planned["text"] != text:

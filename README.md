@@ -173,7 +173,7 @@ tools over stdio — newline-delimited JSON-RPC 2.0, stdlib only:
 | `clause_migrate` | `file`, `to?` |
 
 Each returns `{exit_code, stdout, stderr}` as the text content: the same JSON the
-CLI prints (`verdict/v1`, `diag/v1`, `fix/v1`, `holes/v1`, `reference/v1`).
+CLI prints (`verdict/v1`, `diags/v1`, `diag/v1`, `fix/v1`, `holes/v1`, `reference/v1`).
 
 ```json
 {"mcpServers": {"clause": {"command": "clause-mcp"}}}
@@ -185,7 +185,7 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 39 diagnostic codes, ~5.2 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 40 diagnostic codes, ~5.2 KB
 clause errors --json       # errors/v1: id, kind, text, fix
 clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
@@ -201,9 +201,12 @@ operation. A rule without it may not return `NeedsApproval`, and calling a rule
 carries the effect. `clause migrate FILE --to 2` rewrites the header and adds the
 row where it is needed.
 
-Diagnostics are `diag/v1` objects on stderr. Structured fields (`id`, `span`,
-`found`, `expected`, `fix`) are the API; `text` is not. A `fix` is a byte-span
-replacement, so an agent can apply it without inventing syntax.
+Diagnostics go to stderr as a `diags/v1` envelope —
+`{"schema": "diags/v1", "total": N, "truncated": bool, "diagnostics": [...]}` —
+capped at 10 per file and 50 per run, where each entry is a `diag/v1` object.
+Structured fields (`id`, `span`, `found`, `expected`, `fix`) are the API; `text` is
+not. A `fix` is a byte-span replacement, so an agent can apply it without inventing
+syntax.
 
 ```json
 {"schema": "diag/v1", "id": "E2041", "severity": "error",
@@ -298,7 +301,7 @@ Stdlib only, Python 3.11+. CI runs 3.11–3.13.
 
 ## Design
 
-- [`docs/superpowers/specs/2026-12-28-clause-design.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
+- [`docs/superpowers/specs/2026-12-28-clause-design.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1` (v1.0.0; [changelog](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/CHANGELOG.md))
 - [`docs/superpowers/plans/2026-12-28-clause-plan.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
 
 ## Community

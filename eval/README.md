@@ -14,7 +14,7 @@ One contract (HAS-SOP-001, `task.md`), 25 request/verdict fixtures
 
 | arm | the model writes | the checker is | a repair turn is |
 |---|---|---|---|
-| `clause` | `contract.clause` | `clause check` — `diag/v1` JSON on stderr | the diagnostics, sent back word for word |
+| `clause` | `contract.clause` | `clause check` — `diags/v1` JSON (`diag/v1` entries) on stderr | the diagnostics, sent back word for word |
 | `python` | `contract.py` | `python3 contract.py <request.json>` | the traceback, or the list of wrong verdicts |
 
 Each trial is a fresh conversation. The harness takes the model's file, runs the

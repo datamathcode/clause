@@ -90,7 +90,9 @@ class TestCli(unittest.TestCase):
         code, out, err = run("check", EXAMPLE, req("request-unknown-field.json"))
         self.assertEqual(code, 3)
         self.assertEqual(out, "")
-        diags = json.loads(err)
+        payload = json.loads(err)
+        self.assertEqual(payload["schema"], "diags/v1")
+        diags = payload["diagnostics"]
         self.assertEqual(diags[0]["id"], "D1003")
         self.assertEqual(diags[0]["schema"], "diag/v1")
 
@@ -117,6 +119,51 @@ class TestCli(unittest.TestCase):
     def test_missing_file_is_exit_3(self):
         code, out, err = run("check", os.path.join(EXAMPLES, "no-such.clause"))
         self.assertEqual(code, 3)
+
+    def test_diagnostics_stream_is_a_diags_v1_envelope(self):
+        code, out, err = run("check", EXAMPLE, req("request-unknown-field.json"))
+        self.assertEqual(code, 3)
+        payload = json.loads(err)
+        self.assertEqual(payload["schema"], "diags/v1")
+        self.assertEqual(payload["total"], 1)
+        self.assertFalse(payload["truncated"])
+        self.assertEqual(len(payload["diagnostics"]), 1)
+
+    def test_diagnostics_are_capped_at_ten_per_file(self):
+        import tempfile
+
+        fields = "".join(f"  f{i}: Tz{i},\n" for i in range(12))
+        with tempfile.NamedTemporaryFile("w", suffix=".clause", delete=False) as fh:
+            fh.write("lang 1\nprogram many\nrecord R {\n" + fields + "}\n"
+                     "export rule decide(r: R): Verdict = Allow;\n")
+            path = fh.name
+        try:
+            code, out, err = run("check", path)
+            self.assertEqual(code, 3)
+            payload = json.loads(err)
+            self.assertEqual(payload["total"], 12)
+            self.assertTrue(payload["truncated"])
+            self.assertEqual(len(payload["diagnostics"]), 10)
+
+            plan_code, plan_out, _ = run("check", path, "--fix", "--dry-run")
+            self.assertEqual(plan_code, 3)
+            self.assertEqual(len(json.loads(plan_out)["remaining"]), 12)
+        finally:
+            os.unlink(path)
+
+    def test_bom_and_crlf_are_accepted(self):
+        import tempfile
+
+        text = "\ufefflang 1\r\nprogram t\r\n\r\n" \
+               "export rule decide(r: Int): Verdict = Allow;\r\n"
+        with tempfile.NamedTemporaryFile("wb", suffix=".clause", delete=False) as fh:
+            fh.write(text.encode("utf-8"))
+            path = fh.name
+        try:
+            code, out, err = run("check", path)
+            self.assertEqual(code, 0, err)
+        finally:
+            os.unlink(path)
 
     def test_version(self):
         code, out, err = run("version")

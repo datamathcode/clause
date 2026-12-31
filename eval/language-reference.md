@@ -203,8 +203,10 @@ With a request, stdout is the verdict:
 {"verdict": "deny", "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}]}
 ```
 
-Diagnostics go to stderr as a JSON array of `diag/v1` objects. `--format text`
-renders them with a caret. Each object looks like:
+Diagnostics go to stderr as a `diags/v1` object — `{"schema": "diags/v1", "total": N,
+"truncated": bool, "diagnostics": [...]}` — capped at 10 per file and 50 per run.
+`--format text` renders the entries with a caret. Each entry is a `diag/v1` object and
+looks like:
 
 ```json
 {"schema": "diag/v1", "id": "E2041", "severity": "error",
