@@ -85,4 +85,3 @@ same.
 
 - [The language](/docs/language/) — syntax, types, rules, effects.
 - [CLI reference](/docs/cli/) — every command.
-- [Use cases](/use-cases.html) — three complete contracts.
