@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `docs/superpowers/specs/CHANGELOG.md` and a `Version:` header on the design
   spec (now 1.0.0), pinned together by `tests/test_spec_version.py`.
-- `E2008` for identifier naming (`lower_snake` for rules, fields, variants and
-  bindings, `UpperCamel` for types and the program name); identifiers are now
-  ASCII-only in the lexer.
+- `E2008` for identifier naming (`lower_snake` for programs, rules, constants,
+  fields, parameters and bindings; `UpperCamel` for types and enum variants);
+  identifiers are ASCII-only in the lexer.
 - A docs site at `/docs/` (seven pages, a search index and `llms.txt`) built by
   `scripts/build_docs.py` from `site/docs/*.md`, with the builtin and
   diagnostic tables emitted from `clause.reference`.
