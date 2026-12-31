@@ -684,6 +684,44 @@ which is what the compact-prompt and seeded-diff results turned out to be.
 Consequence for how this repo reports: a headline cell is at least 20 trials, or it
 ships with its interval and no verdict attached.
 
+### Twenty trials per model: the "parity" reading was sample size
+
+`results/frontier/parity-20-2026-12-31/`: `has-sop-001` (199 lines), clause arm,
+seven models, **twenty one-turn trials each** — the run this repository's own rule
+now requires before a headline number is quoted.
+
+| model | pass@1 | 95% CI |
+|---|---|---|
+| deepseek-v4.1-flash | **19/20 (95%)** | 76–99 |
+| kimi-k3 | 16/20 (80%) | 58–92 |
+| mistral-large-4 | 14/20 (70%) | 48–85 |
+| glm-5.3 | 11/20 (55%) | 34–74 |
+| minimax-m3 | 9/20 (45%) | 26–66 |
+| nemotron-3-ultra | 4/20 (20%) | 8–42 |
+| gpt-oss:120b | 0/20 (0%) | 0–16 |
+| **aggregate** | **73/140 (52%)** | 44–60 |
+
+**What this overturns.** The earlier per-model table on this contract — built from
+three-trial cells — reported deepseek, glm and kimi all at 3/3 and described three
+models "at parity". At twenty trials glm is 55% and kimi 80%, and only **deep
+seek** sits near the ceiling. Of the twenty-one pairwise comparisons, ten separate:
+deepseek is clear of the bottom four, and kimi, mistral, glm and minimax are each
+clear of gpt-oss. **Deepseek does not separate from kimi (19 vs 16) or from mistral
+(14)** — so "deepseek is the best model" is not a claim this data supports either.
+
+**What survives.** The ordering is a smooth gradient from 95% to 0%, not a bimodal
+split into capable and incapable models. `gpt-oss` at 0/20 is now solid rather than
+suggestive: there is no budget or prompt condition in which it has produced a
+compiling contract of this size. And the aggregate — 52% against the Python arm's
+81–86% at n=21 on the same contract — is a real gap, not a rounding of a few trials.
+
+**What it means for the story we were telling.** "Authoring is already solved for
+three of seven models" was an artefact of three-trial cells. The defensible version
+is narrower and less comfortable: *one* of seven models sits at the Python arm's
+level on a 199-line contract; three sit between 45% and 70%; one never compiles. The
+length curve (81% → 57% → 52% as contracts grow) is unaffected — it used 42 trials
+per arm — but every per-model sentence built on n=3 is hereby withdrawn.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

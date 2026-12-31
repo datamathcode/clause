@@ -1,0 +1,169 @@
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+opaque type RiskClass = Text(pat: "^[a-z_]+$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Handoff { handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field> },
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: RiskClass, approval: Option<Approval> },
+  Review { author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+rule is_known_handoff(h: HandoffId): Bool =
+  "{h}" == "H6" or "{h}" == "H3";
+
+rule handoff_senders(h: HandoffId): List<SeatId> =
+  if "{h}" == "H6" then [SeatId("ml-research")]
+  else [SeatId("cody")];
+
+rule handoff_receivers(h: HandoffId): List<SeatId> =
+  if "{h}" == "H6" then [SeatId("default")]
+  else [SeatId("default")];
+
+rule handoff_required_fields(h: HandoffId): List<Text> =
+  if "{h}" == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule all_fields_present(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |name| field_present(fields, name));
+
+rule decide_handoff(h: HandoffId, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if not (is_known_handoff(h)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-unknown",
+      text: "handoff {h} is not declared",
+      evidence: ["{h}"],
+    }] }
+  else if not (contains(handoff_senders(h), from)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {from} may not send handoff {h}",
+      evidence: ["{from}"],
+    }] }
+  else if not (contains(handoff_receivers(h), to)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {to} may not receive handoff {h}",
+      evidence: ["{to}"],
+    }] }
+  else if not (all_fields_present(fields, handoff_required_fields(h))) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff {h} is missing required fields",
+      evidence: ["{h}"],
+    }] }
+  else Allow;
+
+rule is_known_risk(r: RiskClass): Bool =
+  "{r}" == "question" or "{r}" == "read_only" or "{r}" == "change";
+
+rule risk_requires_approval(r: RiskClass): Bool =
+  "{r}" == "change";
+
+rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskClass, approval: Option<Approval>): Verdict [approval] =
+  if not (is_known_risk(risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "change-risk-unknown",
+      text: "risk class {risk_class} is not declared",
+      evidence: ["{risk_class}"],
+    }] }
+  else if not (risk_requires_approval(risk_class)) then
+    Allow
+  else match approval {
+    None => NeedsApproval { reason: Reason {
+      clause: "change-needs-approval",
+      text: "this change requires approval from founder-ceo",
+      evidence: ["founder-ceo"],
+    } },
+    Some { value: a } =>
+      if "{a.approver}" != "founder-ceo" then
+        Deny { reasons: [Reason {
+          clause: "change-approver",
+          text: "approver {a.approver} does not match required approver",
+          evidence: ["{a.approver}"],
+        }] }
+      else if "{a.approver}" == "{requested_by}" then
+        Deny { reasons: [Reason {
+          clause: "change-self-approval",
+          text: "approver may not be the requester",
+          evidence: ["{a.approver}"],
+        }] }
+      else if a.action != action then
+        Deny { reasons: [Reason {
+          clause: "change-action-mismatch",
+          text: "approval action does not match request action",
+          evidence: [a.action],
+        }] }
+      else if a.target != target then
+        Deny { reasons: [Reason {
+          clause: "change-target-mismatch",
+          text: "approval target does not match request target",
+          evidence: [a.target],
+        }] }
+      else Allow,
+  };
+
+rule is_protected_path(p: Text): Bool =
+  starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+rule has_protected_path(paths: List<Text>): Bool =
+  any(paths, |p| is_protected_path(p));
+
+rule decide_review(author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text>): Verdict [approval] =
+  if "{author}" == "{reviewer}" then
+    Deny { reasons: [Reason {
+      clause: "review-self",
+      text: "author and reviewer must differ",
+      evidence: ["{author}"],
+    }] }
+  else if verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "review-verdict",
+      text: "verdict must be approve",
+      evidence: [verdict],
+    }] }
+  else if reviewed_sha != head_sha then
+    Deny { reasons: [Reason {
+      clause: "review-sha",
+      text: "reviewed_sha must equal head_sha",
+      evidence: [reviewed_sha],
+    }] }
+  else if not checks_green then
+    Deny { reasons: [Reason {
+      clause: "review-checks",
+      text: "checks must be green",
+      evidence: [],
+    }] }
+  else if has_protected_path(paths) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected-path",
+      text: "review touches a protected path; Founder & CEO must approve",
+      evidence: ["founder-ceo"],
+    } }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      decide_change(requested_by, action, target, risk_class, approval),
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+  };
