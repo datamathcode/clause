@@ -11,9 +11,9 @@ Diagnostics go to stderr as one JSON object:
 {"schema": "diags/v1", "total": 12, "truncated": true, "diagnostics": [ { "schema": "diag/v1", … } ]}
 ```
 
-- `total` — the number of diagnostics before capping;
-- `truncated` — `true` when the caps dropped any;
-- `diagnostics` — at most **10 per file** and **50 per run**, in deterministic order
+- `total`: the number of diagnostics before capping;
+- `truncated`: `true` when the caps dropped any;
+- `diagnostics`: at most **10 per file** and **50 per run**, in deterministic order
   (file, then start byte, then code).
 
 `--format text` renders the same objects with a caret line and prints

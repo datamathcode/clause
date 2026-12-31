@@ -207,9 +207,9 @@
      "text": "Example session"
     },
     {
-     "id": "when-not-to-use-mcp",
+     "id": "from-a-shell-instead",
      "level": 2,
-     "text": "When not to use MCP"
+     "text": "From a shell instead"
     }
    ],
    "title": "MCP server",

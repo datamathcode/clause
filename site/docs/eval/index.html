@@ -47,16 +47,16 @@
 <p>The design makes a claim that has to be measured: a language built for agents to write should cost fewer repair turns and tokens than Python for the same contract. <code>eval/</code> is that measurement, plus the defect-detection benchmark and the multi-task suite.</p>
 <h2 id="what-is-measured">What is measured</h2>
 <ul><li><strong>Authoring</strong>: one contract (HAS-SOP-001), two arms (<code>clause</code> and <code>python</code>),</li></ul>
-<p>same model, same fixtures, the same checker loop — compare turns to green, first-try passes and tokens.</p>
-<ul><li><strong>Defect detection</strong>: injected semantic defects — how many <code>clause check</code></li></ul>
+<p>same model, same fixtures and the same checker loop; compare turns to green, first-try passes and tokens.</p>
+<ul><li><strong>Defect detection</strong>: how many injected semantic defects <code>clause check</code></li></ul>
 <p>rejects before any fixture runs.</p>
-<ul><li><strong>Multi-task suite</strong>: <code>eval/tasks/</code> — small contracts across smoke, core,</li></ul>
-<p>stretch and frontier tiers, <code>eval/suite.py</code>.</p>
+<ul><li><strong>Multi-task suite</strong>: small contracts in <code>eval/tasks/</code> across smoke, core,</li></ul>
+<p>stretch and frontier tiers, run by <code>eval/suite.py</code>.</p>
 <h2 id="where-the-numbers-live">Where the numbers live</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">file</th><th scope="col">what it is</th></tr></thead><tbody><tr><td><a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md"><code>eval/RESULTS.md</code></a></td><td>what the eval found, with the per-model tables</td></tr><tr><td><a href="https://github.com/datamathcode/clause/blob/main/eval/results/dashboard.html"><code>eval/results/dashboard.html</code></a></td><td>every figure rendered from the JSON results; CI fails if stale</td></tr><tr><td><a href="https://github.com/datamathcode/clause/blob/main/eval/README.md"><code>eval/README.md</code></a></td><td>how the harness runs and what it records</td></tr><tr><td><a href="https://github.com/datamathcode/clause/tree/main/eval/tasks"><code>eval/tasks/</code></a></td><td>the multi-task suite</td></tr></tbody></table></div>
 <p>Run it from the repository:</p>
-<pre><code class="language-sh">python eval/dashboard.py --check   # the dashboard matches the JSON
-python eval/suite.py --selftest    # the task suite validates</code></pre>
+<pre><code class="language-sh"><span class="tok-f">python</span> eval/dashboard.py <span class="tok-k">--check</span>   <span class="tok-c"># the dashboard matches the JSON</span>
+<span class="tok-f">python</span> eval/suite.py <span class="tok-k">--selftest</span>    <span class="tok-c"># the task suite validates</span></code></pre>
 <h2 id="reading-the-result">Reading the result</h2>
 <p>The first run's short answer is that Python was cheaper and more reliable for the same contract, and that the diagnostic loop works: watching models fail produced grammar and checker fixes that cut the clause arm's repair turns. The current numbers and their per-model decomposition are in <code>eval/RESULTS.md</code>.</p>
         <p class="docs-edit">

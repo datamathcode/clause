@@ -44,23 +44,23 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="documentation">Documentation</h1>
-<p><code>clause</code> is a small, total, deterministic language for contracts that decide. A program exports one rule — <code>decide(req: T): Verdict</code> — and a typed request goes in; a <code>Verdict</code> comes out naming the clause that fired.</p>
-<p>There are no loops, no recursion, no effects and no <code>null</code>, and nothing can fail at run time. The same request and the same program always give the same verdict, with a proof block that pins the contract and the request by SHA-256.</p>
+<p><code>clause</code> is a small, total, deterministic language for contracts that decide. A program exports one rule, <code>decide(req: T): Verdict</code>: a typed request goes in, and a <code>Verdict</code> comes out naming the clause that fired.</p>
+<p>Evaluation is total, so a program always returns a verdict: rules cannot call themselves, every <code>match</code> is exhaustive, and there is no <code>null</code>. Nothing reads a clock, the environment, a file or the network. The same program and the same request always give the same verdict, with a proof block that pins the contract and the request by SHA-256.</p>
 <h2 id="the-three-verdicts">The three verdicts</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">verdict</th><th scope="col">exit code</th><th scope="col">when</th></tr></thead><tbody><tr><td><code>Allow</code></td><td><code>0</code></td><td>the request passes every clause</td></tr><tr><td><code>NeedsApproval</code></td><td><code>1</code></td><td>a person must look before the action stands</td></tr><tr><td><code>Deny</code></td><td><code>2</code></td><td>a clause refuses the request, with at least one reason</td></tr></tbody></table></div>
 <p>A <code>Verdict</code> comes from the prelude, written in the language itself:</p>
-<pre><code class="language-clause">record Reason {
-  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
-  text: Text,
-  evidence: List&lt;Text&gt;,
-}
+<pre><code class="language-clause"><span class="tok-k">record</span> <span class="tok-t">Reason</span> <span class="tok-p">{</span>
+  clause<span class="tok-p">:</span> <span class="tok-t">Text</span><span class="tok-p">(</span>pat<span class="tok-p">:</span> <span class="tok-s">"^[a-z][a-z0-9-]*$"</span><span class="tok-p">)</span><span class="tok-p">,</span>
+  text<span class="tok-p">:</span> <span class="tok-t">Text</span><span class="tok-p">,</span>
+  evidence<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">Text</span><span class="tok-o">&gt;</span><span class="tok-p">,</span>
+<span class="tok-p">}</span>
 
-enum Verdict {
-  Allow,
-  NeedsApproval { reason: Reason },
-  Deny { reasons: List&lt;Reason&gt;(nonempty) },
-}</code></pre>
-<p><code>Deny</code>'s payload is a non-empty list by refinement, so a deny that names no clause is a compile error, not a convention.</p>
+<span class="tok-k">enum</span> <span class="tok-t">Verdict</span> <span class="tok-p">{</span>
+  <span class="tok-t">Allow</span><span class="tok-p">,</span>
+  <span class="tok-t">NeedsApproval</span> <span class="tok-p">{</span> reason<span class="tok-p">:</span> <span class="tok-t">Reason</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+  <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">Reason</span><span class="tok-o">&gt;</span><span class="tok-p">(</span>nonempty<span class="tok-p">)</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+<span class="tok-p">}</span></code></pre>
+<p><code>Deny</code> carries a non-empty list by refinement, so a denial with no clause fails to compile.</p>
 <h2 id="how-these-docs-are-organised">How these docs are organised</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">page</th><th scope="col">what it covers</th></tr></thead><tbody><tr><td><a href="/docs/install/">Install and first contract</a></td><td>install from PyPI or the repo, run the worked example, exit codes</td></tr><tr><td><a href="/docs/language/">The language</a></td><td>programs, types and brands, rules and match, builtins, effects</td></tr><tr><td><a href="/docs/cli/">CLI reference</a></td><td>every <code>clause</code> command and what it prints</td></tr><tr><td><a href="/docs/mcp/">MCP server</a></td><td><code>clause mcp</code> and its tool table for agents</td></tr><tr><td><a href="/docs/diagnostics/">Diagnostics</a></td><td><code>diags/v1</code> / <code>diag/v1</code>, the forty codes, the fixable set</td></tr><tr><td><a href="/docs/eval/">Evaluation</a></td><td>what the eval measures and where the numbers live</td></tr></tbody></table></div>
 <h2 id="get-the-code">Get the code</h2>

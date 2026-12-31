@@ -46,23 +46,23 @@
 <h1 id="install-and-first-contract">Install and first contract</h1>
 <h2 id="install">Install</h2>
 <p>From PyPI:</p>
-<pre><code class="language-sh">pip install clause-lang</code></pre>
+<pre><code class="language-sh"><span class="tok-f">pip</span> install clause-lang</code></pre>
 <p>From the repository (Python 3.11 or newer, standard library only):</p>
-<pre><code class="language-sh">git clone https://github.com/datamathcode/clause
-cd clause
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .</code></pre>
+<pre><code class="language-sh"><span class="tok-f">git</span> clone https://github.com/datamathcode/clause
+<span class="tok-f">cd</span> clause
+<span class="tok-f">python3</span> <span class="tok-k">-m</span> venv .venv <span class="tok-o">&amp;&amp;</span> <span class="tok-f">.venv/bin/pip</span> install <span class="tok-k">-e</span> .</code></pre>
 <p>Both ways install the <code>clause</code> command (and <code>clause-mcp</code>, the MCP stdio server). <code>clause version</code> prints the checker version.</p>
 <h2 id="your-first-check">Your first check</h2>
 <p>The repository ships a worked contract, <code>examples/has-sop-001.clause</code>: the HAS-SOP-001 handoff rules as a decision procedure, with request fixtures that exercise every verdict.</p>
-<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-allow.json</code></pre>
-<pre><code class="language-json">{"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
- "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}</code></pre>
-<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-approval.json</code></pre>
-<pre><code class="language-json">{"verdict": "needs_approval", "reasons": [{"clause": "change-approval", "text": "risk class change needs the named approver", "evidence": ["cody", "rotate the deploy key", "scripts/deploy.sh"]}], "proof": {…}}</code></pre>
-<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-deny.json</code></pre>
-<pre><code class="language-json">{"verdict": "deny", "reasons": [{"clause": "handoff-from", "text": "…"}], "proof": {…}}</code></pre>
-<p>A request that does not match the contract's <code>Request</code> type never reaches a rule — the boundary decoder refuses it with exit code <code>3</code> and a <code>D1xxx</code> diagnostic on stderr:</p>
-<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-unknown-field.json</code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-allow.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"allow"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"contract"</span><span class="tok-p">:</span> <span class="tok-s">"has_sop_001"</span><span class="tok-p">,</span> <span class="tok-t">"lang"</span><span class="tok-p">:</span> <span class="tok-n">1</span><span class="tok-p">,</span>
+ <span class="tok-t">"contract_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"request_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"checker"</span><span class="tok-p">:</span> <span class="tok-s">"0.1.1"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-approval.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"needs_approval"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"change-approval"</span><span class="tok-p">,</span> <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"risk class change needs the named approver"</span><span class="tok-p">,</span> <span class="tok-t">"evidence"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"cody"</span><span class="tok-p">,</span> <span class="tok-s">"rotate the deploy key"</span><span class="tok-p">,</span> <span class="tok-s">"scripts/deploy.sh"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span>…<span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-deny.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"deny"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"handoff-from"</span><span class="tok-p">,</span> <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span>…<span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<p>A request that does not match the contract's <code>Request</code> type never reaches a rule. The boundary decoder refuses it with exit code <code>3</code> and a <code>D1xxx</code> diagnostic on stderr:</p>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-unknown-field.json</code></pre>
 <h2 id="exit-codes">Exit codes</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">exit code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code> — the request passes</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code> — a person must look before it stands</td></tr><tr><td><code>2</code></td><td><code>deny</code> — the request is refused</td></tr><tr><td><code>3</code></td><td>compile or decode error — diagnostics on stderr</td></tr></tbody></table></div>
 <h2 id="what-a-verdict-carries">What a verdict carries</h2>
@@ -71,9 +71,9 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .</code></pre>
 <p><code>text</code>, and the <code>evidence</code> it was decided on;</p>
 <ul><li><code>proof</code> — the contract name and <code>lang</code>, the SHA-256 of the contract and of the</li></ul>
 <p>request, and the <code>checker</code> version.</p>
-<p>Hashes are of the file as given: format a contract to canonical form (<code>clause fmt</code>) before hashing and two semantically identical contracts hash the same.</p>
+<p>Hashes cover the file as given. Run <code>clause fmt</code> before hashing and two semantically identical contracts hash the same.</p>
 <h2 id="next">Next</h2>
-<ul><li><a href="/docs/language/">The language</a> — syntax, types, rules, effects.</li><li><a href="/docs/cli/">CLI reference</a> — every command.</li><li><a href="/use-cases.html">Use cases</a> — three complete contracts.</li></ul>
+<ul><li><a href="/docs/language/">The language</a>: syntax, types, rules, effects.</li><li><a href="/docs/cli/">CLI reference</a>: every command.</li><li><a href="/use-cases.html">Use cases</a>: three complete contracts.</li></ul>
         <p class="docs-edit">
           <a href="https://github.com/datamathcode/clause/blob/main/site/docs/install.md">Markdown</a>
           <span>·</span>

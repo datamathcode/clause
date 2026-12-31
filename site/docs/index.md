@@ -1,12 +1,14 @@
 # Documentation
 
 `clause` is a small, total, deterministic language for contracts that decide.
-A program exports one rule — `decide(req: T): Verdict` — and a typed request goes
-in; a `Verdict` comes out naming the clause that fired.
+A program exports one rule, `decide(req: T): Verdict`: a typed request goes in,
+and a `Verdict` comes out naming the clause that fired.
 
-There are no loops, no recursion, no effects and no `null`, and nothing can fail
-at run time. The same request and the same program always give the same verdict,
-with a proof block that pins the contract and the request by SHA-256.
+Evaluation is total, so a program always returns a verdict: rules cannot call
+themselves, every `match` is exhaustive, and there is no `null`. Nothing reads a
+clock, the environment, a file or the network. The same program and the same
+request always give the same verdict, with a proof block that pins the contract
+and the request by SHA-256.
 
 ## The three verdicts
 
@@ -32,8 +34,8 @@ enum Verdict {
 }
 ```
 
-`Deny`'s payload is a non-empty list by refinement, so a deny that names no
-clause is a compile error, not a convention.
+`Deny` carries a non-empty list by refinement, so a denial with no clause
+fails to compile.
 
 ## How these docs are organised
 

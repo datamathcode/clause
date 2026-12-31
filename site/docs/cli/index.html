@@ -49,29 +49,29 @@
 <div class="table-wrap"><table><thead><tr><th scope="col">code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code> — or a check with no diagnostics</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code></td></tr><tr><td><code>2</code></td><td><code>deny</code></td></tr><tr><td><code>3</code></td><td>compile or decode error — diagnostics on stderr</td></tr></tbody></table></div>
 <h2 id="diagnostics-on-stderr">Diagnostics on stderr</h2>
 <p>Every diagnostic stream is a <code>diags/v1</code> envelope:</p>
-<pre><code class="language-json">{"schema": "diags/v1", "total": 1, "truncated": false, "diagnostics": [ { "schema": "diag/v1", … } ]}</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diags/v1"</span><span class="tok-p">,</span> <span class="tok-t">"total"</span><span class="tok-p">:</span> <span class="tok-n">1</span><span class="tok-p">,</span> <span class="tok-t">"truncated"</span><span class="tok-p">:</span> <span class="tok-k">false</span><span class="tok-p">,</span> <span class="tok-t">"diagnostics"</span><span class="tok-p">:</span> <span class="tok-p">[</span> <span class="tok-p">{</span> <span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diag/v1"</span><span class="tok-p">,</span> … <span class="tok-p">}</span> <span class="tok-p">]</span><span class="tok-p">}</span></code></pre>
 <p>capped at 10 per file and 50 per run; <code>total</code> is the count before capping and <code>truncated</code> says whether anything was dropped. <code>--format text</code> renders the same objects with a caret line and names how many were not shown. See <a href="/docs/diagnostics/">Diagnostics</a>.</p>
 <h2 id="commands">Commands</h2>
 <h3 id="clause-check-file-requestjson"><code>clause check FILE [REQUEST.json]</code></h3>
 <p>Check a program, and if a request is given, decide it. Options:</p>
-<ul><li><code>--format json|text</code> — diagnostics format (default <code>json</code>);</li><li><code>--fix</code> — apply the byte-span fixes diagnostics carry, re-check, repeat until</li></ul>
+<ul><li><code>--format json|text</code>: diagnostics format (default <code>json</code>);</li><li><code>--fix</code>: apply the byte-span fixes diagnostics carry, re-check, repeat until</li></ul>
 <p>the program is clean or no fix is left;</p>
-<ul><li><code>--dry-run</code> — with <code>--fix</code>, print the <code>fix/v1</code> plan (<code>applied</code>, <code>rounds</code>,</li></ul>
+<ul><li><code>--dry-run</code>: with <code>--fix</code>, print the <code>fix/v1</code> plan (<code>applied</code>, <code>rounds</code>,</li></ul>
 <p><code>remaining</code>) and write nothing.</p>
-<pre><code class="language-sh">clause check examples/has-sop-001.clause examples/request-deny.json
-# exit 2, stdout: {"verdict": "deny", "reasons": [...], "proof": {...}}</code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-deny.json
+<span class="tok-c"># exit 2, stdout: {"verdict": "deny", "reasons": [...], "proof": {...}}</span></code></pre>
 <h3 id="clause-fmt-file---check---in-place"><code>clause fmt FILE [--check] [--in-place]</code></h3>
 <p>Print the canonical form. <code>--check</code> exits <code>1</code> when the file is not canonical; <code>--in-place</code> writes it back. Canonical form is semantic-only (it drops <code>//</code> comments) and idempotent: <code>fmt(fmt(x)) == fmt(x)</code>.</p>
 <h3 id="clause-diff-file1-file2"><code>clause diff FILE1 FILE2</code></h3>
-<p>Added / Removed / Changed declarations, compared by canonical form — so reformatting is never a semantic change.</p>
+<p>Added, removed and changed declarations, compared by canonical form, so reformatting is never a semantic change.</p>
 <h3 id="clause-holes-file---json"><code>clause holes FILE [--json]</code></h3>
 <p>List typed holes (<code>_</code>) and the type each one must have. <code>--json</code> emits <code>holes/v1</code>.</p>
 <h3 id="clause-fill-file-hole-expr"><code>clause fill FILE HOLE EXPR</code></h3>
 <p>Put <code>EXPR</code> in hole <code>HOLE</code> (ids come from <code>clause holes</code>), re-check, and write the file.</p>
 <h3 id="clause-migrate-file---to-2"><code>clause migrate FILE [--to 2]</code></h3>
-<p>Rewrite the <code>lang</code> header (default <code>2</code>) and run the fix loop — a <code>lang 1</code> contract that returns <code>NeedsApproval</code> gets the <code>[approval]</code> row its rules need.</p>
+<p>Rewrite the <code>lang</code> header (default <code>2</code>) and run the fix loop. A <code>lang 1</code> contract that returns <code>NeedsApproval</code> gets the <code>[approval]</code> row its rules need.</p>
 <h3 id="clause-reference---json"><code>clause reference [--json]</code></h3>
-<p>The language as data — prelude, builtins, refinements, the entry-point shape, <code>lang</code> versions, exit codes and the diagnostic codes — as <code>reference/v1</code> JSON.</p>
+<p>The language as data (<code>reference/v1</code> JSON): prelude, builtins, refinements, the entry-point shape, <code>lang</code> versions, exit codes and the diagnostic codes.</p>
 <h3 id="clause-errors---json"><code>clause errors [--json]</code></h3>
 <p>The diagnostic-code registry (<code>errors/v1</code>): <code>id</code>, <code>kind</code>, <code>text</code>, and whether the code carries a <code>fix</code>.</p>
 <h3 id="clause-mcp"><code>clause mcp</code></h3>
@@ -79,9 +79,9 @@
 <h3 id="clause-version"><code>clause version</code></h3>
 <p>Print the checker version (the <code>checker</code> field of every verdict's <code>proof</code>).</p>
 <h2 id="data-emitted-for-agents">Data emitted for agents</h2>
-<pre><code class="language-sh">clause reference --json
-clause errors --json
-clause holes FILE --json</code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> reference <span class="tok-k">--json</span>
+<span class="tok-f">clause</span> errors <span class="tok-k">--json</span>
+<span class="tok-f">clause</span> holes FILE <span class="tok-k">--json</span></code></pre>
 <p>Structured fields (<code>id</code>, <code>span</code>, <code>found</code>, <code>expected</code>, <code>fix</code>) are the API; <code>text</code> is not. A <code>fix</code> is a byte-span replacement, so an agent can apply it without inventing syntax.</p>
         <p class="docs-edit">
           <a href="https://github.com/datamathcode/clause/blob/main/site/docs/cli.md">Markdown</a>

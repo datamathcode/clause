@@ -51,7 +51,7 @@ clause check examples/has-sop-001.clause examples/request-deny.json
 ```
 
 A request that does not match the contract's `Request` type never reaches a
-rule — the boundary decoder refuses it with exit code `3` and a `D1xxx`
+rule. The boundary decoder refuses it with exit code `3` and a `D1xxx`
 diagnostic on stderr:
 
 ```sh
@@ -77,12 +77,11 @@ A verdict is `verdict/v1`:
 - `proof` — the contract name and `lang`, the SHA-256 of the contract and of the
   request, and the `checker` version.
 
-Hashes are of the file as given: format a contract to canonical form
-(`clause fmt`) before hashing and two semantically identical contracts hash the
-same.
+Hashes cover the file as given. Run `clause fmt` before hashing and two
+semantically identical contracts hash the same.
 
 ## Next
 
-- [The language](/docs/language/) — syntax, types, rules, effects.
-- [CLI reference](/docs/cli/) — every command.
-- [Use cases](/use-cases.html) — three complete contracts.
+- [The language](/docs/language/): syntax, types, rules, effects.
+- [CLI reference](/docs/cli/): every command.
+- [Use cases](/use-cases.html): three complete contracts.
