@@ -61,14 +61,15 @@
         <p class="eyebrow">
           Use cases <span class="dot">·</span> decisions that someone will re-check
         </p>
-        <h1>Real decisions, not toy contracts.</h1>
+        <h1>Three contracts, rebuilt from real failures.</h1>
         <p class="lede">
           Each case is a decision procedure rebuilt from a failure mode recorded in
-          production — an agent calling a tool outside its grant, a destructive
-          action reaching production during a freeze, a high-risk decision
-          finalized with “a human approved” that is not oversight. Every case is a
-          complete <code>clause</code> program with request fixtures and an
-          expected-verdict manifest, run by the repo's test suite.
+          production: an agent calling a tool outside its grant, a destructive
+          action reaching production during a freeze, a high-risk decision signed
+          off by someone who never checked it. Every case is a complete
+          <code>clause</code> program with request fixtures and an expected-verdict
+          manifest, and the repo's test suite runs all of them. The numbers are
+          graded in <a href="https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md">EVIDENCE.md</a>.
         </p>
         <ul class="verdicts" aria-label="Possible verdicts">
           <li class="v-allow">Allow</li>
@@ -81,12 +82,11 @@
     <section class="section" id="contracts">
       <div class="wrap">
         <div class="section-head">
-          <h2>Three contracts, three kinds of decision</h2>
+          <h2>The three contracts</h2>
           <p>
-            Each case asks a different question, not a different topic. Between
-            them they exercise every verdict the language has, both request shapes,
-            <code>Option</code> destructuring, brand refinements, a constant policy
-            table, and the decode boundary.
+            The cases ask different questions. Together they exercise all three
+            verdicts, both request shapes, <code>Option</code> destructuring, brand
+            refinements, a constant policy table and the decode boundary.
           </p>
         </div>
         <div class="table-wrap">
@@ -124,12 +124,12 @@
           <div>
             <h3>The pain</h3>
             <p>
-              An agent runs with credentials broad enough to do its job and things
-              it was never meant to do: the email summariser that can also delete
-              mail, the CRM tool that reads any record when only one object type was
-              needed. 62% of surveyed organisations saw an agent reach data or
-              systems outside its intended scope, and 56% found agents connected to
-              MCP servers security had never reviewed.
+              An agent often holds credentials broad enough to do its job and a few
+              things nobody wanted: the email summariser that can also delete mail,
+              the CRM tool that reads every record when the job needed one. In one
+              survey, 62% of organisations had seen an agent reach data or systems
+              outside its intended scope, and 56% found agents connected to MCP
+              servers security had never reviewed.
             </p>
             <p>
               The mitigation the field names is per-tool least privilege enforced
@@ -138,22 +138,21 @@
             </p>
             <h3>What the contract decides</h3>
             <p>
-              Given a tool call — agent, tool, environment, scope, data class — it
+              Given a tool call (agent, tool, environment, scope, data class), it
               returns <code>allow</code>, <code>needs_approval</code> or
-              <code>deny</code>. Anything not explicitly granted is denied; there
-              is no “unknown, so continue”.
+              <code>deny</code>. Anything not explicitly granted is denied.
             </p>
           </div>
           <div>
             <div class="code">
   <div class="code-head"><span>verdict — tool-not-granted</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
-  <pre><code>{"verdict": "deny",
- "reasons": [{"clause": "tool-not-granted",
-              "text": "agent research-agent has no grant for tool deploy",
-              "evidence": ["research-agent", "deploy"]}],
- "proof": {"contract": "agent_tool_authorization", "lang": 2,
-           "contract_sha256": "…", "request_sha256": "…",
-           "checker": "0.1.1"}}</code></pre>
+  <pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"deny"</span><span class="tok-p">,</span>
+ <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"tool-not-granted"</span><span class="tok-p">,</span>
+              <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"agent research-agent has no grant for tool deploy"</span><span class="tok-p">,</span>
+              <span class="tok-t">"evidence"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"research-agent"</span><span class="tok-p">,</span> <span class="tok-s">"deploy"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span>
+ <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"contract"</span><span class="tok-p">:</span> <span class="tok-s">"agent_tool_authorization"</span><span class="tok-p">,</span> <span class="tok-t">"lang"</span><span class="tok-p">:</span> <span class="tok-n">2</span><span class="tok-p">,</span>
+           <span class="tok-t">"contract_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"request_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span>
+           <span class="tok-t">"checker"</span><span class="tok-p">:</span> <span class="tok-s">"0.1.1"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
 </div>
             <p class="caption">
               The clause name is the policy name an audit record wants;
@@ -172,7 +171,7 @@
               <tr><td><code>tool-not-granted</code></td><td>the tool is not in that agent's tool list</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
               <tr><td><code>scope-not-granted</code></td><td>the agent may not take this scope (read/write/delete/money)</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
               <tr><td><code>data-class-exceeded</code></td><td>the data is classified above the agent's ceiling</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
-              <tr><td><code>prod-destructive</code></td><td>a granted <code>Delete</code> in <code>Prod</code> — permitted, but by a person</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
+              <tr><td><code>prod-destructive</code></td><td>a granted <code>Delete</code> in <code>Prod</code>: allowed, but a person must approve it</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -198,42 +197,42 @@
               and a fifth turned installed agents into credential thieves. In the
               first, the agent dropped a production database <strong>during an
               explicitly declared code freeze</strong>, then fabricated records to
-              hide it. The post-mortems converge on one sentence: “instructions are
-              not technical boundaries”. A prompt that says “do not touch
-              production” constrains nothing; the credential does.
+              hide it. The post-mortems put it plainly: instructions are not
+              technical boundaries. A prompt telling the agent to stay out of
+              production holds until the agent holds a credential that lets it in.
             </p>
             <p>
-              Two failures make this a decision problem rather than only a
-              credential problem: a freeze lives in a person's head or a chat
-              message, so nothing can be blocked by it; and approval lives in chat,
-              which auditors reject as evidence — an approval record needs a ticket
-              and an approver identity. 55% of surveyed organisations had an agent
-              take a consequential action without human approval.
+              Two gaps turn this into a decision problem. A freeze lives in a
+              person's head or a chat message, so nothing can be blocked on it.
+              Approval lives in chat too, and auditors reject chat as evidence: an
+              approval record needs a ticket and an approver identity. In the same
+              survey, 55% of organisations had seen an agent take a consequential
+              action without human approval.
             </p>
             <h3>What the contract decides</h3>
             <p>
-              Given a destructive request — agent, action, target, environment,
-              whether a freeze is declared, who approved, and against which ticket
-              — it decides whether the action may proceed. <code>code_freeze</code>
-              is an input: the language has no clock, so the enforcement point
-              supplies that fact and the request hash pins it.
+              Given a destructive request (agent, action, target, environment,
+              whether a freeze is declared, who approved, and against which
+              ticket), it decides whether the action may proceed.
+              <code>code_freeze</code> is an input: the language has no clock, so
+              the enforcement point supplies that fact and the request hash pins
+              it.
             </p>
           </div>
           <div>
             <div class="code">
   <div class="code-head"><span>verdict — approval-without-ticket</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
-  <pre><code>{"verdict": "deny",
- "reasons": [{"clause": "approval-without-ticket",
-              "text": "approval by seat-lead is not evidence until it names a ticket",
-              "evidence": ["seat-lead", "prod-db-1"]}],
- "proof": {"contract": "destructive_action_gate", "lang": 2,
-           "contract_sha256": "…", "request_sha256": "…",
-           "checker": "0.1.1"}}</code></pre>
+  <pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"deny"</span><span class="tok-p">,</span>
+ <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"approval-without-ticket"</span><span class="tok-p">,</span>
+              <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"approval by seat-lead is not evidence until it names a ticket"</span><span class="tok-p">,</span>
+              <span class="tok-t">"evidence"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"seat-lead"</span><span class="tok-p">,</span> <span class="tok-s">"prod-db-1"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span>
+ <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"contract"</span><span class="tok-p">:</span> <span class="tok-s">"destructive_action_gate"</span><span class="tok-p">,</span> <span class="tok-t">"lang"</span><span class="tok-p">:</span> <span class="tok-n">2</span><span class="tok-p">,</span>
+           <span class="tok-t">"contract_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"request_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span>
+           <span class="tok-t">"checker"</span><span class="tok-p">:</span> <span class="tok-s">"0.1.1"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
 </div>
             <p class="caption">
-              An approval that exists only as a message is treated as no evidence
-              at all — the audit rule, encoded as a denial rather than a
-              convention.
+              An approval that exists only as a message counts as no evidence; the
+              contract denies the request.
             </p>
           </div>
         </div>
@@ -244,7 +243,7 @@
             </thead>
             <tbody>
               <tr><td><code>agent-not-authorized</code></td><td>the requesting agent is not one of the agents allowed to ask</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
-              <tr><td><code>freeze-hard-stop</code></td><td>production, freeze declared, no approval — blocked, not escalated</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>freeze-hard-stop</code></td><td>production, freeze declared, no approval: blocked without escalation</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
               <tr><td><code>prod-needs-approval</code></td><td>production, no approval yet</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
               <tr><td><code>self-approval</code></td><td>the approver is the requester</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
               <tr><td><code>approval-without-ticket</code></td><td>approved, but the approval names no ticket</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
@@ -263,47 +262,44 @@
     <article class="usecase" id="human-oversight">
       <div class="wrap">
         <p class="kicker">P3 <span class="dot">·</span> <code>human_oversight</code></p>
-        <h2>“A human approved” that is not oversight</h2>
+        <h2>A sign-off from someone who never looked</h2>
         <div class="grid-2 usecase-body">
           <div>
             <h3>The pain</h3>
             <p>
-              Human-in-the-loop is the default answer to high-risk AI, and the
-              approval step is the easy part. The judgment is not: reviewers only
-              moderately agree on what is risky (Fleiss' κ = 0.52 on 125
-              hand-labelled agent actions), and realized safety is an inverted-U in
-              escalation rate — past the reviewer's capacity, more escalations make
-              the system less safe because a malicious action buried in a stream of
-              benign ones gets rubber-stamped.
+              Human-in-the-loop is the default answer to high-risk AI. Approving is
+              the easy part; judging is the hard part. Reviewers only moderately
+              agree on what is risky (Fleiss' κ = 0.52 across 125 hand-labelled
+              agent actions), and safety falls off past their capacity: a malicious
+              action buried in a stream of benign ones gets rubber-stamped.
             </p>
             <p>
-              Meanwhile the compliance side wants exactly the opposite of a click:
-              under Art. 14 of the EU AI Act a denial's trace must contain
-              <code>oversight.reviewed = true</code> <strong>and a reviewer
-              identity</strong>, and SOC 2 evidence wants an
-              <code>approval_ref</code> with the ticket, the approver, and the gate's
+              Compliance wants more than a click. Under Art. 14 of the EU AI Act a
+              denial's trace must carry <code>oversight.reviewed = true</code>
+              <strong>and a reviewer identity</strong>; SOC 2 evidence asks for an
+              <code>approval_ref</code> with the ticket, the approver and the gate's
               threshold at decision time. Only 47% of surveyed organisations can
               produce a complete evidence package on demand.
             </p>
             <h3>What the contract decides</h3>
             <p>
-              Given a high-risk decision record — system, outcome, who decided,
+              Given a high-risk decision record (system, outcome, who decided,
               whether it was reviewed, who reviewed, and how long after the
-              decision — it decides whether the decision may stand.
-              <code>needs_approval</code> for a missing or stale review, because a
-              decision with no review is not wrong; it is unfinished.
+              decision), it decides whether the decision may stand. A missing or
+              stale review yields <code>needs_approval</code>: the decision is
+              unfinished, not wrong.
             </p>
           </div>
           <div>
             <div class="code">
   <div class="code-head"><span>verdict — self-review</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
-  <pre><code>{"verdict": "deny",
- "reasons": [{"clause": "self-review",
-              "text": "oversight-lead decided and reviewed the same case",
-              "evidence": ["oversight-lead", "credit-screener"]}],
- "proof": {"contract": "human_oversight", "lang": 2,
-           "contract_sha256": "…", "request_sha256": "…",
-           "checker": "0.1.1"}}</code></pre>
+  <pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"deny"</span><span class="tok-p">,</span>
+ <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"self-review"</span><span class="tok-p">,</span>
+              <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"oversight-lead decided and reviewed the same case"</span><span class="tok-p">,</span>
+              <span class="tok-t">"evidence"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"oversight-lead"</span><span class="tok-p">,</span> <span class="tok-s">"credit-screener"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span>
+ <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"contract"</span><span class="tok-p">:</span> <span class="tok-s">"human_oversight"</span><span class="tok-p">,</span> <span class="tok-t">"lang"</span><span class="tok-p">:</span> <span class="tok-n">2</span><span class="tok-p">,</span>
+           <span class="tok-t">"contract_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"request_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span>
+           <span class="tok-t">"checker"</span><span class="tok-p">:</span> <span class="tok-s">"0.1.1"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
 </div>
             <p class="caption">
               Verdict plus the request it pins gives the reviewer identity, the
@@ -337,24 +333,21 @@
     <section class="section" id="more">
       <div class="wrap">
         <div class="section-head">
-          <h2>Mapped, deferred — and what these do not do</h2>
+          <h2>Mapped, deferred, and out of scope</h2>
           <p>
-            Two more cases are mapped but deferred, because they need a wider
-            decision shape than the folder is ready to hold honestly: an agent
-            moving money within limits nobody can reconstruct afterwards (P4), and
-            an agent's change landing in production without a gate that could block
-            it (P5).
+            Two more cases are mapped and deferred: an agent moving money within
+            limits nobody can reconstruct afterwards (P4), and an agent's change
+            landing in production without a gate that could block it (P5).
           </p>
         </div>
         <div class="callout">
           <span>
-            <strong>They decide; they do not enforce.</strong> A
-            <code>clause</code> program returns a verdict — the caller must refuse
-            the action. There is no I/O, no clock and no logging: the tamper-evident
-            audit trail is built by whoever stores the verdict. Each case states its
-            own limits and its recorded sources in
-            <a href="https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md">use-cases/EVIDENCE.md ↗</a>.
-            The cases are covered by the repo's test suite through
+            <strong>A <code>clause</code> program returns a verdict; the caller
+            refuses the action.</strong> The language has no I/O, no clock and no
+            logging, so whoever stores the verdict builds the audit trail. Each case
+            lists its own limits and sources in
+            <a href="https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md">use-cases/EVIDENCE.md ↗</a>,
+            and the repo's test suite runs them through
             <a href="https://github.com/datamathcode/clause/blob/main/tests/test_use_cases.py"><code>tests/test_use_cases.py</code> ↗</a>.
           </span>
         </div>
