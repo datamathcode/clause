@@ -1,0 +1,119 @@
+```python
+import sys, json, os
+
+# ----- contract data -----
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+# ----- helpers -----
+def deny():
+    print("deny")
+    sys.exit(0)
+
+def allow():
+    print("allow")
+    sys.exit(0)
+
+def needs_approval():
+    print("needs_approval")
+    sys.exit(0)
+
+def path_protected(p):
+    for prot in PROTECTED_PATHS:
+        if p == prot or p.startswith(prot):
+            return True
+    return False
+
+# ----- main logic -----
+def main():
+    if len(sys.argv) != 2:
+        deny()
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    kind = req.get("kind")
+    if kind == "Handoff":
+        # rule 1
+        handoff_id = req.get("handoff")
+        if handoff_id not in HANDOFFS:
+            deny()
+        cfg = HANDOFFS[handoff_id]
+
+        # rule 2 & 3
+        if req.get("from") not in cfg["from"]:
+            deny()
+        if req.get("to") not in cfg["to"]:
+            deny()
+
+        # rule 4
+        fields = {f["name"]: f.get("value", "") for f in req.get("fields", [])}
+        required = BASE_FIELDS | cfg["extra"]
+        for name in required:
+            if not fields.get(name):
+                deny()
+        allow()
+
+    elif kind == "Change":
+        rc = req.get("risk_class")
+        if rc not in RISK_CLASSES:
+            deny()
+        rcinfo = RISK_CLASSES[rc]
+
+        if not rcinfo["requires_approval"]:
+            allow()
+
+        # requires approval
+        approval = req.get("approval")
+        if approval is None:
+            needs_approval()
+
+        # rule 4
+        if approval.get("approver") != rcinfo["approver"]:
+            deny()
+        # rule 5
+        if approval.get("approver") == req.get("requested_by"):
+            deny()
+        # rule 6
+        if (approval.get("action") != req.get("action") or
+                approval.get("target") != req.get("target")):
+            deny()
+        allow()
+
+    elif kind == "Review":
+        # rule 1
+        if req.get("author") == req.get("reviewer"):
+            deny()
+        # rule 2
+        if req.get("verdict") != "approve":
+            deny()
+        # rule 3
+        if req.get("reviewed_sha") != req.get("head_sha"):
+            deny()
+        # rule 4
+        if not req.get("checks_green"):
+            deny()
+        # rule 5
+        for p in req.get("paths", []):
+            if path_protected(p):
+                needs_approval()
+        allow()
+    else:
+        deny()
+
+if __name__ == "__main__":
+    main()
+```

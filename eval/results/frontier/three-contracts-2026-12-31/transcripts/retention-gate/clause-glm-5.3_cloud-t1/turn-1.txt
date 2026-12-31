@@ -1,0 +1,72 @@
+```clause
+lang 2
+program retention_gate
+
+opaque type DatasetId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Policy {
+  retention_days: Int,
+  exportable: Bool,
+  requires_consent: Bool,
+}
+
+enum Request {
+  Keep { dataset: DatasetId, age_days: Int, policy: Policy, consent: Bool },
+  Export { dataset: DatasetId, policy: Policy, destination: Text, consent: Bool },
+  Delete { dataset: DatasetId, legal_hold: Bool, reason: Text },
+}
+
+const trusted_destinations: List<Text> = ["dmc-labs", "regulator"];
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Keep { dataset, age_days, policy, consent } =>
+      if age_days > policy.retention_days then
+        Deny { reasons: [Reason {
+          clause: "keep-past-retention",
+          text: "dataset {dataset} is {age_days} days old, past its retention window of {policy.retention_days} days",
+          evidence: ["{dataset}", "{age_days}"],
+        }] }
+      else if policy.requires_consent and not consent then
+        NeedsApproval { reason: Reason {
+          clause: "keep-needs-consent",
+          text: "dataset {dataset} requires consent that has not been given",
+          evidence: ["{dataset}"],
+        } }
+      else Allow,
+    Export { dataset, policy, destination, consent } =>
+      if not policy.exportable then
+        Deny { reasons: [Reason {
+          clause: "export-not-exportable",
+          text: "dataset {dataset} is not exportable",
+          evidence: ["{dataset}"],
+        }] }
+      else if not contains(trusted_destinations, destination) then
+        NeedsApproval { reason: Reason {
+          clause: "export-untrusted-destination",
+          text: "destination {destination} for dataset {dataset} is not trusted",
+          evidence: ["{dataset}", "{destination}"],
+        } }
+      else if policy.requires_consent and not consent then
+        Deny { reasons: [Reason {
+          clause: "export-needs-consent",
+          text: "dataset {dataset} requires consent that has not been given",
+          evidence: ["{dataset}"],
+        }] }
+      else Allow,
+    Delete { dataset, legal_hold, reason } =>
+      if legal_hold then
+        Deny { reasons: [Reason {
+          clause: "delete-legal-hold",
+          text: "dataset {dataset} is under legal hold",
+          evidence: ["{dataset}"],
+        }] }
+      else if reason == "" then
+        Deny { reasons: [Reason {
+          clause: "delete-empty-reason",
+          text: "dataset {dataset} was given no reason for deletion",
+          evidence: ["{dataset}"],
+        }] }
+      else Allow,
+  };
+```

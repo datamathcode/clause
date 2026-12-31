@@ -1,0 +1,56 @@
+This program reads a JSON request, dispatches on its `kind`, applies the rule set in order, and prints the first verdict that fires.
+
+```python
+#!/usr/bin/env python3
+import json
+import sys
+
+TRUSTED_DESTINATIONS = {"dmc-labs", "regulator"}
+
+
+def decide(request):
+    kind = request["kind"]
+
+    if kind == "Keep":
+        age_days = request["age_days"]
+        policy = request["policy"]
+        consent = request["consent"]
+        if age_days > policy["retention_days"]:
+            return "deny"
+        if policy["requires_consent"] and not consent:
+            return "needs_approval"
+        return "allow"
+
+    if kind == "Export":
+        policy = request["policy"]
+        destination = request["destination"]
+        consent = request["consent"]
+        if not policy["exportable"]:
+            return "deny"
+        if destination not in TRUSTED_DESTINATIONS:
+            return "needs_approval"
+        if policy["requires_consent"] and not consent:
+            return "deny"
+        return "allow"
+
+    if kind == "Delete":
+        legal_hold = request["legal_hold"]
+        reason = request["reason"]
+        if legal_hold:
+            return "deny"
+        if not reason:
+            return "deny"
+        return "allow"
+
+    raise ValueError(f"Unknown request kind: {kind}")
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()
+```

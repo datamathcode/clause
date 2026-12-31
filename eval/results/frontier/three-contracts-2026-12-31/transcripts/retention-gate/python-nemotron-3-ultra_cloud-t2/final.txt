@@ -1,0 +1,95 @@
+import json
+import sys
+
+TRUSTED_DESTINATIONS = {"dmc-labs", "regulator"}
+
+def to_bool(v):
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        return v.lower() == "true"
+    return bool(v)
+
+def to_int(v):
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str):
+        try:
+            return int(v)
+        except ValueError:
+            return None
+    return None
+
+def evaluate_keep(request):
+    policy = request.get("policy", {})
+    age_days = to_int(request.get("age_days"))
+    retention_days = to_int(policy.get("retention_days"))
+    requires_consent = to_bool(policy.get("requires_consent"))
+    consent = to_bool(request.get("consent"))
+    
+    if age_days is None or retention_days is None:
+        return "deny"
+    if age_days > retention_days:
+        return "deny"
+    if requires_consent and not consent:
+        return "needs_approval"
+    return "allow"
+
+def evaluate_export(request):
+    policy = request.get("policy", {})
+    exportable = to_bool(policy.get("exportable"))
+    destination = request.get("destination")
+    requires_consent = to_bool(policy.get("requires_consent"))
+    consent = to_bool(request.get("consent"))
+    
+    if not exportable:
+        return "deny"
+    if destination not in TRUSTED_DESTINATIONS:
+        return "needs_approval"
+    if requires_consent and not consent:
+        return "deny"
+    return "allow"
+
+def evaluate_delete(request):
+    legal_hold = to_bool(request.get("legal_hold"))
+    reason = request.get("reason")
+    
+    if legal_hold:
+        return "deny"
+    if not reason:
+        return "deny"
+    return "allow"
+
+def main():
+    data = sys.stdin.buffer.read()
+    if not data:
+        print("deny")
+        return
+    
+    try:
+        request = json.loads(data.decode('utf-8-sig'))
+    except json.JSONDecodeError as e:
+        print("deny", file=sys.stderr)
+        print(f"JSON decode error: {e}", file=sys.stderr)
+        print("deny")
+        return
+    
+    if not isinstance(request, dict):
+        print("deny")
+        return
+    
+    kind = request.get("kind")
+    
+    if kind == "Keep":
+        verdict = evaluate_keep(request)
+    elif kind == "Export":
+        verdict = evaluate_export(request)
+    elif kind == "Delete":
+        verdict = evaluate_delete(request)
+    else:
+        verdict = "deny"
+    
+    print(verdict)
+
+if __name__ == "__main__":
+    main()

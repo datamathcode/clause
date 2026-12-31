@@ -1,0 +1,184 @@
+lang 2
+program release_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Version {
+  major: Int,
+  minor: Int,
+  patch: Int,
+}
+
+record Check {
+  name: Text,
+  green: Bool,
+}
+
+enum Request {
+  Release {
+    version: Version,
+    last_released: Version,
+    changelog_section: Bool,
+    checks: List<Check>,
+    approvals: List<Text>,
+    touches_github_dir: Bool,
+    window_open: Bool,
+    requested_by: Text,
+  },
+  Publish {
+    version: Version,
+    on_registry: List<Version>,
+    environment_approved: Bool,
+    release_merged: Bool,
+    requested_by: Text,
+  },
+  Rollback {
+    version: Version,
+    merged: Bool,
+    reason: Text,
+    requested_by: Text,
+  },
+}
+
+rule is_seat(name: Text): Bool =
+  name == "founder-ceo" or name == "ml-research" or name == "cody" or name == "default" or name == "lemma";
+
+rule version_newer(v: Version, other: Version): Bool =
+  if v.major != other.major then v.major > other.major
+  else if v.minor != other.minor then v.minor > other.minor
+  else v.patch > other.patch;
+
+rule version_eq(v: Version, other: Version): Bool =
+  v.major == other.major and v.minor == other.minor and v.patch == other.patch;
+
+rule version_on_registry(v: Version, registry: List<Version>): Bool =
+  any(registry, |r| version_eq(v, r));
+
+rule check_green(checks: List<Check>, name: Text): Bool =
+  match find(checks, |c| c.name == name) {
+    Some { value: c } => c.green,
+    None => false,
+  };
+
+rule all_checks_green(checks: List<Check>): Bool =
+  check_green(checks, "test-3.11") and
+  check_green(checks, "test-3.12") and
+  check_green(checks, "test-3.13") and
+  check_green(checks, "fmt-check");
+
+rule approval_eligible(name: Text): Bool =
+  name == "Blancbot" or name == "naranjobot" or name == "DMCBots";
+
+rule all_approvals_eligible(approvals: List<Text>): Bool =
+  all(approvals, |a| approval_eligible(a));
+
+rule required_approvals(touches_github_dir: Bool): Int =
+  if touches_github_dir then 2 else 1;
+
+rule deny_unknown_seat(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-seat",
+    text: "requested_by is not a known seat",
+    evidence: [],
+  }] };
+
+rule deny_version_not_newer(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "version-not-newer",
+    text: "version must be strictly newer than last_released",
+    evidence: [],
+  }] };
+
+rule deny_no_changelog(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "no-changelog",
+    text: "changelog_section must be true",
+    evidence: [],
+  }] };
+
+rule deny_checks_not_green(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "checks-not-green",
+    text: "all required checks must be present and green",
+    evidence: [],
+  }] };
+
+rule deny_approval_not_eligible(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "approval-not-eligible",
+    text: "all approvals must be from eligible reviewers",
+    evidence: [],
+  }] };
+
+rule deny_version_on_registry(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "version-on-registry",
+    text: "version is already on the registry",
+    evidence: [],
+  }] };
+
+rule deny_empty_reason(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "empty-reason",
+    text: "reason must not be empty",
+    evidence: [],
+  }] };
+
+rule deny_not_merged(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "not-merged",
+    text: "release must be merged before rollback",
+    evidence: [],
+  }] };
+
+rule needs_approval_approvals(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approvals",
+    text: "not enough eligible approvals",
+    evidence: [],
+  } };
+
+rule needs_approval_window(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "window-closed",
+    text: "release window is closed; needs Founder/CEO approval",
+    evidence: [],
+  } };
+
+rule needs_approval_release_merged(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "release-not-merged",
+    text: "release must be merged before publish",
+    evidence: [],
+  } };
+
+rule needs_approval_environment(): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "environment-not-approved",
+    text: "environment must be approved",
+    evidence: [],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+      if not (is_seat(requested_by)) then deny_unknown_seat()
+      else if not (version_newer(version, last_released)) then deny_version_not_newer()
+      else if not (changelog_section) then deny_no_changelog()
+      else if not (all_checks_green(checks)) then deny_checks_not_green()
+      else if not (all_approvals_eligible(approvals)) then deny_approval_not_eligible()
+      else if len(approvals) < required_approvals(touches_github_dir) then needs_approval_approvals()
+      else if not (window_open) then needs_approval_window()
+      else Allow,
+    Publish { version, on_registry, environment_approved, release_merged, requested_by } =>
+      if not (is_seat(requested_by)) then deny_unknown_seat()
+      else if version_on_registry(version, on_registry) then deny_version_on_registry()
+      else if not (release_merged) then needs_approval_release_merged()
+      else if not (environment_approved) then needs_approval_environment()
+      else Allow,
+    Rollback { version, merged, reason, requested_by } =>
+      if not (is_seat(requested_by)) then deny_unknown_seat()
+      else if reason == "" then deny_empty_reason()
+      else if not (merged) then deny_not_merged()
+      else Allow,
+  };

@@ -1,0 +1,134 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+
+HANDOFF_BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = {"AGENTS.md", ".gitea/", "scripts/"}
+
+
+def is_protected(path: str) -> bool:
+    for protected in PROTECTED_PATHS:
+        if path == protected or path.startswith(protected):
+            return True
+    return False
+
+
+def extract_fields(fields_data):
+    """Extract fields from either list of {name, value} or dict."""
+    result = {}
+    if isinstance(fields_data, list):
+        for f in fields_data:
+            if isinstance(f, dict):
+                name = f.get("name")
+                value = f.get("value", "")
+                if name is not None:
+                    result[str(name).strip()] = value
+    elif isinstance(fields_data, dict):
+        for k, v in fields_data.items():
+            result[str(k).strip()] = v
+    return result
+
+
+def evaluate_handoff(req: dict) -> str:
+    handoff_id = req.get("handoff")
+    if handoff_id not in HANDOFFS:
+        return "deny"
+    h = HANDOFFS[handoff_id]
+    from_seat = req.get("from")
+    to_seat = req.get("to")
+    if from_seat not in h["from"]:
+        return "deny"
+    if to_seat not in h["to"]:
+        return "deny"
+    fields = extract_fields(req.get("fields", []))
+    required = HANDOFF_BASE_FIELDS | h["extra"]
+    for name in required:
+        if name not in fields or not fields[name]:
+            return "deny"
+    return "allow"
+
+
+def evaluate_change(req: dict) -> str:
+    risk_class = req.get("risk_class")
+    if risk_class not in RISK_CLASSES:
+        return "deny"
+    rc = RISK_CLASSES[risk_class]
+    if not rc["requires_approval"]:
+        return "allow"
+    approval = req.get("approval")
+    if approval is None:
+        return "needs_approval"
+    if not isinstance(approval, dict):
+        return "deny"
+    if approval.get("approver") != rc["approver"]:
+        return "deny"
+    if approval.get("approver") == req.get("requested_by"):
+        return "deny"
+    if approval.get("action") != req.get("action") or approval.get("target") != req.get("target"):
+        return "deny"
+    return "allow"
+
+
+def evaluate_review(req: dict) -> str:
+    if req.get("author") == req.get("reviewer"):
+        return "deny"
+    if req.get("verdict") != "approve":
+        return "deny"
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return "deny"
+    if not req.get("checks_green"):
+        return "deny"
+    for path in req.get("paths", []):
+        if is_protected(path):
+            return "needs_approval"
+    return "allow"
+
+
+def main():
+    data = None
+    # Try stdin first
+    raw = sys.stdin.read()
+    if raw.strip():
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            pass
+    # Fallback: read from file argument
+    if data is None and len(sys.argv) > 1:
+        try:
+            with open(sys.argv[1], 'r') as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            pass
+    if not isinstance(data, dict):
+        print("deny")
+        return
+    kind = data.get("kind")
+    if kind == "Handoff":
+        result = evaluate_handoff(data)
+    elif kind == "Change":
+        result = evaluate_change(data)
+    elif kind == "Review":
+        result = evaluate_review(data)
+    else:
+        result = "deny"
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
+```

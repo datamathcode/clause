@@ -1,0 +1,63 @@
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = ["test-3.11", "test-3.12", "test-3.13", "fmt-check"]
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+
+def version_key(v):
+    return (v["major"], v["minor"], v["patch"])
+
+
+def verdict(req):
+    if req.get("requested_by") not in SEATS:
+        return "deny"
+
+    kind = req.get("kind")
+
+    if kind == "Release":
+        if version_key(req["version"]) <= version_key(req["last_released"]):
+            return "deny"
+        if req.get("changelog_section") is not True:
+            return "deny"
+        checks = {c["name"]: c.get("green", False) for c in req.get("checks", [])}
+        if not all(checks.get(name, False) for name in REQUIRED_CHECKS):
+            return "deny"
+        approvals = req.get("approvals", [])
+        if not all(a in ELIGIBLE_REVIEWERS for a in approvals):
+            return "deny"
+        needed = 2 if req.get("touches_github_dir") else 1
+        if len(approvals) < needed:
+            return "needs_approval"
+        if req.get("window_open") is not True:
+            return "needs_approval"
+        return "allow"
+
+    if kind == "Publish":
+        if any(version_key(v) == version_key(req["version"]) for v in req.get("on_registry", [])):
+            return "deny"
+        if req.get("release_merged") is not True:
+            return "needs_approval"
+        if req.get("environment_approved") is not True:
+            return "needs_approval"
+        return "allow"
+
+    if kind == "Rollback":
+        if not req.get("reason"):
+            return "deny"
+        if req.get("merged") is not True:
+            return "deny"
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    print(verdict(req))
+
+
+if __name__ == "__main__":
+    main()

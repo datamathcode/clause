@@ -1,0 +1,176 @@
+lang 2
+program release_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Version { major: Int, minor: Int, patch: Int }
+
+record Check { name: Text, green: Bool }
+
+enum Request {
+  Release {
+    version: Version,
+    last_released: Version,
+    changelog_section: Bool,
+    checks: List<Check>,
+    approvals: List<Text>,
+    touches_github_dir: Bool,
+    window_open: Bool,
+    requested_by: SeatId,
+  },
+  Publish {
+    version: Version,
+    on_registry: List<Version>,
+    environment_approved: Bool,
+    release_merged: Bool,
+    requested_by: SeatId,
+  },
+  Rollback {
+    version: Version,
+    merged: Bool,
+    reason: Text,
+    requested_by: SeatId,
+  },
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const required_checks: List<Text> = ["test-3.11", "test-3.12", "test-3.13", "fmt-check"];
+
+const reviewers: List<Text> = ["Blancbot", "naranjobot", "DMCBots"];
+
+rule seat_ok(s: SeatId): Bool = contains(seats, s);
+
+rule newer(v: Version, last: Version): Bool =
+  if v.major != last.major then v.major > last.major
+  else if v.minor != last.minor then v.minor > last.minor
+  else v.patch > last.patch;
+
+rule check_green(checks: List<Check>, name: Text): Bool =
+  match find(checks, |c| c.name == name) {
+    Some { value } => value.green,
+    None => false,
+  };
+
+rule all_checks_green(checks: List<Check>): Bool =
+  all(required_checks, |n| check_green(checks, n));
+
+rule deny_seat(s: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "requested-by",
+    text: "seat {s} is not a known seat",
+    evidence: ["{s}"],
+  }] };
+
+rule decide_release(
+  version: Version,
+  last_released: Version,
+  changelog_section: Bool,
+  checks: List<Check>,
+  approvals: List<Text>,
+  touches_github_dir: Bool,
+  window_open: Bool,
+  requested_by: SeatId,
+): Verdict [approval] =
+  if not (seat_ok(requested_by)) then deny_seat(requested_by)
+  else if not (newer(version, last_released)) then
+    Deny { reasons: [Reason {
+      clause: "version-not-newer",
+      text: "version must be strictly newer than the last release",
+      evidence: [],
+    }] }
+  else if not (changelog_section) then
+    Deny { reasons: [Reason {
+      clause: "changelog",
+      text: "release needs a changelog section",
+      evidence: [],
+    }] }
+  else if not (all_checks_green(checks)) then
+    Deny { reasons: [Reason {
+      clause: "checks",
+      text: "every required check must be present and green",
+      evidence: [],
+    }] }
+  else if not (all(approvals, |a| contains(reviewers, a))) then
+    Deny { reasons: [Reason {
+      clause: "approvals-eligible",
+      text: "every approval must come from an eligible reviewer",
+      evidence: [],
+    }] }
+  else if len(approvals) < (if touches_github_dir then 2 else 1) then
+    NeedsApproval { reason: Reason {
+      clause: "approvals-count",
+      text: "not enough approvals",
+      evidence: [],
+    } }
+  else if not (window_open) then
+    NeedsApproval { reason: Reason {
+      clause: "window",
+      text: "merge window is closed",
+      evidence: [],
+    } }
+  else Allow;
+
+rule decide_publish(
+  version: Version,
+  on_registry: List<Version>,
+  environment_approved: Bool,
+  release_merged: Bool,
+  requested_by: SeatId,
+): Verdict [approval] =
+  if not (seat_ok(requested_by)) then deny_seat(requested_by)
+  else if contains(on_registry, version) then
+    Deny { reasons: [Reason {
+      clause: "already-published",
+      text: "version is already on the registry",
+      evidence: [],
+    }] }
+  else if not (release_merged) then
+    NeedsApproval { reason: Reason {
+      clause: "release-merged",
+      text: "release is not merged",
+      evidence: [],
+    } }
+  else if not (environment_approved) then
+    NeedsApproval { reason: Reason {
+      clause: "environment",
+      text: "environment is not approved",
+      evidence: [],
+    } }
+  else Allow;
+
+rule decide_rollback(
+  merged: Bool,
+  reason: Text,
+  requested_by: SeatId,
+): Verdict =
+  if not (seat_ok(requested_by)) then deny_seat(requested_by)
+  else if len(reason) == 0 then
+    Deny { reasons: [Reason {
+      clause: "rollback-reason",
+      text: "rollback needs a reason",
+      evidence: [],
+    }] }
+  else if not (merged) then
+    Deny { reasons: [Reason {
+      clause: "rollback-merged",
+      text: "nothing published to withdraw",
+      evidence: [],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+      decide_release(version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by),
+    Publish { version, on_registry, environment_approved, release_merged, requested_by } =>
+      decide_publish(version, on_registry, environment_approved, release_merged, requested_by),
+    Rollback { version, merged, reason, requested_by } =>
+      decide_rollback(merged, reason, requested_by),
+  };

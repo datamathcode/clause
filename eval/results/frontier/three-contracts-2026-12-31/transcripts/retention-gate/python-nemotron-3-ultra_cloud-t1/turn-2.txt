@@ -1,0 +1,57 @@
+```python
+import json
+import sys
+
+TRUSTED_DESTINATIONS = {"dmc-labs", "regulator"}
+
+def evaluate_keep(req):
+    policy = req["policy"]
+    if req["age_days"] > policy["retention_days"]:
+        return "deny"
+    if policy["requires_consent"] and not req["consent"]:
+        return "needs_approval"
+    return "allow"
+
+def evaluate_export(req):
+    policy = req["policy"]
+    if not policy["exportable"]:
+        return "deny"
+    if req["destination"] not in TRUSTED_DESTINATIONS:
+        return "needs_approval"
+    if policy["requires_consent"] and not req["consent"]:
+        return "deny"
+    return "allow"
+
+def evaluate_delete(req):
+    if req["legal_hold"]:
+        return "deny"
+    if not req["reason"] or req["reason"].strip() == "":
+        return "deny"
+    return "allow"
+
+def main():
+    try:
+        data = sys.stdin.read()
+        if not data.strip():
+            print("deny")
+            return
+        request = json.loads(data)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    kind = request.get("kind")
+    if kind == "Keep":
+        verdict = evaluate_keep(request)
+    elif kind == "Export":
+        verdict = evaluate_export(request)
+    elif kind == "Delete":
+        verdict = evaluate_delete(request)
+    else:
+        verdict = "deny"
+
+    print(verdict)
+
+if __name__ == "__main__":
+    main()
+```

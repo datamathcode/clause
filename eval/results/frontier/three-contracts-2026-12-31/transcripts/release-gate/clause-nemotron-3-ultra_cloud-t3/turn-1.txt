@@ -1,0 +1,173 @@
+```clause
+lang 2
+program release_gate
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Version {
+  major: Int,
+  minor: Int,
+  patch: Int,
+}
+
+record Check {
+  name: Text,
+  green: Bool,
+}
+
+enum Request {
+  Release {
+    version: Version,
+    last_released: Version,
+    changelog_section: Bool,
+    checks: List<Check>,
+    approvals: List<Text>,
+    touches_github_dir: Bool,
+    window_open: Bool,
+    requested_by: SeatId,
+  },
+  Publish {
+    version: Version,
+    on_registry: List<Version>,
+    environment_approved: Bool,
+    release_merged: Bool,
+    requested_by: SeatId,
+  },
+  Rollback {
+    version: Version,
+    merged: Bool,
+    reason: Text,
+    requested_by: SeatId,
+  },
+}
+
+const allowed_seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const required_check_names: List<Text> = [
+  "test-3.11",
+  "test-3.12",
+  "test-3.13",
+  "fmt-check",
+];
+
+const eligible_reviewers: List<Text> = [
+  "Blancbot",
+  "naranjobot",
+  "DMCBots",
+];
+
+rule is_valid_seat(seat: SeatId): Bool = contains(allowed_seats, seat);
+
+rule version_newer(v1: Version, v2: Version): Bool =
+  if v1.major > v2.major then true
+  else if v1.major < v2.major then false
+  else if v1.minor > v2.minor then true
+  else if v1.minor < v2.minor then false
+  else v1.patch > v2.patch;
+
+rule all_required_checks_green(checks: List<Check>): Bool =
+  all(required_check_names, |req_name|
+    any(checks, |c| c.name == req_name and c.green)
+  );
+
+rule all_approvals_eligible(approvals: List<Text>): Bool =
+  all(approvals, |a| contains(eligible_reviewers, a));
+
+rule approval_count_ok(approvals: List<Text>, touches_github_dir: Bool): Bool =
+  let needed: Int = if touches_github_dir then 2 else 1;
+  len(approvals) >= needed;
+
+rule version_on_registry(version: Version, registry: List<Version>): Bool =
+  any(registry, |v|
+    v.major == version.major and v.minor == version.minor and v.patch == version.patch
+  );
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_valid_seat(r.requested_by)) then
+    Deny { reasons: [Reason {
+      clause: "invalid-seat",
+      text: "requested_by seat is not recognized",
+      evidence: ["{r.requested_by}"],
+    }] }
+  else
+    match r {
+      Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+        if not (version_newer(version, last_released)) then
+          Deny { reasons: [Reason {
+            clause: "version-not-newer",
+            text: "version must be strictly newer than last_released",
+            evidence: ["{version.major}.{version.minor}.{version.patch}", "{last_released.major}.{last_released.minor}.{last_released.patch}"],
+          }] }
+        else if not changelog_section then
+          Deny { reasons: [Reason {
+            clause: "missing-changelog",
+            text: "changelog_section must be true",
+            evidence: [],
+          }] }
+        else if not (all_required_checks_green(checks)) then
+          Deny { reasons: [Reason {
+            clause: "checks-not-green",
+            text: "all required checks must be present and green",
+            evidence: required_check_names,
+          }] }
+        else if not (all_approvals_eligible(approvals)) then
+          Deny { reasons: [Reason {
+            clause: "ineligible-approver",
+            text: "all approvals must be from eligible reviewers",
+            evidence: approvals,
+          }] }
+        else if not (approval_count_ok(approvals, touches_github_dir)) then
+          NeedsApproval { reason: Reason {
+            clause: "insufficient-approvals",
+            text: "approval count below threshold",
+            evidence: ["{len(approvals)} approvals, need {if touches_github_dir then 2 else 1}"],
+          } }
+        else if not window_open then
+          NeedsApproval { reason: Reason {
+            clause: "window-closed",
+            text: "release window is closed; Founder/CEO may direct merge",
+            evidence: [],
+          } }
+        else Allow,
+      Publish { version, on_registry, environment_approved, release_merged, requested_by } =>
+        if version_on_registry(version, on_registry) then
+          Deny { reasons: [Reason {
+            clause: "version-on-registry",
+            text: "version already exists on registry; PyPI is immutable",
+            evidence: ["{version.major}.{version.minor}.{version.patch}"],
+          }] }
+        else if not release_merged then
+          NeedsApproval { reason: Reason {
+            clause: "release-not-merged",
+            text: "release must be merged before publish",
+            evidence: [],
+          } }
+        else if not environment_approved then
+          NeedsApproval { reason: Reason {
+            clause: "environment-not-approved",
+            text: "environment must be approved before publish",
+            evidence: [],
+          } }
+        else Allow,
+      Rollback { version, merged, reason, requested_by } =>
+        if reason == "" then
+          Deny { reasons: [Reason {
+            clause: "empty-reason",
+            text: "rollback reason must not be empty",
+            evidence: [],
+          }] }
+        else if not merged then
+          Deny { reasons: [Reason {
+            clause: "not-merged",
+            text: "nothing published to withdraw; release must be merged",
+            evidence: [],
+          }] }
+        else Allow,
+    };
+```

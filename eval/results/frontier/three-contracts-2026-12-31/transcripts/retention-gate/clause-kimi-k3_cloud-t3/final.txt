@@ -1,0 +1,51 @@
+lang 2
+program retention_gate
+
+opaque type DatasetId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Policy {
+  retention_days: Int,
+  exportable: Bool,
+  requires_consent: Bool,
+}
+
+enum Request {
+  Keep { dataset: DatasetId, age_days: Int, policy: Policy, consent: Bool },
+  Export { dataset: DatasetId, policy: Policy, destination: Text, consent: Bool },
+  Delete { dataset: DatasetId, legal_hold: Bool, reason: Text },
+}
+
+const trusted: List<Text> = ["dmc-labs", "regulator"];
+
+rule reason_for(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+rule decide_keep(dataset: DatasetId, age_days: Int, policy: Policy, consent: Bool): Verdict [approval] =
+  if age_days > policy.retention_days then
+    Deny { reasons: [reason_for("keep-past-retention", "dataset {dataset} is past its retention window", ["{dataset}"])] }
+  else if policy.requires_consent and not consent then
+    NeedsApproval { reason: reason_for("keep-consent", "keeping dataset {dataset} requires consent", ["{dataset}"]) }
+  else Allow;
+
+rule decide_export(dataset: DatasetId, policy: Policy, destination: Text, consent: Bool): Verdict [approval] =
+  if not policy.exportable then
+    Deny { reasons: [reason_for("export-not-exportable", "dataset {dataset} is not exportable", ["{dataset}"])] }
+  else if not contains(trusted, destination) then
+    NeedsApproval { reason: reason_for("export-destination", "destination {destination} is not trusted", ["{destination}"]) }
+  else if policy.requires_consent and not consent then
+    Deny { reasons: [reason_for("export-consent", "exporting dataset {dataset} requires consent", ["{dataset}"])] }
+  else Allow;
+
+rule decide_delete(dataset: DatasetId, legal_hold: Bool, reason: Text): Verdict =
+  if legal_hold then
+    Deny { reasons: [reason_for("delete-legal-hold", "dataset {dataset} is under legal hold", ["{dataset}"])] }
+  else if len(reason) == 0 then
+    Deny { reasons: [reason_for("delete-no-reason", "deleting dataset {dataset} needs a reason", ["{dataset}"])] }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Keep { dataset, age_days, policy, consent } => decide_keep(dataset, age_days, policy, consent),
+    Export { dataset, policy, destination, consent } => decide_export(dataset, policy, destination, consent),
+    Delete { dataset, legal_hold, reason } => decide_delete(dataset, legal_hold, reason),
+  };

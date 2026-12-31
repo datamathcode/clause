@@ -333,6 +333,47 @@ and stop quoting per-run deltas at n=21. If a prevention change is to be measure
 it needs ten trials per cell, or a paired design over the same fixtures, before
 its effect can be told apart from the noise band this run measured directly.
 
+## Three contracts — the length curve
+
+`results/frontier/three-contracts-2026-12-31/`: the same seven models, three
+trials, both arms, on three contracts of deliberately different size.
+
+| contract | clause lines | clause pass@1 | python pass@1 |
+|---|---|---|---|
+| `retention-gate` | 98 | 17/21 (81%, CI 60–92) | 18/21 (86%, CI 65–95) |
+| `release-gate` | 183 | 12/21 (57%, CI 37–76) | 17/21 (81%, CI 60–92) |
+| `has-sop-001` | 199 | 11/21 (52%, CI 32–72) | 18/21 (86%, CI 65–95) |
+
+**Clause's first-try rate falls with program size; Python's does not.** 81 → 57 →
+52 across 98 → 183 → 199 lines, against 86 → 81 → 86 for the baseline arm. The
+98-line and 199-line intervals just separate (60–92 against 32–72); the two large
+contracts do not differ from each other, which is what a size effect looks like
+when the domain is held roughly constant and only length changes.
+
+Two models make the shape easy to see, and one breaks it:
+
+| model | 98 lines | 183 lines | 199 lines |
+|---|---|---|---|
+| `glm-5.3` | 3/3 | 1/3 | 0/3 |
+| `minimax-m3` | 3/3 | 2/3 | 2/3 |
+| `gpt-oss:120b` | **0/3** | 0/3 | 0/3 |
+| `deepseek`, `kimi` | 3/3 | 3/3 | 3/3 |
+| `mistral-large-4` | 3/3 | 3/3 | 3/3 |
+| `nemotron-3-ultra` | 2/3 | 0/3 | 0/3 |
+
+`glm` tracks length exactly (3 → 1 → 0). `gpt-oss` is flat at zero **even at 98
+lines**, so its defect is not length at all — it cannot follow the grammar at any
+size, and it is the reason the aggregate understates the size effect. Removing it
+from both arms, clause goes **17/18 (94%) → 12/18 (67%) → 11/18 (61%)** while
+Python stays 15/18 → 14/18 → 15/18 (83% → 78% → 83%).
+
+**So the length note's open question is answered, and one of its conclusions
+needs revising**: with a single large task, "long programs slip" could not be
+separated from "this contract is hard". With three sizes it can. Length costs
+clause first-try success and does not cost Python any. What that does *not* change
+is the note's remedy analysis — the lines are 24% ceremony and the rest is the
+evidence payload — so the way to shorten is the interface, not a grammar diet.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

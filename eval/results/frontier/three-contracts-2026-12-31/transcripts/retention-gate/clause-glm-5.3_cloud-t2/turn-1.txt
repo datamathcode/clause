@@ -1,0 +1,81 @@
+```clause
+lang 2
+program retention_gate
+
+opaque type DatasetId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Policy {
+  retention_days: Int,
+  exportable: Bool,
+  requires_consent: Bool,
+}
+
+enum Request {
+  Keep { dataset: DatasetId, age_days: Int, policy: Policy, consent: Bool },
+  Export { dataset: DatasetId, policy: Policy, destination: Text, consent: Bool },
+  Delete { dataset: DatasetId, legal_hold: Bool, reason: Text },
+}
+
+const trusted_destinations: List<Text> = ["dmc-labs", "regulator"];
+
+rule keep_verdict(age_days: Int, policy: Policy, consent: Bool): Verdict [approval] =
+  if age_days > policy.retention_days then
+    Deny { reasons: [Reason {
+      clause: "keep-past-retention",
+      text: "dataset age {age_days} exceeds retention window {policy.retention_days}",
+      evidence: ["age_days={age_days}", "retention_days={policy.retention_days}"],
+    }] }
+  else if policy.requires_consent and not consent then
+    NeedsApproval { reason: Reason {
+      clause: "keep-needs-consent",
+      text: "policy requires consent but consent was not given",
+      evidence: ["requires_consent=true", "consent=false"],
+    } }
+  else Allow;
+
+rule export_verdict(policy: Policy, destination: Text, consent: Bool): Verdict [approval] =
+  if not policy.exportable then
+    Deny { reasons: [Reason {
+      clause: "export-not-exportable",
+      text: "policy does not permit export",
+      evidence: ["exportable=false"],
+    }] }
+  else if not contains(trusted_destinations, destination) then
+    NeedsApproval { reason: Reason {
+      clause: "export-untrusted-destination",
+      text: "destination {destination} is not trusted",
+      evidence: ["destination={destination}"],
+    } }
+  else if policy.requires_consent and not consent then
+    Deny { reasons: [Reason {
+      clause: "export-needs-consent",
+      text: "policy requires consent but consent was not given",
+      evidence: ["requires_consent=true", "consent=false"],
+    }] }
+  else Allow;
+
+rule delete_verdict(legal_hold: Bool, reason: Text): Verdict =
+  if legal_hold then
+    Deny { reasons: [Reason {
+      clause: "delete-legal-hold",
+      text: "dataset is under legal hold",
+      evidence: ["legal_hold=true"],
+    }] }
+  else if reason == "" then
+    Deny { reasons: [Reason {
+      clause: "delete-empty-reason",
+      text: "deletion requires a reason",
+      evidence: ["reason="],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Keep { dataset, age_days, policy, consent } =>
+      keep_verdict(age_days, policy, consent),
+    Export { dataset, policy, destination, consent } =>
+      export_verdict(policy, destination, consent),
+    Delete { dataset, legal_hold, reason } =>
+      delete_verdict(legal_hold, reason),
+  };
+```

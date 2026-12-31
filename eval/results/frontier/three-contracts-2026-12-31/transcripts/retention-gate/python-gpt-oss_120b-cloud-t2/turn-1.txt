@@ -1,0 +1,58 @@
+```python
+import sys, json, re
+
+TRUSTED_DESTINATIONS = {"dmc-labs", "regulator"}
+DATASET_RE = re.compile(r'^[a-z][a-z0-9-]*$')
+
+def keep(req):
+    age = req["age_days"]
+    policy = req["policy"]
+    if age > policy["retention_days"]:
+        return "deny"
+    if policy["requires_consent"] and not req.get("consent", False):
+        return "needs_approval"
+    return "allow"
+
+def export(req):
+    policy = req["policy"]
+    if not policy["exportable"]:
+        return "deny"
+    if req["destination"] not in TRUSTED_DESTINATIONS:
+        return "needs_approval"
+    if policy["requires_consent"] and not req.get("consent", False):
+        return "deny"
+    return "allow"
+
+def delete(req):
+    if req.get("legal_hold", False):
+        return "deny"
+    if not req.get("reason"):
+        return "deny"
+    return "allow"
+
+def main():
+    if len(sys.argv) != 2:
+        print("deny")
+        return
+    with open(sys.argv[1], 'r') as f:
+        data = json.load(f)
+
+    # basic validation (optional)
+    if not isinstance(data.get("dataset"), str) or not DATASET_RE.match(data["dataset"]):
+        print("deny")
+        return
+
+    kind = data.get("kind")
+    if kind == "Keep":
+        result = keep(data)
+    elif kind == "Export":
+        result = export(data)
+    elif kind == "Delete":
+        result = delete(data)
+    else:
+        result = "deny"
+    print(result)
+
+if __name__ == "__main__":
+    main()
+```
