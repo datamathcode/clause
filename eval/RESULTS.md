@@ -648,6 +648,42 @@ Consequence: the default is `full`, with `--repair diff` kept and tested. A prot
 that is equal on outcome and equal on cost does not become the default because it
 looked cheaper on an easier problem.
 
+### Fingerprint check: the swings were our sample size, not the model
+
+Three runs of one identical cell — `glm-5.3`, `has-sop-001`, the compact prompt,
+five one-turn trials, temperature 0.2 — scored **4/5**, **1/5** and (today) **3/5**.
+That spread was the basis for calling authoring "highly variable", so it was worth
+asking whether the model behind the alias had changed.
+
+**Model identity.** The gateway is Ollama and exposes manifests, so
+`eval/models.json` now records, for every model the eval uses: remote model and
+host, manifest digest, `modified_at`, parameter count, quantisation and context
+length. All seven manifests date from 2026-10-02 or 2026-10-26 — before any of these
+runs. (Caveat: these are `:cloud` models served from ollama.com, so the manifest may
+not track remote weights; the digest is the closest thing available.)
+
+**Behaviour.** If that cell's true first-try rate were 50%, then with five trials:
+
+| observation | probability under a stable 50% model |
+|---|---|
+| 4 or 5 of 5 — the "great run" | 0.188 |
+| 0 or 1 of 5 — the "terrible run" | 0.188 |
+| exactly 3 of 5 — today | 0.312 |
+
+All three are ordinary draws from one distribution. Nothing about them requires
+drift, and five trials have *no* discriminating power: `P(>= 3/5 | true rate 50%) =
+0.50`, a coin flip.
+
+**So the variance is real but it is measurement variance.** Telling a 50% cell from
+an 80% cell needs about **20 trials**; at n=5 a run can wander between 1/5 and 4/5
+without anything having changed. That does not weaken the findings built on large
+numbers of trials (the three-contract curve, the four-model replication), but it
+does mean every "this arm moved" claim we made from five-trial cells was noise —
+which is what the compact-prompt and seeded-diff results turned out to be.
+
+Consequence for how this repo reports: a headline cell is at least 20 trials, or it
+ships with its interval and no verdict attached.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1
