@@ -25,8 +25,22 @@ there is no "unknown, so continue".
 | `data-class-exceeded` | the data is classified above the agent's ceiling | deny |
 | `prod-destructive` | a granted `Delete` in `Prod` — permitted, but by a person | needs_approval |
 
-The grant table is the policy, and it lives in the contract, so the policy
-version is the contract hash:
+## The build specification
+
+[`SPEC.md`](SPEC.md) is the specification for the product this decision sits
+inside: the request schema field by field, who supplies each fact, the audit
+record, the threat model, the acceptance criteria, and the layout for the
+repository that will implement it.
+
+It also pins a second contract shape. [`gate-contract.clause`](gate-contract.clause)
+(manifest [`expected-gate.json`](expected-gate.json)) takes the grant **in the
+request** instead of from a `const` table, so one static contract serves every
+agent and tenant and `proof.request_sha256` pins the entitlement that produced
+the verdict. `contract.clause` stays as the legible one-file demonstration; both
+are the same policy and both are tested.
+
+The grant table in `contract.clause` *is* the policy, and it lives in the
+contract, so the policy version is the contract hash:
 
 ```
 Grant { agent: AgentId("build-agent"),
