@@ -47,125 +47,125 @@
 <pre><code>export rule decide(r: &lt;RequestType&gt;): Verdict [approval]</code></pre>
 <p>A request of <code>&lt;RequestType&gt;</code> goes in, a <code>Verdict</code> comes out. There are no imports; the prelude (<code>Reason</code>, <code>Verdict</code>) is implicit.</p>
 <h2 id="a-complete-program">A complete program</h2>
-<pre><code class="language-clause">lang 2
-program refund_gate
+<pre><code class="language-clause"><span class="tok-k">lang</span> <span class="tok-n">2</span>
+<span class="tok-k">program</span> refund_gate
 
-opaque type OrderId = Text(pat: "^ord-[0-9]+$");
+<span class="tok-k">opaque</span> <span class="tok-k">type</span> <span class="tok-t">OrderId</span> <span class="tok-o">=</span> <span class="tok-t">Text</span><span class="tok-p">(</span>pat<span class="tok-p">:</span> <span class="tok-s">"^ord-[0-9]+$"</span><span class="tok-p">)</span><span class="tok-p">;</span>
 
-record Request {
-  order: OrderId,
-  amount: Int,
-  operator: Text,
-  approver: Option&lt;Text&gt;,
-  ticket: Option&lt;Text&gt;,
-}
+<span class="tok-k">record</span> <span class="tok-t">Request</span> <span class="tok-p">{</span>
+  order<span class="tok-p">:</span> <span class="tok-t">OrderId</span><span class="tok-p">,</span>
+  amount<span class="tok-p">:</span> <span class="tok-t">Int</span><span class="tok-p">,</span>
+  operator<span class="tok-p">:</span> <span class="tok-t">Text</span><span class="tok-p">,</span>
+  approver<span class="tok-p">:</span> <span class="tok-t">Option</span><span class="tok-o">&lt;</span><span class="tok-t">Text</span><span class="tok-o">&gt;</span><span class="tok-p">,</span>
+  ticket<span class="tok-p">:</span> <span class="tok-t">Option</span><span class="tok-o">&lt;</span><span class="tok-t">Text</span><span class="tok-o">&gt;</span><span class="tok-p">,</span>
+<span class="tok-p">}</span>
 
-const operators: List&lt;Text&gt; = ["billing-agent", "support-agent"];
+<span class="tok-k">const</span> operators<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">Text</span><span class="tok-o">&gt;</span> <span class="tok-o">=</span> <span class="tok-p">[</span><span class="tok-s">"billing-agent"</span><span class="tok-p">,</span> <span class="tok-s">"support-agent"</span><span class="tok-p">]</span><span class="tok-p">;</span>
 
-export rule decide(r: Request): Verdict [approval] =
-  if not contains(operators, r.operator) then
-    Deny { reasons: [Reason {
-      clause: "operator-unknown",
-      text: "operator {r.operator} may not issue refunds",
-      evidence: [r.operator],
-    }] }
-  else
-    if r.amount &gt; 500 then
-      match r.ticket {
-        None =&gt; NeedsApproval { reason: Reason {
-          clause: "refund-needs-ticket",
-          text: "refund of {r.amount} over 500 needs a ticket",
-          evidence: ["{r.order}", "ticket"],
-        } },
-        Some { value: ticket } =&gt;
-          match r.approver {
-            None =&gt; NeedsApproval { reason: Reason {
-              clause: "refund-needs-approver",
-              text: "refund of {r.amount} on ticket {ticket} needs an approver",
-              evidence: ["{r.order}", ticket],
-            } },
-            Some { value: who } =&gt;
-              if who == r.operator then
-                Deny { reasons: [Reason {
-                  clause: "self-approval",
-                  text: "{who} raised and approved the same refund",
-                  evidence: [who, "{r.order}"],
-                }] }
-              else
-                Allow,
-          },
-      }
-    else
-      Allow;</code></pre>
-<p><code>"{r.order}"</code> is interpolation: an <code>OrderId</code> is a text but it is <em>not</em> a <code>Text</code> (see <a href="#brands">brands</a>), so it is widened explicitly with <code>{…}</code>.</p>
+<span class="tok-k">export</span> <span class="tok-k">rule</span> decide<span class="tok-p">(</span>r<span class="tok-p">:</span> <span class="tok-t">Request</span><span class="tok-p">)</span><span class="tok-p">:</span> <span class="tok-t">Verdict</span> <span class="tok-p">[</span>approval<span class="tok-p">]</span> <span class="tok-o">=</span>
+  <span class="tok-k">if</span> <span class="tok-k">not</span> <span class="tok-f">contains</span><span class="tok-p">(</span>operators<span class="tok-p">,</span> r<span class="tok-p">.</span>operator<span class="tok-p">)</span> <span class="tok-k">then</span>
+    <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-t">Reason</span> <span class="tok-p">{</span>
+      clause<span class="tok-p">:</span> <span class="tok-s">"operator-unknown"</span><span class="tok-p">,</span>
+      text<span class="tok-p">:</span> <span class="tok-s">"operator {r.operator} may not issue refunds"</span><span class="tok-p">,</span>
+      evidence<span class="tok-p">:</span> <span class="tok-p">[</span>r<span class="tok-p">.</span>operator<span class="tok-p">]</span><span class="tok-p">,</span>
+    <span class="tok-p">}</span><span class="tok-p">]</span> <span class="tok-p">}</span>
+  <span class="tok-k">else</span>
+    <span class="tok-k">if</span> r<span class="tok-p">.</span>amount <span class="tok-o">&gt;</span> <span class="tok-n">500</span> <span class="tok-k">then</span>
+      <span class="tok-k">match</span> r<span class="tok-p">.</span>ticket <span class="tok-p">{</span>
+        <span class="tok-t">None</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span> <span class="tok-t">NeedsApproval</span> <span class="tok-p">{</span> reason<span class="tok-p">:</span> <span class="tok-t">Reason</span> <span class="tok-p">{</span>
+          clause<span class="tok-p">:</span> <span class="tok-s">"refund-needs-ticket"</span><span class="tok-p">,</span>
+          text<span class="tok-p">:</span> <span class="tok-s">"refund of {r.amount} over 500 needs a ticket"</span><span class="tok-p">,</span>
+          evidence<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"{r.order}"</span><span class="tok-p">,</span> <span class="tok-s">"ticket"</span><span class="tok-p">]</span><span class="tok-p">,</span>
+        <span class="tok-p">}</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+        <span class="tok-t">Some</span> <span class="tok-p">{</span> value<span class="tok-p">:</span> ticket <span class="tok-p">}</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span>
+          <span class="tok-k">match</span> r<span class="tok-p">.</span>approver <span class="tok-p">{</span>
+            <span class="tok-t">None</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span> <span class="tok-t">NeedsApproval</span> <span class="tok-p">{</span> reason<span class="tok-p">:</span> <span class="tok-t">Reason</span> <span class="tok-p">{</span>
+              clause<span class="tok-p">:</span> <span class="tok-s">"refund-needs-approver"</span><span class="tok-p">,</span>
+              text<span class="tok-p">:</span> <span class="tok-s">"refund of {r.amount} on ticket {ticket} needs an approver"</span><span class="tok-p">,</span>
+              evidence<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"{r.order}"</span><span class="tok-p">,</span> ticket<span class="tok-p">]</span><span class="tok-p">,</span>
+            <span class="tok-p">}</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+            <span class="tok-t">Some</span> <span class="tok-p">{</span> value<span class="tok-p">:</span> who <span class="tok-p">}</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span>
+              <span class="tok-k">if</span> who <span class="tok-o">==</span> r<span class="tok-p">.</span>operator <span class="tok-k">then</span>
+                <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-t">Reason</span> <span class="tok-p">{</span>
+                  clause<span class="tok-p">:</span> <span class="tok-s">"self-approval"</span><span class="tok-p">,</span>
+                  text<span class="tok-p">:</span> <span class="tok-s">"{who} raised and approved the same refund"</span><span class="tok-p">,</span>
+                  evidence<span class="tok-p">:</span> <span class="tok-p">[</span>who<span class="tok-p">,</span> <span class="tok-s">"{r.order}"</span><span class="tok-p">]</span><span class="tok-p">,</span>
+                <span class="tok-p">}</span><span class="tok-p">]</span> <span class="tok-p">}</span>
+              <span class="tok-k">else</span>
+                <span class="tok-t">Allow</span><span class="tok-p">,</span>
+          <span class="tok-p">}</span><span class="tok-p">,</span>
+      <span class="tok-p">}</span>
+    <span class="tok-k">else</span>
+      <span class="tok-t">Allow</span><span class="tok-p">;</span></code></pre>
+<p><code>"{r.order}"</code> interpolates an <code>OrderId</code> into a <code>Text</code>; brands do not widen implicitly (see <a href="#brands">brands</a>).</p>
 <h2 id="identifiers-and-layout">Identifiers and layout</h2>
 <ul><li>Identifiers are ASCII. Values, functions and fields are <code>lower_snake</code>; types and</li></ul>
 <p>constructors are <code>UpperCamel</code>. A leading <code>_</code> marks a value that is deliberately unused. A name that breaks the rule is <code>E2008</code>; a non-ASCII character is a lexical error (<code>E1001</code>).</p>
-<ul><li>Braces, never indentation — whitespace and newlines are insignificant.</li><li><code>//</code> starts a line comment; there are no block comments.</li><li>The parser tolerates a trailing comma in any list, a trailing <code>;</code> after a block's</li></ul>
-<p>last expression, an arm whose body ends with <code>}</code>, CRLF and a BOM — and is strict everywhere else. <code>clause fmt</code> prints the one canonical form.</p>
+<ul><li>Blocks use braces; whitespace and newlines are insignificant.</li><li><code>//</code> starts a line comment; there are no block comments.</li><li>The parser accepts a trailing comma in any list, a trailing <code>;</code> after a block's</li></ul>
+<p>last expression, an arm whose body ends with <code>}</code>, CRLF and a BOM. Everything else is a syntax error. <code>clause fmt</code> prints the one canonical form.</p>
 <h2 id="declarations">Declarations</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">declaration</th><th scope="col">form</th></tr></thead><tbody><tr><td>brand</td><td><code>opaque type Name = Text(pat: "…");</code></td></tr><tr><td>alias</td><td><code>type Name = OtherType;</code></td></tr><tr><td>record</td><td><code>record Name { field: Type, … }</code></td></tr><tr><td>enum</td><td><code>enum Name { Variant, Variant { field: Type, … } }</code></td></tr><tr><td>constant</td><td><code>const name: Type = expr;</code></td></tr><tr><td>rule</td><td><code>[export] rule name(param: Type, …): Type [effects] = expr;</code></td></tr></tbody></table></div>
 <p>Record and variant fields are always named: construction is <code>Variant { field: expr }</code> and matching is <code>Variant { field: pattern }</code>, both with punning (<code>Handoff { from, to }</code>). There is no positional form, so two same-typed fields cannot be silently swapped.</p>
 <h2 id="types">Types</h2>
 <p><code>Bool</code>, <code>Int</code>, <code>Text</code>, <code>List&lt;T&gt;</code>, <code>Option&lt;T&gt;</code>, records, enums, and opaque brands.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">rule</th><th scope="col">what it means</th></tr></thead><tbody><tr><td>T1</td><td>records and enums are <strong>nominal</strong>: two records with identical fields are different types</td></tr><tr><td>T2</td><td>no implicit conversion, with two exceptions: refinement forgetting, and <code>{expr}</code> interpolation (which widens to <code>Text</code>) — <strong>a brand never forgets</strong></td></tr><tr><td>T3</td><td><code>opaque type X = Text(pat: …)</code> is a brand: <code>X("lit")</code> is checked at compile time; <code>try X(e)</code> returns <code>Option&lt;X&gt;</code> and checks at run time</td></tr><tr><td>T4</td><td>total: no <code>null</code>, no exceptions, no recursion, exhaustive <code>match</code></td></tr><tr><td>T5</td><td>deterministic: no clock, environment, I/O or randomness anywhere</td></tr><tr><td>T6</td><td>local typing: every signature is written; no solver, no user generics</td></tr><tr><td>T7</td><td>no shadowing; an unused <code>let</code> is a <code>W2001</code> warning</td></tr><tr><td>T8</td><td>refinements come from a closed catalogue: <code>pat</code>, <code>min</code>, <code>max</code>, <code>nonempty</code></td></tr><tr><td>T9</td><td>constraints that matter are types: <code>Deny { reasons: List&lt;Reason&gt;(nonempty) }</code></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">rule</th><th scope="col">what it means</th></tr></thead><tbody><tr><td>T1</td><td>records and enums are <strong>nominal</strong>: two records with identical fields are different types</td></tr><tr><td>T2</td><td>no implicit conversion, with two exceptions: refinement forgetting, and <code>{expr}</code> interpolation (which widens to <code>Text</code>); a brand value never widens</td></tr><tr><td>T3</td><td><code>opaque type X = Text(pat: …)</code> is a brand: <code>X("lit")</code> is checked at compile time; <code>try X(e)</code> returns <code>Option&lt;X&gt;</code> and checks at run time</td></tr><tr><td>T4</td><td>total: no <code>null</code>, no exceptions, no recursion, exhaustive <code>match</code></td></tr><tr><td>T5</td><td>deterministic: no clock, environment, I/O or randomness anywhere</td></tr><tr><td>T6</td><td>local typing: every signature is written; no solver, no user generics</td></tr><tr><td>T7</td><td>no shadowing; an unused <code>let</code> is a <code>W2001</code> warning</td></tr><tr><td>T8</td><td>refinements come from a closed catalogue: <code>pat</code>, <code>min</code>, <code>max</code>, <code>nonempty</code></td></tr><tr><td>T9</td><td>constraints that matter are types: <code>Deny { reasons: List&lt;Reason&gt;(nonempty) }</code></td></tr></tbody></table></div>
 <h3 id="refinements">Refinements</h3>
 <p><code>pat</code> on <code>Text</code> (a regex matched against the whole string), <code>min</code>/<code>max</code> on <code>Int</code>, <code>nonempty</code> on <code>List</code>. A refinement is satisfied only by a literal that validates at compile time, a value decoded at the JSON boundary, or a brand constructor under <code>try</code>. There is no cast.</p>
 <h3 id="brands">Brands</h3>
 <p>An <code>opaque type</code> is a distinct type whose constructor checks a literal argument at compile time, while <code>try</code> checks a value at run time and returns an <code>Option</code>:</p>
-<pre><code class="language-clause">opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+<pre><code class="language-clause"><span class="tok-k">opaque</span> <span class="tok-k">type</span> <span class="tok-t">SeatId</span> <span class="tok-o">=</span> <span class="tok-t">Text</span><span class="tok-p">(</span>pat<span class="tok-p">:</span> <span class="tok-s">"^[a-z][a-z0-9-]*$"</span><span class="tok-p">)</span><span class="tok-p">;</span>
 
-const ops: List&lt;SeatId&gt; = [SeatId("ops-agent")];
+<span class="tok-k">const</span> ops<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">SeatId</span><span class="tok-o">&gt;</span> <span class="tok-o">=</span> <span class="tok-p">[</span><span class="tok-t">SeatId</span><span class="tok-p">(</span><span class="tok-s">"ops-agent"</span><span class="tok-p">)</span><span class="tok-p">]</span><span class="tok-p">;</span>
 
-export rule decide(r: Request): Verdict =
-  match try SeatId(r.operator) {
-    None =&gt; Deny { reasons: [Reason {
-      clause: "seat-unknown",
-      text: "{r.operator} is not a seat",
-      evidence: [r.operator],
-    }] },
-    Some { value: seat } =&gt;
-      if contains(ops, seat) then Allow else Deny { reasons: [Reason {
-        clause: "seat-not-ops",
-        text: "{seat} is not an ops seat",
-        evidence: ["{seat}"],
-      }] },
-  };</code></pre>
-<p>A brand value does not widen to <code>Text</code> implicitly; interpolate it (<code>"{seat}"</code>) where text is needed. <code>SeatId(r.operator)</code> — a non-literal argument — is a compile error; that is what <code>try</code> is for.</p>
+<span class="tok-k">export</span> <span class="tok-k">rule</span> decide<span class="tok-p">(</span>r<span class="tok-p">:</span> <span class="tok-t">Request</span><span class="tok-p">)</span><span class="tok-p">:</span> <span class="tok-t">Verdict</span> <span class="tok-o">=</span>
+  <span class="tok-k">match</span> <span class="tok-k">try</span> <span class="tok-t">SeatId</span><span class="tok-p">(</span>r<span class="tok-p">.</span>operator<span class="tok-p">)</span> <span class="tok-p">{</span>
+    <span class="tok-t">None</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span> <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-t">Reason</span> <span class="tok-p">{</span>
+      clause<span class="tok-p">:</span> <span class="tok-s">"seat-unknown"</span><span class="tok-p">,</span>
+      text<span class="tok-p">:</span> <span class="tok-s">"{r.operator} is not a seat"</span><span class="tok-p">,</span>
+      evidence<span class="tok-p">:</span> <span class="tok-p">[</span>r<span class="tok-p">.</span>operator<span class="tok-p">]</span><span class="tok-p">,</span>
+    <span class="tok-p">}</span><span class="tok-p">]</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+    <span class="tok-t">Some</span> <span class="tok-p">{</span> value<span class="tok-p">:</span> seat <span class="tok-p">}</span> <span class="tok-o">=</span><span class="tok-o">&gt;</span>
+      <span class="tok-k">if</span> <span class="tok-f">contains</span><span class="tok-p">(</span>ops<span class="tok-p">,</span> seat<span class="tok-p">)</span> <span class="tok-k">then</span> <span class="tok-t">Allow</span> <span class="tok-k">else</span> <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-t">Reason</span> <span class="tok-p">{</span>
+        clause<span class="tok-p">:</span> <span class="tok-s">"seat-not-ops"</span><span class="tok-p">,</span>
+        text<span class="tok-p">:</span> <span class="tok-s">"{seat} is not an ops seat"</span><span class="tok-p">,</span>
+        evidence<span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"{seat}"</span><span class="tok-p">]</span><span class="tok-p">,</span>
+      <span class="tok-p">}</span><span class="tok-p">]</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+  <span class="tok-p">}</span><span class="tok-p">;</span></code></pre>
+<p>A brand value does not widen to <code>Text</code> implicitly; interpolate it (<code>"{seat}"</code>) where text is needed. A non-literal argument such as <code>SeatId(r.operator)</code> is a compile error: <code>try</code> is the run-time constructor.</p>
 <h2 id="expressions">Expressions</h2>
 <ul><li>Literals: integers, double-quoted text (<code>\"</code>, <code>\\</code>, <code>\n</code>, <code>\t</code>, <code>\{</code> escapes;</li></ul>
 <p><code>{expr}</code> interpolation), <code>true</code>/<code>false</code>, and lists <code>[a, b, c]</code>.</p>
-<ul><li>Blocks: <code>{ let x: T = e; …; result }</code>.</li><li>Conditional: <code>if c then a else b</code> — every <code>if</code> has an <code>else</code>.</li><li>Comparisons do not chain: <code>a &lt; b &lt; c</code> is <code>E1004</code>.</li><li><code>match</code> is exhaustive. Patterns: <code>_</code>, <code>true</code>/<code>false</code>, a unit variant, a variant</li></ul>
+<ul><li>Blocks: <code>{ let x: T = e; …; result }</code>.</li><li>Conditional: <code>if c then a else b</code>; every <code>if</code> has an <code>else</code>.</li><li>Comparisons do not chain: <code>a &lt; b &lt; c</code> is <code>E1004</code>.</li><li><code>match</code> is exhaustive. Patterns: <code>_</code>, <code>true</code>/<code>false</code>, a unit variant, a variant</li></ul>
 <p>with named sub-patterns (<code>Some { value: x }</code>, <code>Handoff { from, to }</code> punned), or a <code>lower_snake</code> binding. An <code>UpperCamel</code> name that is not a variant of the scrutinee is <code>E2007</code>, never a binding.</p>
 <ul><li>Lambdas <code>|x| expr</code> are allowed only as a builtin argument and cannot escape.</li><li><code>_</code> in expression position is a typed hole: it type-checks and cannot be</li></ul>
 <p>evaluated; <code>clause holes</code> lists its goal type and <code>clause fill</code> fills it.</p>
 <h2 id="builtins">Builtins</h2>
 <p>The catalogue is closed; adding an entry is a spec change.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">builtin</th><th scope="col">signature</th></tr></thead><tbody><tr><td><code>len</code></td><td><code>len(xs: List&lt;T&gt; | Text) -&gt; Int</code></td></tr><tr><td><code>contains</code></td><td><code>contains(xs: List&lt;T&gt;, x: T) -&gt; Bool</code></td></tr><tr><td><code>all</code></td><td><code>all(xs: List&lt;T&gt;, |x| Bool) -&gt; Bool</code></td></tr><tr><td><code>any</code></td><td><code>any(xs: List&lt;T&gt;, |x| Bool) -&gt; Bool</code></td></tr><tr><td><code>find</code></td><td><code>find(xs: List&lt;T&gt;, |x| Bool) -&gt; Option&lt;T&gt;</code></td></tr><tr><td><code>filter</code></td><td><code>filter(xs: List&lt;T&gt;, |x| Bool) -&gt; List&lt;T&gt;</code></td></tr><tr><td><code>map</code></td><td><code>map(xs: List&lt;T&gt;, |x| U) -&gt; List&lt;U&gt;</code></td></tr><tr><td><code>starts_with</code></td><td><code>starts_with(text: Text, prefix: Text) -&gt; Bool</code></td></tr><tr><td><code>ends_with</code></td><td><code>ends_with(text: Text, suffix: Text) -&gt; Bool</code></td></tr></tbody></table></div>
-<p><code>len</code> of a <code>Text</code> is its number of Unicode code points — the same measure <code>pat</code> matches against.</p>
+<p><code>len</code> of a <code>Text</code> is its number of Unicode code points, the same measure <code>pat</code> matches against.</p>
 <h2 id="effect-rows-lang-2">Effect rows (lang 2)</h2>
 <p>A rule may carry an effect row after its return type:</p>
-<pre><code class="language-clause">rule sender_ok(from: SeatId): Bool [approval] = …;</code></pre>
+<pre><code class="language-clause"><span class="tok-k">rule</span> sender_ok<span class="tok-p">(</span>from<span class="tok-p">:</span> <span class="tok-t">SeatId</span><span class="tok-p">)</span><span class="tok-p">:</span> <span class="tok-t">Bool</span> <span class="tok-p">[</span>approval<span class="tok-p">]</span> <span class="tok-o">=</span> …<span class="tok-p">;</span></code></pre>
 <p><code>approval</code> is the only effect: the right to return <code>NeedsApproval</code>.</p>
 <ul><li>A rule without <code>approval</code> may not construct <code>NeedsApproval</code> (<code>E3013</code>, carrying a</li></ul>
 <p><code>fix</code> that appends <code>[approval]</code> to the rule).</p>
 <ul><li>Calling a rule that has <code>approval</code> requires <code>approval</code> in the caller's row.</li><li>An effect row in a <code>lang 1</code> file is <code>E1005</code>; an unknown effect is <code>E3014</code>.</li><li><code>clause migrate FILE --to 2</code> rewrites the header and adds the row where needed.</li></ul>
-<p>An effect is a capability, not an operation: nothing was added that reads a clock, the environment, a file or the network.</p>
+<p>An effect is a capability: no effect adds a clock, environment, file or network read.</p>
 <h2 id="totality-and-determinism">Totality and determinism</h2>
-<p><code>match</code> is exhaustive, the rule call graph is acyclic, types may not cycle, and there is no <code>null</code>, <code>panic</code> or exception. The language has no clock, environment, I/O, randomness, map type or float — so the same contract and the same request always give the same verdict.</p>
+<p><code>match</code> is exhaustive, the rule call graph is acyclic, types may not cycle, and there is no <code>null</code>, <code>panic</code> or exception. The language has no clock, environment, I/O, randomness, map type or float, so the same contract and the same request always give the same verdict.</p>
 <h2 id="the-prelude">The prelude</h2>
-<pre><code class="language-clause">record Reason {
-  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
-  text: Text,
-  evidence: List&lt;Text&gt;,
-}
+<pre><code class="language-clause"><span class="tok-k">record</span> <span class="tok-t">Reason</span> <span class="tok-p">{</span>
+  clause<span class="tok-p">:</span> <span class="tok-t">Text</span><span class="tok-p">(</span>pat<span class="tok-p">:</span> <span class="tok-s">"^[a-z][a-z0-9-]*$"</span><span class="tok-p">)</span><span class="tok-p">,</span>
+  text<span class="tok-p">:</span> <span class="tok-t">Text</span><span class="tok-p">,</span>
+  evidence<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">Text</span><span class="tok-o">&gt;</span><span class="tok-p">,</span>
+<span class="tok-p">}</span>
 
-enum Verdict {
-  Allow,
-  NeedsApproval { reason: Reason },
-  Deny { reasons: List&lt;Reason&gt;(nonempty) },
-}</code></pre>
-<p><code>Deny</code>'s payload is a non-empty list by refinement, so a deny that names no clause does not compile.</p>
+<span class="tok-k">enum</span> <span class="tok-t">Verdict</span> <span class="tok-p">{</span>
+  <span class="tok-t">Allow</span><span class="tok-p">,</span>
+  <span class="tok-t">NeedsApproval</span> <span class="tok-p">{</span> reason<span class="tok-p">:</span> <span class="tok-t">Reason</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+  <span class="tok-t">Deny</span> <span class="tok-p">{</span> reasons<span class="tok-p">:</span> <span class="tok-t">List</span><span class="tok-o">&lt;</span><span class="tok-t">Reason</span><span class="tok-o">&gt;</span><span class="tok-p">(</span>nonempty<span class="tok-p">)</span> <span class="tok-p">}</span><span class="tok-p">,</span>
+<span class="tok-p">}</span></code></pre>
+<p><code>Deny</code> carries a non-empty list by refinement, so a denial with no clause does not compile.</p>
         <p class="docs-edit">
           <a href="https://github.com/datamathcode/clause/blob/main/site/docs/language.md">Markdown</a>
           <span>·</span>

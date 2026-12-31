@@ -28,6 +28,9 @@ DOCS = ROOT / "site" / "docs"
 SITE = "https://clause.datamathcode.dev"
 GH = "https://github.com/datamathcode/clause/blob/main"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from highlight import highlight  # noqa: E402
+
 
 # -- directive tables (from the compiler) ------------------------------------
 
@@ -160,7 +163,7 @@ def render_markdown(text: str) -> tuple[str, list[tuple[int, str, str]]]:
                 body.append(lines[j])
                 j += 1
             cls = f' class="language-{lang}"' if lang else ""
-            out.append(f"<pre><code{cls}>{escape(chr(10).join(body))}</code></pre>")
+            out.append(f"<pre><code{cls}>{highlight(chr(10).join(body), lang)}</code></pre>")
             i = j + 1
             continue
 

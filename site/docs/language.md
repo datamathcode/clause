@@ -65,8 +65,8 @@ export rule decide(r: Request): Verdict [approval] =
       Allow;
 ```
 
-`"{r.order}"` is interpolation: an `OrderId` is a text but it is *not* a `Text`
-(see [brands](#brands)), so it is widened explicitly with `{…}`.
+`"{r.order}"` interpolates an `OrderId` into a `Text`; brands do not widen
+implicitly (see [brands](#brands)).
 
 ## Identifiers and layout
 
@@ -74,11 +74,11 @@ export rule decide(r: Request): Verdict [approval] =
   constructors are `UpperCamel`. A leading `_` marks a value that is deliberately
   unused. A name that breaks the rule is `E2008`; a non-ASCII character is a
   lexical error (`E1001`).
-- Braces, never indentation — whitespace and newlines are insignificant.
+- Blocks use braces; whitespace and newlines are insignificant.
 - `//` starts a line comment; there are no block comments.
-- The parser tolerates a trailing comma in any list, a trailing `;` after a block's
-  last expression, an arm whose body ends with `}`, CRLF and a BOM — and is strict
-  everywhere else. `clause fmt` prints the one canonical form.
+- The parser accepts a trailing comma in any list, a trailing `;` after a block's
+  last expression, an arm whose body ends with `}`, CRLF and a BOM. Everything
+  else is a syntax error. `clause fmt` prints the one canonical form.
 
 ## Declarations
 
@@ -103,7 +103,7 @@ fields cannot be silently swapped.
 | rule | what it means |
 |---|---|
 | T1 | records and enums are **nominal**: two records with identical fields are different types |
-| T2 | no implicit conversion, with two exceptions: refinement forgetting, and `{expr}` interpolation (which widens to `Text`) — **a brand never forgets** |
+| T2 | no implicit conversion, with two exceptions: refinement forgetting, and `{expr}` interpolation (which widens to `Text`); a brand value never widens |
 | T3 | `opaque type X = Text(pat: …)` is a brand: `X("lit")` is checked at compile time; `try X(e)` returns `Option<X>` and checks at run time |
 | T4 | total: no `null`, no exceptions, no recursion, exhaustive `match` |
 | T5 | deterministic: no clock, environment, I/O or randomness anywhere |
@@ -146,15 +146,15 @@ export rule decide(r: Request): Verdict =
 ```
 
 A brand value does not widen to `Text` implicitly; interpolate it (`"{seat}"`)
-where text is needed. `SeatId(r.operator)` — a non-literal argument — is a compile
-error; that is what `try` is for.
+where text is needed. A non-literal argument such as `SeatId(r.operator)` is a
+compile error: `try` is the run-time constructor.
 
 ## Expressions
 
 - Literals: integers, double-quoted text (`\"`, `\\`, `\n`, `\t`, `\{` escapes;
   `{expr}` interpolation), `true`/`false`, and lists `[a, b, c]`.
 - Blocks: `{ let x: T = e; …; result }`.
-- Conditional: `if c then a else b` — every `if` has an `else`.
+- Conditional: `if c then a else b`; every `if` has an `else`.
 - Comparisons do not chain: `a < b < c` is `E1004`.
 - `match` is exhaustive. Patterns: `_`, `true`/`false`, a unit variant, a variant
   with named sub-patterns (`Some { value: x }`, `Handoff { from, to }` punned),
@@ -170,7 +170,7 @@ The catalogue is closed; adding an entry is a spec change.
 
 {{builtins_table}}
 
-`len` of a `Text` is its number of Unicode code points — the same measure `pat`
+`len` of a `Text` is its number of Unicode code points, the same measure `pat`
 matches against.
 
 ## Effect rows (lang 2)
@@ -189,14 +189,14 @@ rule sender_ok(from: SeatId): Bool [approval] = …;
 - An effect row in a `lang 1` file is `E1005`; an unknown effect is `E3014`.
 - `clause migrate FILE --to 2` rewrites the header and adds the row where needed.
 
-An effect is a capability, not an operation: nothing was added that reads a clock,
-the environment, a file or the network.
+An effect is a capability: no effect adds a clock, environment, file or network
+read.
 
 ## Totality and determinism
 
 `match` is exhaustive, the rule call graph is acyclic, types may not cycle, and
 there is no `null`, `panic` or exception. The language has no clock, environment,
-I/O, randomness, map type or float — so the same contract and the same request
+I/O, randomness, map type or float, so the same contract and the same request
 always give the same verdict.
 
 ## The prelude
@@ -215,5 +215,5 @@ enum Verdict {
 }
 ```
 
-`Deny`'s payload is a non-empty list by refinement, so a deny that names no clause
-does not compile.
+`Deny` carries a non-empty list by refinement, so a denial with no clause does
+not compile.
