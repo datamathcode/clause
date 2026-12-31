@@ -617,6 +617,32 @@ can save, because a one-token defect yields a one-line hunk, while a real failur
 a 200-line contract often needs a multi-line edit. The seeded number is a ceiling,
 not an expectation.
 
+### Paired repair measurement: diff repair is neutral on real defects
+
+`results/experiments/repair-paired-2026-12-31/`: the thirteen failing turn-1
+programs from the baseline run, each repaired **twice from the identical starting
+program** — once by full re-emission, once by one diff attempt then rewrites (the
+shipped `eval/repair.py`). Same model, same starting point, so the pair is the unit.
+
+| | full rewrite | diff, one attempt |
+|---|---|---|
+| repaired to green within 4 turns | **7/13** | **7/13** |
+| median completion tokens | — | difference **0** |
+| mean completion tokens | — | difference **−112** (diff slightly dearer) |
+| pairs where diff was cheaper | — | **6/13** |
+
+**Outcome-neutral and cost-neutral.** The seeded experiment's −59% does not
+transfer to real defects: a one-token defect yields a one-line hunk, while a real
+failure in a 200-line contract usually needs a multi-line edit, so the diff
+approaches the size of the rewrite it replaces, before the extra instruction
+tokens. Two pairs (`glm` on `release-gate`) failed under *both* protocols, and one
+(`minimax`) burned its full 128,000-token budget under both.
+
+The honest consequence: the default was switched back to `full` rewrites, with
+`--repair diff` kept and tested for anyone who wants it. A protocol that is equal
+on outcome and equal on cost does not earn a place as the default merely because it
+looks cheaper on an easier problem.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

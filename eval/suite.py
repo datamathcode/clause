@@ -392,9 +392,11 @@ def main() -> int:
     ap.add_argument("--arms", default="clause,python")
     ap.add_argument("--models", default="deepseek-v4.1-flash:cloud")
     ap.add_argument("--trials", type=int, default=1)
-    ap.add_argument("--repair", choices=("diff", "full"), default="diff",
-                    help="repair protocol: one unified-diff attempt then rewrites (diff), "
-                         "or a full rewrite every turn (full, the pre-2026-12-31 behaviour)")
+    ap.add_argument("--repair", choices=("diff", "full"), default="full",
+                    help="repair protocol. Default is full (a corrected program each turn): "
+                         "the paired measurement in eval/RESULTS.md found one diff attempt "
+                         "outcome-neutral and cost-neutral on real defects. diff is kept "
+                         "and tested; it only pays on single-token defects.")
     ap.add_argument("--max-turns", type=int, default=6)
     ap.add_argument("--temperature", type=float, default=0.4)
     ap.add_argument("--max-tokens", type=int, default=32000,
