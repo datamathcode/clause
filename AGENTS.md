@@ -85,3 +85,28 @@ Self-check:
 - **Merge only in the nightly window (00:00–06:00 America/New_York)**, by
   someone who did not approve, at the declared head, with
   `--match-head-commit`, then post the COM-SOP-003 §4.9 merge record.
+
+## Working in parallel sessions
+
+More than one Hermes session may work in this repository at once. These rules
+are not hypothetical: a branch here has been pushed by two seats while a third
+rebased it, and the shared clone has changed branch underneath a running
+session.
+
+- **One writer per branch.** A branch has exactly one writing session, declared
+  in the PR body as `Writer: <profile>/<session or task id>`. Every other
+  session treats that branch as read-only. A review watch counts as a writer:
+  pause it before pushing to the branch it watches.
+- **One worktree per session.** Never `git checkout` in
+  `/opt/data/sandbox/clause` — that clone stays parked on `main`. Work in your
+  own `git worktree`, and prune worktrees whose PR has merged.
+- **Integrate `main` by merging once the head has been reviewed.** A rebase
+  rewrites the reviewed commits and dismisses approvals; merging `main` into the
+  branch appends to them, so the approval and the declared head survive. Rebase
+  only while no review exists at the head.
+- **One non-draft PR at a time.** The nightly window merges one PR, and strict
+  required checks put every other PR `BEHIND` the moment `main` moves. Everything
+  else stays a draft PR (CI still runs on every push) or unopened.
+- **Overlapping files mean sequencing, not parallelism.** `tests/`, `README.md`,
+  `CHANGELOG.md` and `pyproject.toml` are the collision points: if two pieces of
+  work touch one of them, land one before starting the other.
