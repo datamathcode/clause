@@ -40,7 +40,7 @@ class TestReference(unittest.TestCase):
         self.assertEqual(doc["effects"], ["approval"])
         self.assertIn("enum Verdict", doc["prelude"])
         self.assertEqual(len(doc["builtins"]), 9)
-        self.assertEqual(len(doc["errors"]), 39)
+        self.assertEqual(len(doc["errors"]), 40)
 
     def test_errors_json_matches_the_reference_section(self):
         code, out = run("errors", "--json")
@@ -67,6 +67,10 @@ class TestReference(unittest.TestCase):
         names = [b["name"] for b in reference()["builtins"]]
         self.assertEqual(set(names), {"len", "contains", "all", "any", "find",
                                       "filter", "map", "starts_with", "ends_with"})
+
+    def test_fixable_codes_are_the_documented_set(self):
+        fixable = {e["id"] for e in reference()["errors"] if e["fix"]}
+        self.assertEqual(fixable, {"E2001", "E2003", "E2007", "E2041", "E3006", "E3013"})
 
     def test_reference_fits_a_small_token_budget(self):
         # the whole language as data must fit a prompt with room to spare
