@@ -77,7 +77,11 @@ Self-check:
   `test (3.13)`, `fmt-check` all `COMPLETED` with `SUCCESS`, `NEUTRAL` or
   `SKIPPED`.
 - **Head stays put.** After declaring, push nothing; a new commit voids the
-  declaration and any approval and restarts the 15-minute clock.
+  declaration and any approval and restarts the 15-minute clock. The one
+  exception is the `main` merge described under "Working in parallel
+  sessions": it brings `main` in without changing the reviewed diff, so the
+  approval carries over, but the head moves and the author re-declares the
+  new head in a PR comment right after the push.
 - **Labels (provisional, COM-SOP-007 draft):** one type label — `bug`,
   `enhancement`, `documentation`, `task`, `security`, `question`.
 - **Two approvals where COM-SOP-003 §4.7 applies** — `.github/` changes,
@@ -102,8 +106,10 @@ session.
   own `git worktree`, and prune worktrees whose PR has merged.
 - **Integrate `main` by merging once the head has been reviewed.** A rebase
   rewrites the reviewed commits and dismisses approvals; merging `main` into the
-  branch appends to them, so the approval and the declared head survive. Rebase
-  only while no review exists at the head.
+  branch appends to them, so the reviewed diff is unchanged and the approval
+  carries over. The push still moves the head, so the earlier declaration names
+  the old head: re-declare the new head in a PR comment immediately after the
+  push (COM-SOP-003 §4.5). Rebase only while no review exists at the head.
 - **One non-draft PR at a time.** The nightly window merges one PR, and strict
   required checks put every other PR `BEHIND` the moment `main` moves. Everything
   else stays a draft PR (CI still runs on every push) or unopened.
