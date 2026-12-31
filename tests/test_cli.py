@@ -144,6 +144,10 @@ class TestCli(unittest.TestCase):
             self.assertEqual(payload["total"], 12)
             self.assertTrue(payload["truncated"])
             self.assertEqual(len(payload["diagnostics"]), 10)
+
+            plan_code, plan_out, _ = run("check", path, "--fix", "--dry-run")
+            self.assertEqual(plan_code, 3)
+            self.assertEqual(len(json.loads(plan_out)["remaining"]), 12)
         finally:
             os.unlink(path)
 

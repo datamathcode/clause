@@ -15,7 +15,7 @@ this document follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 The version lives in the spec's header (`Version:`). It is not the `lang` header:
 `lang` versions the grammar a clause program declares.
 
-## [1.0.0] — 2026-12-30
+## [1.0.0] — 2026-12-31
 
 First versioned issue of the design: the 2026-12-28 approved text with the
 spec–code drift reconciled.

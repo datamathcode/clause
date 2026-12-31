@@ -107,6 +107,11 @@ def _sort_key(d: Diagnostic):
     return (s.file if s else "", s.start if s else 0, d.id)
 
 
+def sorted_diags(diags: list[Diagnostic]) -> list[Diagnostic]:
+    """Deterministic order without the R4 caps (plan payloads carry them all)."""
+    return sorted(diags, key=_sort_key)
+
+
 def cap(diags: list[Diagnostic]) -> tuple[list[Diagnostic], int, bool]:
     """Sort, then cap (R4): 10 per file, 50 per run.
 
@@ -114,7 +119,7 @@ def cap(diags: list[Diagnostic]) -> tuple[list[Diagnostic], int, bool]:
     `truncated` is True when the caps dropped anything.
     """
 
-    ordered = sorted(diags, key=_sort_key)
+    ordered = sorted_diags(diags)
     per_file: dict[str, int] = {}
     kept: list[Diagnostic] = []
     for d in ordered:

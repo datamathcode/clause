@@ -69,6 +69,13 @@ class TestDiag(unittest.TestCase):
         kept, total, truncated = cap([Diagnostic(id="E1001", text="x", span=src.span(0, 1))])
         self.assertEqual((len(kept), total, truncated), (1, 1, False))
 
+    def test_sorted_diags_keeps_every_entry(self):
+        from clause.diag import sorted_diags
+
+        src = Source("f.clause", "x" * 50)
+        ds = [Diagnostic(id="E1001", text=str(i), span=src.span(i, i + 1)) for i in range(15)]
+        self.assertEqual([d.span.start for d in sorted_diags(ds)], list(range(15)))
+
     def test_render_text_draws_a_caret_line(self):
         src = Source("f.clause", "lang 1\nprogram t\n")
         d = Diagnostic(id="E2003", text="unknown type `Txet`", span=src.span(7, 11))
