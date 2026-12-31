@@ -1,0 +1,100 @@
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+
+def version_tuple(v):
+    return (v.get("major"), v.get("minor"), v.get("patch"))
+
+
+def verdict(request):
+    if not isinstance(request, dict):
+        return "deny"
+
+    requested_by = request.get("requested_by")
+    if requested_by not in SEATS:
+        return "deny"
+
+    kind = request.get("kind")
+
+    if kind == "Release":
+        version = request.get("version")
+        last_released = request.get("last_released")
+
+        if not isinstance(version, dict) or not isinstance(last_released, dict):
+            return "deny"
+        if version_tuple(version) <= version_tuple(last_released):
+            return "deny"
+
+        if request.get("changelog_section") is not True:
+            return "deny"
+
+        checks = request.get("checks")
+        if not isinstance(checks, list):
+            return "deny"
+        for required in REQUIRED_CHECKS:
+            matching = [c for c in checks if isinstance(c, dict) and c.get("name") == required]
+            if not matching or not all(c.get("green") is True for c in matching):
+                return "deny"
+
+        approvals = request.get("approvals")
+        if not isinstance(approvals, list):
+            return "deny"
+        if not all(a in ELIGIBLE_REVIEWERS for a in approvals):
+            return "deny"
+
+        required_approvals = 2 if request.get("touches_github_dir") is True else 1
+        if len(approvals) < required_approvals:
+            return "needs_approval"
+
+        if request.get("window_open") is not True:
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Publish":
+        version = request.get("version")
+        on_registry = request.get("on_registry")
+
+        if not isinstance(version, dict) or not isinstance(on_registry, list):
+            return "deny"
+        v = version_tuple(version)
+        if any(isinstance(r, dict) and version_tuple(r) == v for r in on_registry):
+            return "deny"
+
+        if request.get("release_merged") is not True:
+            return "needs_approval"
+
+        if request.get("environment_approved") is not True:
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Rollback":
+        reason = request.get("reason")
+
+        if not isinstance(reason, str) or reason == "":
+            return "deny"
+
+        if request.get("merged") is not True:
+            return "deny"
+
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    try:
+        with open(sys.argv[1], "r", encoding="utf-8") as f:
+            request = json.load(f)
+        print(verdict(request))
+    except Exception:
+        print("deny")
+
+
+if __name__ == "__main__":
+    main()

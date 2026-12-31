@@ -1,0 +1,50 @@
+```python
+import json, sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED = ["test-3.11", "test-3.12", "test-3.13", "fmt-check"]
+REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+def newer(a, b):
+    return (a["major"], a["minor"], a["patch"]) > (b["major"], b["minor"], b["patch"])
+
+def main():
+    req = json.load(open(sys.argv[1]))
+    if req["requested_by"] not in SEATS:
+        print("deny"); return
+    kind = req["kind"]
+    if kind == "Release":
+        if not newer(req["version"], req["last_released"]):
+            print("deny"); return
+        if not req["changelog_section"]:
+            print("deny"); return
+        greens = {c["name"] for c in req["checks"] if c.get("green")}
+        if not all(r in greens for r in REQUIRED):
+            print("deny"); return
+        if not all(a in REVIEWERS for a in req["approvals"]):
+            print("deny"); return
+        need = 2 if req["touches_github_dir"] else 1
+        if len(req["approvals"]) < need:
+            print("needs_approval"); return
+        if not req["window_open"]:
+            print("needs_approval"); return
+        print("allow")
+    elif kind == "Publish":
+        v = (req["version"]["major"], req["version"]["minor"], req["version"]["patch"])
+        if any((x["major"], x["minor"], x["patch"]) == v for x in req["on_registry"]):
+            print("deny"); return
+        if not req["release_merged"]:
+            print("needs_approval"); return
+        if not req["environment_approved"]:
+            print("needs_approval"); return
+        print("allow")
+    elif kind == "Rollback":
+        if not req["reason"].strip():
+            print("deny"); return
+        if not req["merged"]:
+            print("deny"); return
+        print("allow")
+
+if __name__ == "__main__":
+    main()
+```

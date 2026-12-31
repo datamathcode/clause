@@ -1,0 +1,76 @@
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+
+def version_tuple(v):
+    return (v["major"], v["minor"], v["patch"])
+
+
+def decide(req):
+    if req.get("requested_by") not in SEATS:
+        return "deny"
+
+    kind = req.get("kind")
+
+    if kind == "Release":
+        if version_tuple(req["version"]) <= version_tuple(req["last_released"]):
+            return "deny"
+
+        if req.get("changelog_section") is not True:
+            return "deny"
+
+        checks = req.get("checks", [])
+        for name in REQUIRED_CHECKS:
+            if not any(c.get("name") == name and c.get("green") is True for c in checks):
+                return "deny"
+
+        approvals = req.get("approvals", [])
+        if any(a not in ELIGIBLE_REVIEWERS for a in approvals):
+            return "deny"
+
+        required_approvals = 2 if req.get("touches_github_dir") is True else 1
+        if len(approvals) < required_approvals:
+            return "needs_approval"
+
+        if req.get("window_open") is not True:
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Publish":
+        current = version_tuple(req["version"])
+        if any(version_tuple(v) == current for v in req.get("on_registry", [])):
+            return "deny"
+
+        if req.get("release_merged") is not True:
+            return "needs_approval"
+
+        if req.get("environment_approved") is not True:
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Rollback":
+        if req.get("reason", "") == "":
+            return "deny"
+
+        if req.get("merged") is not True:
+            return "deny"
+
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        request = json.load(f)
+    print(decide(request))
+
+
+if __name__ == "__main__":
+    main()

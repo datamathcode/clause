@@ -1,0 +1,71 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+def version_tuple(v):
+    return (v["major"], v["minor"], v["patch"])
+
+def newer_than(a, b):
+    return version_tuple(a) > version_tuple(b)
+
+def evaluate_release(req):
+    if not newer_than(req["version"], req["last_released"]):
+        return "deny"
+    if not req["changelog_section"]:
+        return "deny"
+    check_names = {c["name"] for c in req["checks"]}
+    if not REQUIRED_CHECKS.issubset(check_names):
+        return "deny"
+    if not all(c["green"] for c in req["checks"] if c["name"] in REQUIRED_CHECKS):
+        return "deny"
+    if not all(a in ELIGIBLE_REVIEWERS for a in req["approvals"]):
+        return "deny"
+    needed = 2 if req["touches_github_dir"] else 1
+    if len(req["approvals"]) < needed:
+        return "needs_approval"
+    if not req["window_open"]:
+        return "needs_approval"
+    return "allow"
+
+def evaluate_publish(req):
+    on_registry = {version_tuple(v) for v in req["on_registry"]}
+    if version_tuple(req["version"]) in on_registry:
+        return "deny"
+    if not req["release_merged"]:
+        return "needs_approval"
+    if not req["environment_approved"]:
+        return "needs_approval"
+    return "allow"
+
+def evaluate_rollback(req):
+    if not req["reason"]:
+        return "deny"
+    if not req["merged"]:
+        return "deny"
+    return "allow"
+
+def main():
+    data = json.load(sys.stdin)
+    requested_by = data.get("requested_by")
+    if requested_by not in SEATS:
+        print("deny")
+        return
+
+    kind = data["kind"]
+    if kind == "Release":
+        result = evaluate_release(data)
+    elif kind == "Publish":
+        result = evaluate_publish(data)
+    elif kind == "Rollback":
+        result = evaluate_rollback(data)
+    else:
+        result = "deny"
+    print(result)
+
+if __name__ == "__main__":
+    main()
+```

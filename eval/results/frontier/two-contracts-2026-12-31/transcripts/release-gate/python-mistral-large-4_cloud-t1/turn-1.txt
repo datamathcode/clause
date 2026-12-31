@@ -1,0 +1,81 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+
+def version_key(v):
+    return (v["major"], v["minor"], v["patch"])
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        req = json.load(f)
+
+    if req.get("requested_by") not in SEATS:
+        print("deny")
+        return
+
+    kind = req.get("kind")
+
+    if kind == "Release":
+        if version_key(req["version"]) <= version_key(req["last_released"]):
+            print("deny")
+            return
+        if not req.get("changelog_section"):
+            print("deny")
+            return
+
+        checks = {c["name"]: c.get("green", False) for c in req.get("checks", [])}
+        if any(not checks.get(name, False) for name in REQUIRED_CHECKS):
+            print("deny")
+            return
+
+        approvals = req.get("approvals", [])
+        if any(a not in ELIGIBLE_REVIEWERS for a in approvals):
+            print("deny")
+            return
+
+        needed = 2 if req.get("touches_github_dir") else 1
+        if len(approvals) < needed:
+            print("needs_approval")
+            return
+
+        if not req.get("window_open"):
+            print("needs_approval")
+            return
+
+        print("allow")
+        return
+
+    if kind == "Publish":
+        registry = {version_key(v) for v in req.get("on_registry", [])}
+        if version_key(req["version"]) in registry:
+            print("deny")
+            return
+        if not req.get("release_merged"):
+            print("needs_approval")
+            return
+        if not req.get("environment_approved"):
+            print("needs_approval")
+            return
+        print("allow")
+        return
+
+    if kind == "Rollback":
+        if not req.get("reason"):
+            print("deny")
+            return
+        if not req.get("merged"):
+            print("deny")
+            return
+        print("allow")
+        return
+
+
+if __name__ == "__main__":
+    main()
+```

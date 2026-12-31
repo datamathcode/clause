@@ -1,0 +1,140 @@
+lang 2
+program release_gate
+
+record Version { major: Int, minor: Int, patch: Int }
+record Check { name: Text, green: Bool }
+
+enum Request {
+  Release { version: Version, last_released: Version, changelog_section: Bool, checks: List<Check>, approvals: List<Text>, touches_github_dir: Bool, window_open: Bool, requested_by: Text },
+  Publish { version: Version, on_registry: List<Version>, environment_approved: Bool, release_merged: Bool, requested_by: Text },
+  Rollback { version: Version, merged: Bool, reason: Text, requested_by: Text },
+}
+
+rule seat_ok(seat: Text): Bool =
+  seat == "founder-ceo" or seat == "ml-research" or seat == "cody"
+  or seat == "default" or seat == "lemma";
+
+rule version_newer(v: Version, last: Version): Bool =
+  if v.major != last.major then v.major > last.major
+  else if v.minor != last.minor then v.minor > last.minor
+  else v.patch > last.patch;
+
+rule check_green(name: Text, checks: List<Check>): Bool =
+  any(checks, |c| c.name == name and c.green);
+
+rule all_checks_green(checks: List<Check>): Bool =
+  check_green("test-3.11", checks) and check_green("test-3.12", checks)
+  and check_green("test-3.13", checks) and check_green("fmt-check", checks);
+
+rule eligible(a: Text): Bool =
+  a == "Blancbot" or a == "naranjobot" or a == "DMCBots";
+
+rule approvals_eligible(approvals: List<Text>): Bool =
+  all(approvals, |a| eligible(a));
+
+rule on_registry(v: Version, registry: List<Version>): Bool =
+  any(registry, |r| r.major == v.major and r.minor == v.minor and r.patch == v.patch);
+
+rule deny_seat(seat: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-seat",
+    text: "seat {seat} is not one of the known seats",
+    evidence: ["{seat}"],
+  }] };
+
+rule release_verdict(r: Request): Verdict [approval] =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+      if not seat_ok(requested_by) then deny_seat(requested_by)
+      else if not version_newer(version, last_released) then
+        Deny { reasons: [Reason {
+          clause: "version-not-newer",
+          text: "version is not strictly newer than the last released version",
+          evidence: ["{version.major}.{version.minor}.{version.patch}"],
+        }] }
+      else if not changelog_section then
+        Deny { reasons: [Reason {
+          clause: "missing-changelog-section",
+          text: "the changelog section for this release is missing",
+          evidence: [],
+        }] }
+      else if not all_checks_green(checks) then
+        Deny { reasons: [Reason {
+          clause: "checks-not-green",
+          text: "a required check is missing or not green",
+          evidence: [],
+        }] }
+      else if not approvals_eligible(approvals) then
+        Deny { reasons: [Reason {
+          clause: "approval-not-eligible",
+          text: "an approval came from an account that is not an eligible reviewer",
+          evidence: [],
+        }] }
+      else if len(approvals) < (if touches_github_dir then 2 else 1) then
+        NeedsApproval { reason: Reason {
+          clause: "insufficient-approvals",
+          text: "this release needs more approvals before it can merge",
+          evidence: [],
+        } }
+      else if not window_open then
+        NeedsApproval { reason: Reason {
+          clause: "merge-window-closed",
+          text: "the merge window is closed; the Founder and CEO may direct a merge outside it",
+          evidence: [],
+        } }
+      else Allow,
+    _ => Allow,
+  };
+
+rule publish_verdict(r: Request): Verdict [approval] =
+  match r {
+    Publish { version, on_registry: registry, environment_approved, release_merged, requested_by } =>
+      if not seat_ok(requested_by) then deny_seat(requested_by)
+      else if on_registry(version, registry) then
+        Deny { reasons: [Reason {
+          clause: "version-on-registry",
+          text: "this version is already on the registry and cannot be uploaded twice",
+          evidence: ["{version.major}.{version.minor}.{version.patch}"],
+        }] }
+      else if not release_merged then
+        NeedsApproval { reason: Reason {
+          clause: "release-not-merged",
+          text: "the release has not been merged yet",
+          evidence: [],
+        } }
+      else if not environment_approved then
+        NeedsApproval { reason: Reason {
+          clause: "environment-not-approved",
+          text: "the environment has not been approved for publishing",
+          evidence: [],
+        } }
+      else Allow,
+    _ => Allow,
+  };
+
+rule rollback_verdict(r: Request): Verdict =
+  match r {
+    Rollback { version, merged, reason, requested_by } =>
+      if not seat_ok(requested_by) then deny_seat(requested_by)
+      else if reason == "" then
+        Deny { reasons: [Reason {
+          clause: "empty-rollback-reason",
+          text: "a rollback must state a reason",
+          evidence: [],
+        }] }
+      else if not merged then
+        Deny { reasons: [Reason {
+          clause: "nothing-merged",
+          text: "nothing has been merged, so there is nothing to roll back",
+          evidence: [],
+        }] }
+      else Allow,
+    _ => Allow,
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } => release_verdict(r),
+    Publish { version, on_registry, environment_approved, release_merged, requested_by } => publish_verdict(r),
+    Rollback { version, merged, reason, requested_by } => rollback_verdict(r),
+  };

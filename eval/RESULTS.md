@@ -295,6 +295,44 @@ arms. The remaining structural cost on the language side is length — the
 reference contract is 199 lines in clause against 73 in Python for the same
 decision procedure — which is the subject of its own note.
 
+## Two large contracts — and how noisy twenty-one trials are
+
+`results/frontier/two-contracts-2026-12-31/`: `has-sop-001` **and** `release-gate`, seven
+models, three trials, both arms, 84 trials. The second contract was added because
+one large task could not separate "long programs slip" from "this contract is
+hard".
+
+| arm | both contracts | has-sop-001 (199 lines) | release-gate (183 lines) |
+|---|---|---|---|
+| clause | 23/42 (55%) | 10/21 (48%) | 13/21 (62%) |
+| python | 35/42 (83%) | 17/21 (81%) | 18/21 (86%) |
+
+**The deficit is two models, on both contracts.** Of the twelve missing trials,
+ten belong to `gpt-oss` (−5) and `glm` (−5); `mistral` accounts for two and
+`minimax` one, with `deepseek` and `kimi` at parity and `nemotron` ahead of its
+Python arm by one. Neither failing model fails one contract and passes the other —
+the same two models miss both large contracts, in different domains. That is what
+"large program" predicts and what "this particular contract is hard" does not.
+
+**The run-to-run noise is larger than the effects we were reading.** Clause on
+`has-sop-001` scored 13/21 (62%, CI 41–79%) in `frontier/2026-12-30-32k-r2` and
+10/21 (48%, CI 28–68%) here, on identical code. The intervals overlap almost
+completely, so that pair of numbers cannot support a claim in either direction —
+and neither could the earlier "+1 trial" reading of the round-2 prevention work,
+which sat inside exactly this band.
+
+What survives the noise:
+
+- the pooled comparison — clause 23/42 (55%, CI 40–69%) against python 35/42
+  (83%, CI 69–92%) — is a gap that the intervals just about separate;
+- the per-model picture, because it repeats across both contracts in the same run;
+- and every claim about a single contract at three trials does not.
+
+The fix is methodological, not rhetorical: report intervals with every number,
+and stop quoting per-run deltas at n=21. If a prevention change is to be measured,
+it needs ten trials per cell, or a paired design over the same fixtures, before
+its effect can be told apart from the noise band this run measured directly.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

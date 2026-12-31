@@ -1,0 +1,76 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+
+def version_tuple(v):
+    return (v["major"], v["minor"], v["patch"])
+
+
+def release_gate(request):
+    if request.get("requested_by") not in SEATS:
+        return "deny"
+
+    kind = request.get("kind")
+
+    if kind == "Release":
+        version = version_tuple(request["version"])
+        last_released = version_tuple(request["last_released"])
+        if not (version > last_released):
+            return "deny"
+
+        if not request.get("changelog_section", False):
+            return "deny"
+
+        green = {c["name"] for c in request.get("checks", []) if c.get("green", False)}
+        if not REQUIRED_CHECKS.issubset(green):
+            return "deny"
+
+        approvals = request.get("approvals", [])
+        if any(a not in ELIGIBLE_REVIEWERS for a in approvals):
+            return "deny"
+
+        required_approvals = 2 if request.get("touches_github_dir", False) else 1
+        if len(approvals) < required_approvals:
+            return "needs_approval"
+
+        if not request.get("window_open", False):
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Publish":
+        version = version_tuple(request["version"])
+        on_registry = {version_tuple(v) for v in request.get("on_registry", [])}
+        if version in on_registry:
+            return "deny"
+
+        if not request.get("release_merged", False):
+            return "needs_approval"
+
+        if not request.get("environment_approved", False):
+            return "needs_approval"
+
+        return "allow"
+
+    if kind == "Rollback":
+        if not request.get("reason", ""):
+            return "deny"
+
+        if not request.get("merged", False):
+            return "deny"
+
+        return "allow"
+
+    return "deny"
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1]) as f:
+        request = json.load(f)
+    print(release_gate(request))
+```

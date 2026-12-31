@@ -1,0 +1,98 @@
+```python
+import sys, json
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+def version_newer(v, last):
+    if v["major"] != last["major"]:
+        return v["major"] > last["major"]
+    if v["minor"] != last["minor"]:
+        return v["minor"] > last["minor"]
+    return v["patch"] > last["patch"]
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(1)
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+
+    # rule: requester must be a seat
+    if req.get("requested_by") not in SEATS:
+        print("deny")
+        return
+
+    kind = req.get("kind")
+    if kind == "Release":
+        # 1. version newer
+        if not version_newer(req["version"], req["last_released"]):
+            print("deny")
+            return
+        # 2. changelog_section true
+        if not req.get("changelog_section"):
+            print("deny")
+            return
+        # 3. required checks present and green
+        checks = {c["name"]: c["green"] for c in req.get("checks", [])}
+        for name in REQUIRED_CHECKS:
+            if not checks.get(name, False):
+                print("deny")
+                return
+        # 4. approvals eligible
+        for appr in req.get("approvals", []):
+            if appr not in ELIGIBLE_REVIEWERS:
+                print("deny")
+                return
+        # 5. number of approvals
+        needed = 2 if req.get("touches_github_dir") else 1
+        if len(req.get("approvals", [])) < needed:
+            print("needs_approval")
+            return
+        # 6. window open
+        if not req.get("window_open"):
+            if req["requested_by"] != "founder-ceo":
+                print("needs_approval")
+                return
+        # 7. allow
+        print("allow")
+        return
+
+    elif kind == "Publish":
+        # 1. version not already on registry
+        on_registry = { (v["major"], v["minor"], v["patch"]) for v in req.get("on_registry", []) }
+        cur = (req["version"]["major"], req["version"]["minor"], req["version"]["patch"])
+        if cur in on_registry:
+            print("deny")
+            return
+        # 2. release_merged true
+        if not req.get("release_merged"):
+            print("needs_approval")
+            return
+        # 3. environment_approved true
+        if not req.get("environment_approved"):
+            print("needs_approval")
+            return
+        # 4. allow
+        print("allow")
+        return
+
+    elif kind == "Rollback":
+        # 1. reason non‑empty
+        if not req.get("reason"):
+            print("deny")
+            return
+        # 2. merged true
+        if not req.get("merged"):
+            print("deny")
+            return
+        # 3. allow
+        print("allow")
+        return
+
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```

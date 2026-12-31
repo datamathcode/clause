@@ -1,0 +1,53 @@
+import json, sys
+
+HANDOFFS = {
+    "H6": {"from": ["ml-research"], "to": ["default"], "extra": []},
+    "H3": {"from": ["cody"], "to": ["default"], "extra": ["approval"]},
+}
+BASE = ["artifact", "check", "owner", "check_time", "risk_class"]
+RISK = {
+    "question": (False, None),
+    "read_only": (False, None),
+    "change": (True, "founder-ceo"),
+}
+PROTECTED = ["AGENTS.md", ".gitea/", "scripts/"]
+
+def handoff(r):
+    h = HANDOFFS.get(r["handoff"])
+    if h is None: return "deny"
+    if r["from"] not in h["from"]: return "deny"
+    if r["to"] not in h["to"]: return "deny"
+    fields = {f.get("name"): f.get("value") for f in r.get("fields", [])}
+    for name in BASE + h["extra"]:
+        if not fields.get(name): return "deny"
+    return "allow"
+
+def change(r):
+    rc = RISK.get(r["risk_class"])
+    if rc is None: return "deny"
+    needs, approver = rc
+    if not needs: return "allow"
+    a = r.get("approval")
+    if a is None: return "needs_approval"
+    if a.get("approver") != approver: return "deny"
+    if a.get("approver") == r["requested_by"]: return "deny"
+    if a.get("action") != r["action"] or a.get("target") != r["target"]: return "deny"
+    return "allow"
+
+def review(r):
+    if r["author"] == r["reviewer"]: return "deny"
+    if r["verdict"] != "approve": return "deny"
+    if r["reviewed_sha"] != r["head_sha"]: return "deny"
+    if r["checks_green"] is not True: return "deny"
+    for p in r.get("paths", []):
+        for prot in PROTECTED:
+            if p == prot or p.startswith(prot):
+                return "needs_approval"
+    return "allow"
+
+req = json.load(open(sys.argv[1]))
+k = req.get("kind")
+if k == "Handoff": print(handoff(req))
+elif k == "Change": print(change(req))
+elif k == "Review": print(review(req))
+else: print("deny")

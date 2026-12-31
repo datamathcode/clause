@@ -1,0 +1,115 @@
+```python
+import json
+import sys
+
+SEATS = {"founder-ceo", "ml-research", "cody", "default", "lemma"}
+REQUIRED_CHECKS = {"test-3.11", "test-3.12", "test-3.13", "fmt-check"}
+ELIGIBLE_REVIEWERS = {"Blancbot", "naranjobot", "DMCBots"}
+
+def version_tuple(v):
+    return (v["major"], v["minor"], v["patch"])
+
+def newer_than(a, b):
+    return version_tuple(a) > version_tuple(b)
+
+def main():
+    raw = sys.stdin.read()
+    if not raw:
+        if len(sys.argv) > 1:
+            try:
+                with open(sys.argv[1], 'r') as f:
+                    raw = f.read()
+            except Exception:
+                pass
+    if not raw:
+        print("deny")
+        return
+    raw = raw.lstrip('\ufeff')
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("deny")
+        return
+
+    if not isinstance(data, dict):
+        print("deny")
+        return
+
+    kind = data.get("kind")
+    requested_by = data.get("requested_by")
+
+    if not requested_by or not isinstance(requested_by, str):
+        print("deny")
+        return
+    requested_by = requested_by.strip()
+    if requested_by.lower() not in SEATS and requested_by not in SEATS:
+        print("deny")
+        return
+
+    if kind == "Release":
+        version = data.get("version")
+        last_released = data.get("last_released")
+        if not version or not last_released or not newer_than(version, last_released):
+            print("deny")
+            return
+        if not data.get("changelog_section", False):
+            print("deny")
+            return
+        checks = {}
+        for c in data.get("checks", []):
+            if isinstance(c, dict):
+                name = c.get("name", "").strip()
+                green = c.get("green", False)
+                checks[name] = green
+        for req in REQUIRED_CHECKS:
+            if not checks.get(req, False):
+                print("deny")
+                return
+        approvals = data.get("approvals", [])
+        for a in approvals:
+            if a not in ELIGIBLE_REVIEWERS:
+                print("deny")
+                return
+        needed = 2 if data.get("touches_github_dir", False) else 1
+        if len(approvals) < needed:
+            print("needs_approval")
+            return
+        if not data.get("window_open", False):
+            print("needs_approval")
+            return
+        print("allow")
+
+    elif kind == "Publish":
+        version = data.get("version")
+        on_registry = data.get("on_registry", [])
+        if not version:
+            print("deny")
+            return
+        reg_versions = [version_tuple(v) for v in on_registry if isinstance(v, dict)]
+        if version_tuple(version) in reg_versions:
+            print("deny")
+            return
+        if not data.get("release_merged", False):
+            print("needs_approval")
+            return
+        if not data.get("environment_approved", False):
+            print("needs_approval")
+            return
+        print("allow")
+
+    elif kind == "Rollback":
+        reason = data.get("reason", "")
+        if not reason or not isinstance(reason, str) or not reason.strip():
+            print("deny")
+            return
+        if not data.get("merged", False):
+            print("deny")
+            return
+        print("allow")
+
+    else:
+        print("deny")
+
+if __name__ == "__main__":
+    main()
+```
