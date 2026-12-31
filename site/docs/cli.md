@@ -7,10 +7,10 @@ it decodes the request, evaluates the `decide` rule and prints a verdict.
 
 | code | meaning |
 |---|---|
-| `0` | `allow` — or a check with no diagnostics |
+| `0` | `allow`, or a check with no diagnostics |
 | `1` | `needs_approval` |
 | `2` | `deny` |
-| `3` | compile or decode error — diagnostics on stderr |
+| `3` | compile or decode error; diagnostics on stderr |
 
 ## Diagnostics on stderr
 

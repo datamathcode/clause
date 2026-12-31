@@ -103,7 +103,7 @@ fields cannot be silently swapped.
 | rule | what it means |
 |---|---|
 | T1 | records and enums are **nominal**: two records with identical fields are different types |
-| T2 | no implicit conversion, with two exceptions: refinement forgetting, and `{expr}` interpolation (which widens to `Text`) — **a brand never forgets** |
+| T2 | no implicit conversion, with two exceptions: refinement forgetting, and `{expr}` interpolation (which widens to `Text`); a brand value never widens |
 | T3 | `opaque type X = Text(pat: …)` is a brand: `X("lit")` is checked at compile time; `try X(e)` returns `Option<X>` and checks at run time |
 | T4 | total: no `null`, no exceptions, no recursion, exhaustive `match` |
 | T5 | deterministic: no clock, environment, I/O or randomness anywhere |
@@ -154,7 +154,7 @@ compile error: `try` is the run-time constructor.
 - Literals: integers, double-quoted text (`\"`, `\\`, `\n`, `\t`, `\{` escapes;
   `{expr}` interpolation), `true`/`false`, and lists `[a, b, c]`.
 - Blocks: `{ let x: T = e; …; result }`.
-- Conditional: `if c then a else b` — every `if` has an `else`.
+- Conditional: `if c then a else b`; every `if` has an `else`.
 - Comparisons do not chain: `a < b < c` is `E1004`.
 - `match` is exhaustive. Patterns: `_`, `true`/`false`, a unit variant, a variant
   with named sub-patterns (`Some { value: x }`, `Handoff { from, to }` punned),

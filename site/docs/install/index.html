@@ -64,12 +64,12 @@
 <p>A request that does not match the contract's <code>Request</code> type never reaches a rule. The boundary decoder refuses it with exit code <code>3</code> and a <code>D1xxx</code> diagnostic on stderr:</p>
 <pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-unknown-field.json</code></pre>
 <h2 id="exit-codes">Exit codes</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">exit code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code> — the request passes</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code> — a person must look before it stands</td></tr><tr><td><code>2</code></td><td><code>deny</code> — the request is refused</td></tr><tr><td><code>3</code></td><td>compile or decode error — diagnostics on stderr</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">exit code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code>: the request passes</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code>: a person must look before it stands</td></tr><tr><td><code>2</code></td><td><code>deny</code>: the request is refused</td></tr><tr><td><code>3</code></td><td>compile or decode error; diagnostics on stderr</td></tr></tbody></table></div>
 <h2 id="what-a-verdict-carries">What a verdict carries</h2>
 <p>A verdict is <code>verdict/v1</code>:</p>
-<ul><li><code>verdict</code> — <code>allow</code>, <code>needs_approval</code> or <code>deny</code>;</li><li><code>reasons</code> — for <code>needs_approval</code> and <code>deny</code>: the <code>clause</code> that fired, a readable</li></ul>
+<ul><li><code>verdict</code>: <code>allow</code>, <code>needs_approval</code> or <code>deny</code>;</li><li><code>reasons</code>, for <code>needs_approval</code> and <code>deny</code>: the <code>clause</code> that fired, a readable</li></ul>
 <p><code>text</code>, and the <code>evidence</code> it was decided on;</p>
-<ul><li><code>proof</code> — the contract name and <code>lang</code>, the SHA-256 of the contract and of the</li></ul>
+<ul><li><code>proof</code>: the contract name and <code>lang</code>, the SHA-256 of the contract and of the</li></ul>
 <p>request, and the <code>checker</code> version.</p>
 <p>Hashes cover the file as given. Run <code>clause fmt</code> before hashing and two semantically identical contracts hash the same.</p>
 <h2 id="next">Next</h2>

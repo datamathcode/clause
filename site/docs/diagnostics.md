@@ -3,7 +3,7 @@
 Every defect the compiler or the JSON boundary decoder finds is a `diag/v1`
 object; a run's diagnostics are wrapped in a `diags/v1` envelope.
 
-## `diags/v1` — the stream
+## `diags/v1`: the stream
 
 Diagnostics go to stderr as one JSON object:
 
@@ -19,7 +19,7 @@ Diagnostics go to stderr as one JSON object:
 `--format text` renders the same objects with a caret line and prints
 `N more diagnostic(s) not shown` when capped.
 
-## `diag/v1` — the object
+## `diag/v1`: the object
 
 ```json
 {"schema": "diag/v1", "id": "E2041", "severity": "error",

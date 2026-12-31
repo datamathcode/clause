@@ -45,13 +45,13 @@
       <article class="docs-article">
 <h1 id="diagnostics">Diagnostics</h1>
 <p>Every defect the compiler or the JSON boundary decoder finds is a <code>diag/v1</code> object; a run's diagnostics are wrapped in a <code>diags/v1</code> envelope.</p>
-<h2 id="diagsv1-the-stream"><code>diags/v1</code> — the stream</h2>
+<h2 id="diagsv1-the-stream"><code>diags/v1</code>: the stream</h2>
 <p>Diagnostics go to stderr as one JSON object:</p>
 <pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diags/v1"</span><span class="tok-p">,</span> <span class="tok-t">"total"</span><span class="tok-p">:</span> <span class="tok-n">12</span><span class="tok-p">,</span> <span class="tok-t">"truncated"</span><span class="tok-p">:</span> <span class="tok-k">true</span><span class="tok-p">,</span> <span class="tok-t">"diagnostics"</span><span class="tok-p">:</span> <span class="tok-p">[</span> <span class="tok-p">{</span> <span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diag/v1"</span><span class="tok-p">,</span> … <span class="tok-p">}</span> <span class="tok-p">]</span><span class="tok-p">}</span></code></pre>
 <ul><li><code>total</code>: the number of diagnostics before capping;</li><li><code>truncated</code>: <code>true</code> when the caps dropped any;</li><li><code>diagnostics</code>: at most <strong>10 per file</strong> and <strong>50 per run</strong>, in deterministic order</li></ul>
 <p>(file, then start byte, then code).</p>
 <p><code>--format text</code> renders the same objects with a caret line and prints <code>N more diagnostic(s) not shown</code> when capped.</p>
-<h2 id="diagv1-the-object"><code>diag/v1</code> — the object</h2>
+<h2 id="diagv1-the-object"><code>diag/v1</code>: the object</h2>
 <pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"schema"</span><span class="tok-p">:</span> <span class="tok-s">"diag/v1"</span><span class="tok-p">,</span> <span class="tok-t">"id"</span><span class="tok-p">:</span> <span class="tok-s">"E2041"</span><span class="tok-p">,</span> <span class="tok-t">"severity"</span><span class="tok-p">:</span> <span class="tok-s">"error"</span><span class="tok-p">,</span>
  <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"unknown field `RiskClasss` on `Change`; did you mean `risk_class`?"</span><span class="tok-p">,</span>
  <span class="tok-t">"span"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"file"</span><span class="tok-p">:</span> <span class="tok-s">"examples/has-sop-001.clause"</span><span class="tok-p">,</span> <span class="tok-t">"start_byte"</span><span class="tok-p">:</span> <span class="tok-n">1121</span><span class="tok-p">,</span> <span class="tok-t">"end_byte"</span><span class="tok-p">:</span> <span class="tok-n">1131</span><span class="tok-p">,</span> <span class="tok-t">"line"</span><span class="tok-p">:</span> <span class="tok-n">41</span><span class="tok-p">,</span> <span class="tok-t">"col"</span><span class="tok-p">:</span> <span class="tok-n">12</span><span class="tok-p">}</span><span class="tok-p">,</span>
@@ -79,7 +79,7 @@
       </article>
       <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/mcp/">← MCP server</a><a class="pager-next" href="/docs/eval/">Evaluation →</a></nav>
     </main>
-    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#diagsv1-the-stream">diags/v1 — the stream</a></li><li class="toc-h2"><a href="#diagv1-the-object">diag/v1 — the object</a></li><li class="toc-h2"><a href="#codes-by-range">Codes by range</a></li><li class="toc-h2"><a href="#the-fixable-set">The fixable set</a></li><li class="toc-h2"><a href="#the-registry">The registry</a></li></ul></aside>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#diagsv1-the-stream">diags/v1: the stream</a></li><li class="toc-h2"><a href="#diagv1-the-object">diag/v1: the object</a></li><li class="toc-h2"><a href="#codes-by-range">Codes by range</a></li><li class="toc-h2"><a href="#the-fixable-set">The fixable set</a></li><li class="toc-h2"><a href="#the-registry">The registry</a></li></ul></aside>
   </div>
   <footer class="site-footer">
     <div class="wrap footer-inner">

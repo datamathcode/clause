@@ -19,8 +19,8 @@ the CLI's exit codes: `0` allow, `1` needs_approval, `2` deny, `3` diagnostics.
 | `clause_check` | `file`, `request?`, `fix?`, `dry_run?`, `format?` |
 | `clause_fmt` | `file`, `check?`, `in_place?` |
 | `clause_diff` | `old`, `new` |
-| `clause_reference` | — |
-| `clause_errors` | — |
+| `clause_reference` | none |
+| `clause_errors` | none |
 | `clause_holes` | `file` |
 | `clause_fill` | `file`, `hole`, `expr` |
 | `clause_migrate` | `file`, `to?` |

@@ -62,19 +62,19 @@ clause check examples/has-sop-001.clause examples/request-unknown-field.json
 
 | exit code | meaning |
 |---|---|
-| `0` | `allow` — the request passes |
-| `1` | `needs_approval` — a person must look before it stands |
-| `2` | `deny` — the request is refused |
-| `3` | compile or decode error — diagnostics on stderr |
+| `0` | `allow`: the request passes |
+| `1` | `needs_approval`: a person must look before it stands |
+| `2` | `deny`: the request is refused |
+| `3` | compile or decode error; diagnostics on stderr |
 
 ## What a verdict carries
 
 A verdict is `verdict/v1`:
 
-- `verdict` — `allow`, `needs_approval` or `deny`;
-- `reasons` — for `needs_approval` and `deny`: the `clause` that fired, a readable
+- `verdict`: `allow`, `needs_approval` or `deny`;
+- `reasons`, for `needs_approval` and `deny`: the `clause` that fired, a readable
   `text`, and the `evidence` it was decided on;
-- `proof` — the contract name and `lang`, the SHA-256 of the contract and of the
+- `proof`: the contract name and `lang`, the SHA-256 of the contract and of the
   request, and the `checker` version.
 
 Hashes cover the file as given. Run `clause fmt` before hashing and two
