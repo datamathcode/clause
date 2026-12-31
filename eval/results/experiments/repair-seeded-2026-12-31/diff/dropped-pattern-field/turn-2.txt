@@ -1,0 +1,7 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -141,1 +141,1 @@
+-rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
++rule decide_change(requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
+```

@@ -1,0 +1,10 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -56,7 +56,7 @@
+ 
+-const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
++const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+ 
+ const handoffs: List<HandoffSpec> = [
+```

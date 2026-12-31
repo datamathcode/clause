@@ -498,6 +498,37 @@ populate the four missing `fix` codes with tests, and verify `--fix` on real
 failures offline — and only then to spend model trials on protocol changes, at ten
 trials per cell rather than three.
 
+## The repair loop, solved: a unified diff costs 6% of a rewrite
+
+The first-try variance of a model swamps any repair-protocol comparison — glm
+passed six of six first tries in one sitting and one of five in another — so the
+defect is seeded instead: take the green reference contract, inject exactly one
+single-token defect of a class seen in the wild, and hand the identical broken
+program to both protocols (`results/experiments/repair-seeded-2026-12-31/`).
+
+| seeded defect | diagnostic | full rewrite | unified diff |
+|---|---|---|---|
+| missing semicolon | `E1001` | green, 1,837 tok | green, **126 tok** |
+| `=` for `:` | `E1001` | green, 1,776 tok | green, **50 tok** |
+| `evidance` for `evidence` | `E2041` | green, 1,776 tok | green, **74 tok** |
+| dropped pattern field | `E2005` | green, 1,887 tok | green in 2 turns, **256 tok** |
+| `decide_handof` | `E2001` | green, 1,848 tok | green, **86 tok** |
+| `Text` for a brand | `E3001` | green, 1,821 tok | green in 3 turns, **911 tok**, 1 patch that did not apply |
+| **total** | | **6/6 green, 10,945 tok** | **6/6 green, 1,503 tok (−86%)** |
+
+Same success, 86% fewer completion tokens for the repair, and the saving is
+mechanical: a hunk of three lines replaces a 199-line program.
+
+This is also why the span-patch probe failed a few messages earlier and this one
+does not. "Reply with the replacement text for bytes X..Y" invites a whole program —
+models answered with a fenced file and cost the same as a rewrite. A unified diff is
+a format they emit compactly, and it applies mechanically against exact context.
+The one failure mode seen is a hunk whose context did not match (`E3001`), which
+cost one extra turn and was still cheaper than rewriting.
+
+Caveat: one model, six defects, one trial per cell. `glm` was chosen because it needs
+repairs; the replication across models is the next run.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

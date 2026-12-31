@@ -1,0 +1,7 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -94,1 +94,1 @@
+-      clause = "handoff-unknown",
++      clause: "handoff-unknown",
+```

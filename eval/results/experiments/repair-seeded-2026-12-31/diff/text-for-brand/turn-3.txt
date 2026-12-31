@@ -1,0 +1,7 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -62 +62 @@
+-    from: ["ml-research"],
++    from: [SeatId("ml-research")],
+```
