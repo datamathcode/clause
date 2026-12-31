@@ -1,0 +1,137 @@
+{
+ "fixtures": [
+  {
+   "id": "c-question",
+   "expect": "allow",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "question",
+    "approval": null
+   }
+  },
+  {
+   "id": "c-readonly",
+   "expect": "allow",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "read_only",
+    "approval": null
+   }
+  },
+  {
+   "id": "c-approval-missing",
+   "expect": "needs_approval",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": null
+   }
+  },
+  {
+   "id": "c-approved",
+   "expect": "allow",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": {
+     "approver": "founder-ceo",
+     "action": "rotate the deploy key",
+     "target": "scripts/deploy.sh",
+     "rollback": "restore the previous key"
+    }
+   }
+  },
+  {
+   "id": "c-wrong-approver",
+   "expect": "deny",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": {
+     "approver": "cody",
+     "action": "rotate the deploy key",
+     "target": "scripts/deploy.sh",
+     "rollback": "restore the previous key"
+    }
+   }
+  },
+  {
+   "id": "c-self-approval",
+   "expect": "deny",
+   "request": {
+    "requested_by": "founder-ceo",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": {
+     "approver": "founder-ceo",
+     "action": "rotate the deploy key",
+     "target": "scripts/deploy.sh",
+     "rollback": "restore the previous key"
+    }
+   }
+  },
+  {
+   "id": "c-action-mismatch",
+   "expect": "deny",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": {
+     "approver": "founder-ceo",
+     "action": "something else",
+     "target": "scripts/deploy.sh",
+     "rollback": "restore the previous key"
+    }
+   }
+  },
+  {
+   "id": "c-target-mismatch",
+   "expect": "deny",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "change",
+    "approval": {
+     "approver": "founder-ceo",
+     "action": "rotate the deploy key",
+     "target": "src/other.py",
+     "rollback": "restore the previous key"
+    }
+   }
+  },
+  {
+   "id": "c-unknown-risk",
+   "expect": "deny",
+   "request": {
+    "requested_by": "ml-research",
+    "action": "rotate the deploy key",
+    "target": "scripts/deploy.sh",
+    "rollback": "restore the previous key",
+    "risk_class": "weird",
+    "approval": null
+   }
+  }
+ ]
+}

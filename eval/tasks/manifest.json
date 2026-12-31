@@ -70,6 +70,11 @@
    "id": "has-sop-001-handoff-verbose",
    "tier": "frontier",
    "title": "Handoff half, verbose evidence (length control)"
+  },
+  {
+   "id": "has-sop-001-change-record",
+   "tier": "frontier",
+   "title": "Change half, record request (enum-shape control)"
   }
  ]
 }
