@@ -52,7 +52,6 @@ fails to compile.
 
 - Source: <https://github.com/datamathcode/clause> (MIT licensed)
 - Package: <https://pypi.org/project/clause-lang/>
-- Use cases: [three decision contracts built from recorded agent failures](/use-cases.html)
 - Design spec: [`docs/superpowers/specs/2026-12-28-clause-design.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md)
 
 > [!NOTE]

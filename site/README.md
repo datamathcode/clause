@@ -1,7 +1,7 @@
 # clause website
 
-Static, zero-build landing page for `clause`: `index.html`, `use-cases.html`,
-`styles.css` and `assets/brand/` (logo, mark, favicons, social preview).
+Static, zero-build landing page for `clause`: `index.html`, `styles.css`
+and `assets/brand/` (logo, mark, favicons, social preview).
 
 ## Docs (`/docs/`)
 
@@ -22,13 +22,6 @@ python3 scripts/build_docs.py --check    # CI gate (tests/test_docs.py)
 `docs.css` carries the Context.dev brand styleguide components for the site
 (buttons, card, typography scale, spacing, shadow — read from the Brand API for
 `clause.datamathcode.dev`) on top of the site's `styles.css` variables.
-
-`use-cases.html` presents the three built use cases from `use-cases/` (P1
-agent tool authorization, P2 destructive action gate, P3 human oversight) and
-is linked from the `Use Cases` nav item, whose fanout lists them as anchors:
-`#agent-tool-authorization`, `#destructive-action-gate`, `#human-oversight`.
-Adding a built use case means adding an anchor section there and a fanout
-entry in both pages' header.
 
 Deployed by the Cloudflare Pages project `clause`, connected to this repository
 (`datamathcode/clause`), production branch `main`, output directory `site`, with
