@@ -21,6 +21,10 @@ shape than this folder is ready to hold honestly.
 The sources, what each actually says, and what would falsify the case built on
 it are in [`EVIDENCE.md`](EVIDENCE.md). Read that before quoting any number here.
 
+P1 carries a full build specification — [`agent-tool-authorization/SPEC.md`](agent-tool-authorization/SPEC.md) —
+written so the use case can be implemented in its own repository: request
+schema, enforcement points, audit record, threat model, acceptance criteria.
+
 ## Why these three shapes
 
 Each case is a different kind of decision, not a different topic:
