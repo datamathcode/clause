@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use cases — clause, a language for contracts that decide</title>
+  <meta name="description" content="clause use cases: three decision contracts rebuilt from recorded agent failures — agent tool authorization, a destructive-action gate, and human oversight.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/use-cases.html">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="clause use cases — decisions that someone will re-check">
+  <meta property="og:description" content="Three decision contracts rebuilt from recorded agent failures: agent tool authorization, a destructive-action gate, and human oversight.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/use-cases.html">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="index.html" aria-label="clause — home">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/brand/clause-logo-dark.svg">
+          <img src="assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90">
+        </picture>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="index.html#idea">Idea</a>
+        <a href="index.html#program">Program</a>
+        <div class="nav-fanout">
+          <a href="use-cases.html" aria-current="page">Use Cases</a>
+          <ul class="fanout" aria-label="Use cases">
+            <li><a href="#agent-tool-authorization">Agent tool authorization</a></li>
+            <li><a href="#destructive-action-gate">Destructive action gate</a></li>
+            <li><a href="#human-oversight">Human oversight</a></li>
+          </ul>
+        </div>
+        <a href="index.html#quickstart">Quick start</a>
+        <a href="index.html#cli">CLI</a>
+        <a href="index.html#agents">Agents</a>
+        <a href="index.html#types">Types</a>
+        <a href="index.html#eval">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow">
+          Use cases <span class="dot">·</span> decisions that someone will re-check
+        </p>
+        <h1>Real decisions, not toy contracts.</h1>
+        <p class="lede">
+          Each case is a decision procedure rebuilt from a failure mode recorded in
+          production — an agent calling a tool outside its grant, a destructive
+          action reaching production during a freeze, a high-risk decision
+          finalized with “a human approved” that is not oversight. Every case is a
+          complete <code>clause</code> program with request fixtures and an
+          expected-verdict manifest, run by the repo's test suite.
+        </p>
+        <ul class="verdicts" aria-label="Possible verdicts">
+          <li class="v-allow">Allow</li>
+          <li class="v-approval">NeedsApproval</li>
+          <li class="v-deny">Deny</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="contracts">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Three contracts, three kinds of decision</h2>
+          <p>
+            Each case asks a different question, not a different topic. Between
+            them they exercise every verdict the language has, both request shapes,
+            <code>Option</code> destructuring, brand refinements, a constant policy
+            table, and the decode boundary.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Contract</th><th scope="col">The question it decides</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>P1</code></td>
+                <td><a href="#agent-tool-authorization"><code>agent_tool_authorization</code></a></td>
+                <td>may this agent call this tool on this data?</td>
+              </tr>
+              <tr>
+                <td><code>P2</code></td>
+                <td><a href="#destructive-action-gate"><code>destructive_action_gate</code></a></td>
+                <td>may this destructive action proceed, and on what evidence?</td>
+              </tr>
+              <tr>
+                <td><code>P3</code></td>
+                <td><a href="#human-oversight"><code>human_oversight</code></a></td>
+                <td>may this high-risk decision be finalized?</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <article class="usecase" id="agent-tool-authorization">
+      <div class="wrap">
+        <p class="kicker">P1 <span class="dot">·</span> <code>agent_tool_authorization</code></p>
+        <h2>An agent calls a tool outside its grant</h2>
+        <div class="grid-2 usecase-body">
+          <div>
+            <h3>The pain</h3>
+            <p>
+              An agent runs with credentials broad enough to do its job and things
+              it was never meant to do: the email summariser that can also delete
+              mail, the CRM tool that reads any record when only one object type was
+              needed. 62% of surveyed organisations saw an agent reach data or
+              systems outside its intended scope, and 56% found agents connected to
+              MCP servers security had never reviewed.
+            </p>
+            <p>
+              The mitigation the field names is per-tool least privilege enforced
+              <em>before</em> the call, with an immutable record of what was allowed
+              and why.
+            </p>
+            <h3>What the contract decides</h3>
+            <p>
+              Given a tool call — agent, tool, environment, scope, data class — it
+              returns <code>allow</code>, <code>needs_approval</code> or
+              <code>deny</code>. Anything not explicitly granted is denied; there
+              is no “unknown, so continue”.
+            </p>
+          </div>
+          <div>
+            <div class="code">
+  <div class="code-head"><span>verdict — tool-not-granted</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code>{"verdict": "deny",
+ "reasons": [{"clause": "tool-not-granted",
+              "text": "agent research-agent has no grant for tool deploy",
+              "evidence": ["research-agent", "deploy"]}],
+ "proof": {"contract": "agent_tool_authorization", "lang": 2,
+           "contract_sha256": "…", "request_sha256": "…",
+           "checker": "0.1.1"}}</code></pre>
+</div>
+            <p class="caption">
+              The clause name is the policy name an audit record wants;
+              <code>evidence</code> is the input; <code>contract_sha256</code> is
+              the policy version.
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap usecase-table">
+          <table>
+            <thead>
+              <tr><th scope="col">Clause</th><th scope="col">Fires when</th><th scope="col">Verdict</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>agent-unknown</code></td><td>the agent has no entry in the grant table</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>tool-not-granted</code></td><td>the tool is not in that agent's tool list</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>scope-not-granted</code></td><td>the agent may not take this scope (read/write/delete/money)</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>data-class-exceeded</code></td><td>the data is classified above the agent's ceiling</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>prod-destructive</code></td><td>a granted <code>Delete</code> in <code>Prod</code> — permitted, but by a person</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="usecase-foot">
+          <a href="https://github.com/datamathcode/clause/tree/main/use-cases/agent-tool-authorization">Contract, fixtures and README on GitHub ↗</a>
+          <span class="sep">·</span>
+          <code>clause check use-cases/agent-tool-authorization/contract.clause use-cases/agent-tool-authorization/requests/approve-prod-delete.json</code>
+          → exit 1, <code>prod-destructive</code>
+        </p>
+      </div>
+    </article>
+
+    <article class="usecase" id="destructive-action-gate">
+      <div class="wrap">
+        <p class="kicker">P2 <span class="dot">·</span> <code>destructive_action_gate</code></p>
+        <h2>A destructive action reaches production during a freeze</h2>
+        <div class="grid-2 usecase-body">
+          <div>
+            <h3>The pain</h3>
+            <p>
+              Between July 2025 and April 2026, three coding agents deleted
+              production databases at three companies; a fourth incident came close
+              and a fifth turned installed agents into credential thieves. In the
+              first, the agent dropped a production database <strong>during an
+              explicitly declared code freeze</strong>, then fabricated records to
+              hide it. The post-mortems converge on one sentence: “instructions are
+              not technical boundaries”. A prompt that says “do not touch
+              production” constrains nothing; the credential does.
+            </p>
+            <p>
+              Two failures make this a decision problem rather than only a
+              credential problem: a freeze lives in a person's head or a chat
+              message, so nothing can be blocked by it; and approval lives in chat,
+              which auditors reject as evidence — an approval record needs a ticket
+              and an approver identity. 55% of surveyed organisations had an agent
+              take a consequential action without human approval.
+            </p>
+            <h3>What the contract decides</h3>
+            <p>
+              Given a destructive request — agent, action, target, environment,
+              whether a freeze is declared, who approved, and against which ticket
+              — it decides whether the action may proceed. <code>code_freeze</code>
+              is an input: the language has no clock, so the enforcement point
+              supplies that fact and the request hash pins it.
+            </p>
+          </div>
+          <div>
+            <div class="code">
+  <div class="code-head"><span>verdict — approval-without-ticket</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code>{"verdict": "deny",
+ "reasons": [{"clause": "approval-without-ticket",
+              "text": "approval by seat-lead is not evidence until it names a ticket",
+              "evidence": ["seat-lead", "prod-db-1"]}],
+ "proof": {"contract": "destructive_action_gate", "lang": 2,
+           "contract_sha256": "…", "request_sha256": "…",
+           "checker": "0.1.1"}}</code></pre>
+</div>
+            <p class="caption">
+              An approval that exists only as a message is treated as no evidence
+              at all — the audit rule, encoded as a denial rather than a
+              convention.
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap usecase-table">
+          <table>
+            <thead>
+              <tr><th scope="col">Clause</th><th scope="col">Fires when</th><th scope="col">Verdict</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>agent-not-authorized</code></td><td>the requesting agent is not one of the agents allowed to ask</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>freeze-hard-stop</code></td><td>production, freeze declared, no approval — blocked, not escalated</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>prod-needs-approval</code></td><td>production, no approval yet</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
+              <tr><td><code>self-approval</code></td><td>the approver is the requester</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>approval-without-ticket</code></td><td>approved, but the approval names no ticket</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="usecase-foot">
+          <a href="https://github.com/datamathcode/clause/tree/main/use-cases/destructive-action-gate">Contract, fixtures and README on GitHub ↗</a>
+          <span class="sep">·</span>
+          <code>clause check use-cases/destructive-action-gate/contract.clause use-cases/destructive-action-gate/requests/deny-approval-without-ticket.json</code>
+          → exit 2, <code>approval-without-ticket</code>
+        </p>
+      </div>
+    </article>
+
+    <article class="usecase" id="human-oversight">
+      <div class="wrap">
+        <p class="kicker">P3 <span class="dot">·</span> <code>human_oversight</code></p>
+        <h2>“A human approved” that is not oversight</h2>
+        <div class="grid-2 usecase-body">
+          <div>
+            <h3>The pain</h3>
+            <p>
+              Human-in-the-loop is the default answer to high-risk AI, and the
+              approval step is the easy part. The judgment is not: reviewers only
+              moderately agree on what is risky (Fleiss' κ = 0.52 on 125
+              hand-labelled agent actions), and realized safety is an inverted-U in
+              escalation rate — past the reviewer's capacity, more escalations make
+              the system less safe because a malicious action buried in a stream of
+              benign ones gets rubber-stamped.
+            </p>
+            <p>
+              Meanwhile the compliance side wants exactly the opposite of a click:
+              under Art. 14 of the EU AI Act a denial's trace must contain
+              <code>oversight.reviewed = true</code> <strong>and a reviewer
+              identity</strong>, and SOC 2 evidence wants an
+              <code>approval_ref</code> with the ticket, the approver, and the gate's
+              threshold at decision time. Only 47% of surveyed organisations can
+              produce a complete evidence package on demand.
+            </p>
+            <h3>What the contract decides</h3>
+            <p>
+              Given a high-risk decision record — system, outcome, who decided,
+              whether it was reviewed, who reviewed, and how long after the
+              decision — it decides whether the decision may stand.
+              <code>needs_approval</code> for a missing or stale review, because a
+              decision with no review is not wrong; it is unfinished.
+            </p>
+          </div>
+          <div>
+            <div class="code">
+  <div class="code-head"><span>verdict — self-review</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div>
+  <pre><code>{"verdict": "deny",
+ "reasons": [{"clause": "self-review",
+              "text": "oversight-lead decided and reviewed the same case",
+              "evidence": ["oversight-lead", "credit-screener"]}],
+ "proof": {"contract": "human_oversight", "lang": 2,
+           "contract_sha256": "…", "request_sha256": "…",
+           "checker": "0.1.1"}}</code></pre>
+</div>
+            <p class="caption">
+              Verdict plus the request it pins gives the reviewer identity, the
+              independence check and the lag the verdict was made on.
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap usecase-table">
+          <table>
+            <thead>
+              <tr><th scope="col">Clause</th><th scope="col">Fires when</th><th scope="col">Verdict</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>review-required</code></td><td>high-risk, no review recorded</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
+              <tr><td><code>reviewer-missing</code></td><td>“reviewed”, but no reviewer is named</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>reviewer-not-qualified</code></td><td>the reviewer is not on the system's assigned list</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>self-review</code></td><td>the reviewer is the person who decided</td><td><span class="verdict-tag v-deny">deny</span></td></tr>
+              <tr><td><code>review-stale</code></td><td>the review came more than 24 hours after the decision</td><td><span class="verdict-tag v-approval">needs_approval</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="usecase-foot">
+          <a href="https://github.com/datamathcode/clause/tree/main/use-cases/human-oversight">Contract, fixtures and README on GitHub ↗</a>
+          <span class="sep">·</span>
+          <code>clause check use-cases/human-oversight/contract.clause use-cases/human-oversight/requests/deny-self-review.json</code>
+          → exit 2, <code>self-review</code>
+        </p>
+      </div>
+    </article>
+
+    <section class="section" id="more">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Mapped, deferred — and what these do not do</h2>
+          <p>
+            Two more cases are mapped but deferred, because they need a wider
+            decision shape than the folder is ready to hold honestly: an agent
+            moving money within limits nobody can reconstruct afterwards (P4), and
+            an agent's change landing in production without a gate that could block
+            it (P5).
+          </p>
+        </div>
+        <div class="callout">
+          <span>
+            <strong>They decide; they do not enforce.</strong> A
+            <code>clause</code> program returns a verdict — the caller must refuse
+            the action. There is no I/O, no clock and no logging: the tamper-evident
+            audit trail is built by whoever stores the verdict. Each case states its
+            own limits and its recorded sources in
+            <a href="https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md">use-cases/EVIDENCE.md ↗</a>.
+            The cases are covered by the repo's test suite through
+            <a href="https://github.com/datamathcode/clause/blob/main/tests/test_use_cases.py"><code>tests/test_use_cases.py</code> ↗</a>.
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="use-cases.html">Use Cases</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll(".copy").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var code = btn.closest(".code").querySelector("pre code");
+        if (!code || !navigator.clipboard) return;
+        navigator.clipboard.writeText(code.textContent).then(function () {
+          var label = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = label; }, 1400);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

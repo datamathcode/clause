@@ -33,9 +33,17 @@
           <img src="assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90">
         </picture>
       </a>
-      <nav class="nav-links" aria-label="On this page">
+      <nav class="nav-links" aria-label="Main">
         <a href="#idea">Idea</a>
         <a href="#program">Program</a>
+        <div class="nav-fanout">
+          <a href="use-cases.html" aria-haspopup="true">Use Cases</a>
+          <ul class="fanout" aria-label="Use cases">
+            <li><a href="use-cases.html#agent-tool-authorization">Agent tool authorization</a></li>
+            <li><a href="use-cases.html#destructive-action-gate">Destructive action gate</a></li>
+            <li><a href="use-cases.html#human-oversight">Human oversight</a></li>
+          </ul>
+        </div>
         <a href="#quickstart">Quick start</a>
         <a href="#cli">CLI</a>
         <a href="#agents">Agents</a>
@@ -72,7 +80,7 @@
             <a class="hero-link" href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Read the spec ↗</a>
           </div>
           <ul class="hero-facts">
-            <li>180 tests</li>
+            <li>226 tests</li>
             <li>39 diagnostic codes</li>
             <li>lang 1 and 2</li>
             <li>MCP stdio server</li>
@@ -228,7 +236,7 @@
   <span class="tok-s">examples/request-allow.json</span>
 <span class="tok-c"># {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001",</span>
 <span class="tok-c">#   "lang": 1, "contract_sha256": "…", "request_sha256": "…",</span>
-<span class="tok-c">#   "checker": "0.1.0"}}</span>
+<span class="tok-c">#   "checker": "0.1.1"}}</span>
 <span class="tok-f">.venv/bin/clause</span> check <span class="tok-s">examples/has-sop-001.clause</span> \
   <span class="tok-s">examples/request-deny.json</span>
 <span class="tok-c"># {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}</span></code></pre>
@@ -372,7 +380,7 @@
   <pre><code>{<span class="tok-t">"verdict"</span>: <span class="tok-s">"deny"</span>,
  <span class="tok-t">"reasons"</span>: [{<span class="tok-t">"clause"</span>: <span class="tok-s">"handoff-from"</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"evidence"</span>: [<span class="tok-s">"…"</span>]}],
  <span class="tok-t">"proof"</span>: {<span class="tok-t">"contract"</span>: <span class="tok-s">"has_sop_001"</span>, <span class="tok-t">"lang"</span>: <span class="tok-n">1</span>,
-           <span class="tok-t">"contract_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"request_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"checker"</span>: <span class="tok-s">"0.1.0"</span>}}</code></pre>
+           <span class="tok-t">"contract_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"request_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"checker"</span>: <span class="tok-s">"0.1.1"</span>}}</code></pre>
 </div>
             <p class="caption">
               A verdict is <code>verdict/v1</code>: the <code>reasons</code> say
@@ -472,7 +480,7 @@
         <div class="section-head">
           <h2>Status and design</h2>
           <p>
-            v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
+            v0.1.1 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI
             (<code>check</code>, <code>fmt</code>, <code>diff</code>,
             <code>reference</code>, <code>errors</code>, <code>holes</code>,
             <code>fill</code>, <code>migrate</code>, <code>version</code>,
@@ -520,6 +528,8 @@
       </span>
       <nav aria-label="Project links">
         <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="use-cases.html">Use Cases</a>
         <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
         <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
         <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
