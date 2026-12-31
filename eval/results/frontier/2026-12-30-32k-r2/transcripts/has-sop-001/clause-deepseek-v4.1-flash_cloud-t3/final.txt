@@ -1,0 +1,144 @@
+lang 2
+program has_sop_001
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>
+  }
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule all_fields_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+rule handoff_ok(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Bool =
+  if handoff == "H6" then
+    from == SeatId("ml-research") and
+    to == SeatId("default") and
+    all_fields_present(fields, base_fields)
+  else if handoff == "H3" then
+    from == SeatId("cody") and
+    to == SeatId("default") and
+    all_fields_present(fields, base_fields) and
+    field_present(fields, "approval")
+  else false;
+
+rule path_protected(p: Text): Bool =
+  any(protected_paths, |x| p == x or starts_with(p, x));
+
+rule has_protected_path(paths: List<Text>): Bool =
+  any(paths, |p| path_protected(p));
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff_ok(handoff, from, to, fields) then
+        Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "handoff-invalid",
+          text: "handoff does not satisfy HAS-SOP-001",
+          evidence: [],
+        }] },
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class == "question" or risk_class == "read_only" then
+        Allow
+      else if risk_class == "change" then
+        match approval {
+          None => NeedsApproval { reason: Reason {
+            clause: "approval-required",
+            text: "approval by founder-ceo required",
+            evidence: ["founder-ceo"],
+          } },
+          Some { value: a } =>
+            if a.approver == SeatId("founder-ceo") and
+               a.approver != requested_by and
+               a.action == action and
+               a.target == target then
+              Allow
+            else
+              Deny { reasons: [Reason {
+                clause: "change-denied",
+                text: "change does not satisfy HAS-SOP-001",
+                evidence: [],
+              }] },
+        }
+      else
+        Deny { reasons: [Reason {
+          clause: "change-denied",
+          text: "unknown risk class",
+          evidence: [risk_class],
+        }] },
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        Deny { reasons: [Reason {
+          clause: "review-denied",
+          text: "author and reviewer must differ",
+          evidence: ["{author}", "{reviewer}"],
+        }] }
+      else if verdict != "approve" then
+        Deny { reasons: [Reason {
+          clause: "review-denied",
+          text: "review verdict must be approve",
+          evidence: [verdict],
+        }] }
+      else if reviewed_sha != head_sha then
+        Deny { reasons: [Reason {
+          clause: "review-denied",
+          text: "reviewed_sha must equal head_sha",
+          evidence: ["{reviewed_sha}", "{head_sha}"],
+        }] }
+      else if not checks_green then
+        Deny { reasons: [Reason {
+          clause: "review-denied",
+          text: "checks must be green",
+          evidence: [],
+        }] }
+      else if has_protected_path(paths) then
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "change to a protected path requires founder-ceo approval",
+          evidence: paths,
+        } }
+      else
+        Allow
+  };

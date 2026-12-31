@@ -394,8 +394,9 @@ def main() -> int:
     ap.add_argument("--trials", type=int, default=3)
     ap.add_argument("--max-turns", type=int, default=6)
     ap.add_argument("--temperature", type=float, default=0.4)
-    ap.add_argument("--max-tokens", type=int, default=16000,
-                    help="completion budget per turn; reasoning models need the headroom")
+    ap.add_argument("--max-tokens", type=int, default=32000,
+                    help="completion budget per turn; 16k truncated long programs mid-write "
+                         "(frontier/max32k: minimax empty replies with finish_reason=length)")
     ap.add_argument("--out", default=str(EVAL / "results" / "run"))
     args = ap.parse_args()
 

@@ -110,13 +110,22 @@ Not in the language, whatever another language taught the writer: there is no
 pipe operator (`|>`), no method-call syntax, no anonymous or structural record
 type — a type is a declared name, so write `record Point { x: Int }` and use
 `Point` — and a rule always has a parameter list, `rule f(x: T): R = …`, never
-`rule f: R = …`.
+`rule f: R = …`. A variant is not a type either: `Request.Handoff` is not a
+type — take `Request` and `match` on `Handoff`. No field has a default value
+(`x: Int = 0` is not a field declaration); every field is passed at every
+construction. `match` takes an enum, `Option` or `Bool` — never a `Text` or an
+`Int`, and a literal is not a pattern: compare those with `if`. `let` exists
+only inside a block (`{ let x: T = e; …; body }`), never in expression position,
+and a lambda parameter takes no type (`|x| expr`). A brand is not its base: a
+`Text` value cannot be used where `SeatId` is expected — write the brand at a
+literal (`SeatId("ml-research")`) or use `try SeatId(e)`.
 
 Patterns: `_` (anything), a lower_snake name (a binding), `true` / `false`, or
 `Variant { field, other: sub }` — naming the variant's fields, with punning
 (`Handoff { from, to }` binds `from` and `to`). A unit variant is written bare.
 An `UpperCamel` name in pattern position must be a variant of the scrutinee; it
-is never a binding.
+is never a binding. A pattern names **every** field of the variant: a partial
+pattern is an error (`E2005`), not a partial match.
 
 Builtins:
 

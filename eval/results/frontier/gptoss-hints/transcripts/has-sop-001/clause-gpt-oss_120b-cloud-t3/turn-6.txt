@@ -1,0 +1,167 @@
+```clause
+lang 2
+program has_sop_001
+
+// basic types
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type RiskId = Text(pat: "^[a-z_]+$");
+
+// request structures
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  },
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: RiskId,
+    approval: Option<Approval>
+  },
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>(nonempty)
+  },
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text
+}
+
+record RiskInfo {
+  requires_approval: Bool,
+  approver: Option<SeatId>
+}
+
+// constants
+const handoff_ids: List<Text> = ["H6", "H3"];
+const base_field_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+// helpers
+rule field_value(name: Text, xs: List<Field>(nonempty)): Option<Text> =
+  find(xs, |f| f.name == name).map(|f| f.value);
+
+rule all_base_fields_present(fields: List<Field>(nonempty)): Bool =
+  all(base_field_names, |n| field_value(n, fields).is_some);
+
+rule extra_fields_ok(id: Text, fields: List<Field>(nonempty)): Bool =
+  if id == "H3" then
+    match field_value("approval", fields) {
+      Some { value } => value != "",
+    }
+  else true;
+
+rule sender_ok(id: Text, from: SeatId): Bool =
+  if id == "H6" then from == SeatId("ml-research")
+  else if id == "H3" then from == SeatId("cody")
+  else false;
+
+rule receiver_ok(id: Text, to: SeatId): Bool =
+  if id == "H6" then to == SeatId("default")
+  else if id == "H3" then to == SeatId("default")
+  else false;
+
+rule path_needs_approval(p: Text): Bool =
+  any(protected_paths, |prot| p == prot or starts_with(p, prot));
+
+rule any_path_needs_approval(ps: List<Text>(nonempty)): Bool =
+  any(ps, |p| path_needs_approval(p));
+
+rule get_risk(rid: RiskId): Option<RiskInfo> =
+  if rid == "question" then Some { value = RiskInfo {
+    requires_approval = false,
+    approver = None,
+  } }
+  else if rid == "read_only" then Some { value = RiskInfo {
+    requires_approval = false,
+    approver = None,
+  } }
+  else if rid == "change" then Some { value = RiskInfo {
+    requires_approval = true,
+    approver = Some { value = SeatId("founder-ceo") },
+  } }
+  else None;
+
+rule deny(reason_clause: Text, reason_text: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause = reason_clause,
+    text = reason_text,
+    evidence = ev,
+  }] };
+
+rule needs_approval(reason_clause: Text, reason_text: Text, ev: List<Text>): Verdict [approval] =
+  NeedsApproval { reason = Reason {
+    clause = reason_clause,
+    text = reason_text,
+    evidence = ev,
+  } };
+
+// main rule
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (contains(handoff_ids, handoff)) then
+        deny("handoff-id", "unknown handoff {handoff}", ["{handoff}"])
+      else if not (sender_ok(handoff, from)) then
+        deny("handoff-from", "seat {from} may not send handoff {handoff}", ["{from}"])
+      else if not (receiver_ok(handoff, to)) then
+        deny("handoff-to", "seat {to} may not receive handoff {handoff}", ["{to}"])
+      else if not (all_base_fields_present(fields)) then
+        deny("handoff-fields-missing", "missing required base fields for {handoff}", ["{handoff}"])
+      else if not (extra_fields_ok(handoff, fields)) then
+        deny("handoff-extra-missing", "missing extra fields for {handoff}", ["{handoff}"])
+      else Allow,
+
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match get_risk(risk_class) {
+        None => deny("risk-unknown", "unknown risk class {risk_class}", ["{risk_class}"]),
+        Some { value = risk } =>
+          if not (risk.requires_approval) then Allow
+          else
+            match approval {
+              None => needs_approval("change-approval-missing",
+                "change requires approval by {risk.approver}", ["{risk.approver}"]),
+              Some { approver, action = a2, target = t2, rollback = r2 } =>
+                match risk.approver {
+                  None => deny("approval-no-approver", "risk class has no approver defined", []),
+                  Some { value = req_approver } =>
+                    if approver != req_approver then
+                      deny("approval-wrong-approver", "approver {approver} not authorized", ["{approver}"])
+                    else if approver == requested_by then
+                      deny("approval-self", "requester cannot approve own change", ["{approver}"])
+                    else if a2 != action or t2 != target then
+                      deny("approval-mismatch", "approval details do not match request", ["{approver}"])
+                    else Allow
+                }
+            }
+      },
+
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        deny("review-self", "author and reviewer must differ", ["{author}"])
+      else if verdict != "approve" then
+        deny("review-not-approve", "verdict must be approve", ["{verdict}"])
+      else if head_sha != reviewed_sha then
+        deny("review-sha-mismatch", "reviewed_sha must equal head_sha", ["{head_sha}"])
+      else if not checks_green then
+        deny("review-checks-fail", "all checks must be green", [])
+      else if any_path_needs_approval(paths) then
+        needs_approval("protected-path", "protected path change requires founder-ceo approval", [])
+      else Allow,
+  };
+```

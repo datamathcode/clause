@@ -241,6 +241,60 @@ that do not change meaning, and every edit that does change meaning is visible.
 The limit is stated plainly — three neutral and six meaningful edits on one
 contract is a start, not a benchmark.
 
+## The frontier task — three measurements, and what the gap is made of
+
+`has-sop-001` is the suite's frontier task and the only one where clause has
+lagged in every run. Three measurements, same seven models, three trials, both
+arms, all in `results/frontier/`:
+
+| run | change | clause pass@1 | python pass@1 |
+|---|---|---|---|
+| `2026-12-30` | 16k budget | 8/21 (38%) | 17/21 (81%) |
+| `2026-12-30-32k` | 32k budget, literal-pattern message | 12/21 (57%) | 18/21 (86%) |
+| `2026-12-30-32k-r2` | + `let`/lambda messages, pattern and brand rules | **13/21 (62%)** | 18/21 (86%) |
+
+Four changes separate the first row from the last: the reference prohibitions
+for the constructs models guessed (pipe operator, anonymous record type,
+`rule f: R`, qualified variant type, default field value, literal pattern), two
+parser messages naming those constructs, the 32k output budget, and clause's
+`len(Text)`. The gains were +2, +4, +1 — prevention saturated.
+
+Two probes sit beside them. `frontier/max32k/` (two models, clause arm) established
+that 16k *truncated* minimax: three empty replies with `finish_reason=length`, then
+a stop mid-program; at 32k it solved 3/3 with no empty replies. `frontier/gptoss-hints/`
+tested whether the new messages would close gpt-oss's repair loop — they did not
+(1/3 solved before, 1/3 after), even though the transcript shows it acting on the
+message and then failing on the next foreign construct.
+
+**The gap is now two models.** Clause vs python pass@1 at `-r2`:
+
+| model | clause | python | reading |
+|---|---|---|---|
+| deepseek-v4.1-flash | 3/3 | 3/3 | parity |
+| glm-5.3 | 3/3 | 3/3 | parity |
+| kimi-k3 | 3/3 | 3/3 | parity |
+| mistral-large-4 | 2/3 | 3/3 | one slip |
+| minimax-m3 | 2/3 | 3/3 | one slip |
+| gpt-oss:120b | 0/3 | 3/3 | clause-specific |
+| nemotron-3-ultra | 0/3 | **0/3** | fails in both arms |
+
+Excluding nemotron, which never produces a first-try pass in either arm: clause
+13/18 (72%) against python 18/18 (100%). The five missing trials are gpt-oss
+(−3), mistral (−1) and minimax (−1).
+
+The eight remaining clause misses: gpt-oss three (`Request.Handoff` again — the
+message names it, an anonymous record type, a missing `;`), nemotron three (one
+compiles-but-wrong, two syntax), mistral one (a `Change` pattern without
+`rollback`), minimax one (a non-exhaustive `match`). No reference-shaped class
+survives: every one now has a diagnostic or a reference sentence, and the models
+that keep missing are not reading them.
+
+Read the frontier number as this table, not as a headline. Three models are at
+parity, two are one slip away, one is clause-specific, and one fails in both
+arms. The remaining structural cost on the language side is length — the
+reference contract is 199 lines in clause against 73 in Python for the same
+decision procedure — which is the subject of its own note.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

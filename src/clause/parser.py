@@ -175,6 +175,10 @@ class Parser:
             ftok = self.expect_ident("field name")
             self.expect_sym(":")
             ftype = self.parse_type()
+            if self.at_sym("="):
+                raise self.err(self.peek(),
+                               f"no default field value: `{ftok.text}` is declared as "
+                               "`name: Type`; pass the field at every construction")
             fields.append(ast.Field(name=ftok.text, type=ftype, span=self.span(ftok)))
             if self.at_sym(","):
                 self.next()
@@ -237,6 +241,11 @@ class Parser:
         if tok.kind != "ident":
             raise self.err(tok, f"expected a type, found `{tok.text or 'end of file'}`")
         self.next()
+        if self.at_sym(".") and self.peek(1).kind == "ident":
+            variant = self.peek(1)
+            raise self.err(self.peek(),
+                           f"`{tok.text}.{variant.text}` is a variant, not a type: "
+                           f"use `{tok.text}` and `match` on `{variant.text}`")
         args: list[ast.TypeRef] = []
         if self.at_sym("<"):
             self.next()
@@ -372,6 +381,9 @@ class Parser:
                 self.expect_sym("}")
                 return ast.CtorPat(name=tok.text, pids=pids, span=self.span(tok))
             return ast.VarPat(name=tok.text, span=self.src.span(tok.start, tok.end))
+        if tok.kind in ("string", "int"):
+            raise self.err(tok, "a literal is not a pattern: `match` takes an enum, "
+                                "`Option` or `Bool`; compare a `Text` or `Int` with `if`")
         raise self.err(tok, f"expected a pattern, found `{tok.text or 'end of file'}`")
 
     def parse_block(self) -> ast.Expr:
@@ -496,10 +508,16 @@ class Parser:
             return ast.TryBrand(name=name.text, arg=arg, span=self.span(tok, end))
         if tok.kind == "sym" and tok.text == "|":
             self.next()
-            params = [self.expect_ident("parameter name").text]
+            first = self.expect_ident("parameter name")
+            if self.at_sym(":"):
+                raise self.err(self.peek(), "a lambda parameter takes no type: `|x| expr`")
+            params = [first.text]
             while self.at_sym(","):
                 self.next()
-                params.append(self.expect_ident("parameter name").text)
+                pname = self.expect_ident("parameter name")
+                if self.at_sym(":"):
+                    raise self.err(self.peek(), "a lambda parameter takes no type: `|x| expr`")
+                params.append(pname.text)
             self.expect_sym("|")
             body = self.parse_expr()
             return ast.Lambda(params=params, body=body, span=self.span(tok))
@@ -533,6 +551,8 @@ class Parser:
                 end = self.expect_sym(")")
                 return ast.Call(name=tok.text, args=args, span=self.span(tok, end))
             return ast.NameRef(name=tok.text, span=self.src.span(tok.start, tok.end))
+        if tok.kind == "kw" and tok.text == "let":
+            raise self.err(tok, "`let` is only inside a block: `{ let x: T = e; ...; body }`")
         raise self.err(tok, f"expected an expression, found `{tok.text or 'end of file'}`")
 
     def parse_string_literal(self, tok: Token) -> ast.TextLit:

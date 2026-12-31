@@ -1,0 +1,105 @@
+```python
+import sys, json
+
+# Fixed data
+BASE_FIELDS = ["artifact", "check", "owner", "check_time", "risk_class"]
+HANDOFFS = {
+    "H6": {"from": "ml-research", "to": "default", "extra": []},
+    "H3": {"from": "cody", "to": "default", "extra": ["approval"]},
+}
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+PROTECTED = ["AGENTS.md", ".gitea/", "scripts/"]
+
+def verdict_allow():
+    print("allow")
+
+def verdict_needs():
+    print("needs_approval")
+
+def verdict_deny():
+    print("deny")
+
+def handle_handoff(req):
+    hid = req.get("handoff")
+    if hid not in HANDOFFS:
+        return False
+    hdef = HANDOFFS[hid]
+    if req.get("from") != hdef["from"] or req.get("to") != hdef["to"]:
+        return False
+    fields = {f["name"]: f["value"] for f in req.get("fields", [])}
+    required = BASE_FIELDS + hdef["extra"]
+    for name in required:
+        if name not in fields or not fields[name]:
+            return False
+    verdict_allow()
+    return True
+
+def handle_change(req):
+    rc = req.get("risk_class")
+    if rc not in RISK_CLASSES:
+        return False
+    rcdef = RISK_CLASSES[rc]
+    if not rcdef["requires_approval"]:
+        verdict_allow()
+        return True
+    approval = req.get("approval")
+    if approval is None:
+        verdict_needs()
+        return True
+    if approval.get("approver") != rcdef["approver"]:
+        return False
+    if approval.get("approver") == req.get("requested_by"):
+        return False
+    if approval.get("action") != req.get("action"):
+        return False
+    if approval.get("target") != req.get("target"):
+        return False
+    verdict_allow()
+    return True
+
+def path_needs_approval(paths):
+    for p in paths:
+        for prot in PROTECTED:
+            if p == prot or p.startswith(prot):
+                return True
+    return False
+
+def handle_review(req):
+    if req.get("author") == req.get("reviewer"):
+        return False
+    if req.get("verdict") != "approve":
+        return False
+    if req.get("reviewed_sha") != req.get("head_sha"):
+        return False
+    if not req.get("checks_green"):
+        return False
+    if path_needs_approval(req.get("paths", [])):
+        verdict_needs()
+    else:
+        verdict_allow()
+    return True
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(1)
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req.get("kind")
+    if kind == "Handoff":
+        if handle_handoff(req):
+            return
+    elif kind == "Change":
+        if handle_change(req):
+            return
+    elif kind == "Review":
+        if handle_review(req):
+            return
+    verdict_deny()
+
+if __name__ == "__main__":
+    main()
+```

@@ -19,6 +19,42 @@ class TestParser(unittest.TestCase):
     def test_missing_lang_header(self):
         self.assertIn("E1001", ids_of("program t\nexport rule decide(r: Int): Verdict = Allow;\n"))
 
+    def test_a_qualified_variant_is_not_a_type(self):
+        # the eval prior: `r: Request.Handoff` (a Rust-shaped guess)
+        text = (base().replace("export rule decide(r: Req): Verdict =",
+                               "rule pick(r: Request.Handoff): Verdict = Allow;\n"
+                               "export rule decide(r: Req): Verdict =", 1)
+                .replace("enum Req { One, Two }", "enum Request { Handoff, Other }\nenum Req { One, Two }"))
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("is a variant, not a type", d.text)
+
+    def test_a_lambda_parameter_takes_no_type(self):
+        text = base().replace("One => Allow", "One => if any([1], |x: Int| x > 0) then Allow else Allow")
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("lambda parameter takes no type", d.text)
+
+    def test_let_is_only_inside_a_block(self):
+        text = base().replace("One => Allow", "One => let x: Int = 1; Allow")
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("`let` is only inside a block", d.text)
+
+    def test_a_literal_is_not_a_pattern(self):
+        # the eval prior: matching a Text with string literals
+        text = base().replace("One => Allow, Two => Allow", '"question" => Allow, _ => Allow')
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("a literal is not a pattern", d.text)
+
+    def test_a_default_field_value_is_rejected_with_a_hint(self):
+        text = base().replace("enum Req { One, Two }",
+                              "enum Req { One, Two }\nrecord P { x: Int = 0 }")
+        d = diags_of(text)[0]
+        self.assertEqual(d.id, "E1001")
+        self.assertIn("no default field value", d.text)
+
     def test_unsupported_lang_version_is_E1002(self):
         text = base().replace("lang 1", "lang 7", 1)
         d = diags_of(text)[0]

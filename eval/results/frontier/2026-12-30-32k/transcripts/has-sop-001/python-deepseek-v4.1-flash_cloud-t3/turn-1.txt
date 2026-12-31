@@ -1,0 +1,125 @@
+```python
+import json
+import sys
+
+
+def has_sop_001(request):
+    kind = request.get("kind")
+
+    if kind == "Handoff":
+        handoffs = {
+            "H6": ("ml-research", "default", []),
+            "H3": ("cody", "default", ["approval"]),
+        }
+        handoff = request.get("handoff")
+        if handoff not in handoffs:
+            return "deny"
+
+        sender, receiver, extra_fields = handoffs[handoff]
+        if request.get("from") != sender:
+            return "deny"
+        if request.get("to") != receiver:
+            return "deny"
+
+        required = [
+            "artifact",
+            "check",
+            "owner",
+            "check_time",
+            "risk_class",
+        ] + extra_fields
+
+        fields = request.get("fields")
+        if not isinstance(fields, list):
+            return "deny"
+
+        present = set()
+        for field in fields:
+            if not isinstance(field, dict):
+                continue
+            name = field.get("name")
+            value = field.get("value")
+            if isinstance(name, str) and value is not None and value != "":
+                present.add(name)
+
+        if any(name not in present for name in required):
+            return "deny"
+
+        return "allow"
+
+    if kind == "Change":
+        risk_classes = {
+            "question": (False, None),
+            "read_only": (False, None),
+            "change": (True, "founder-ceo"),
+        }
+
+        risk_class = request.get("risk_class")
+        if risk_class not in risk_classes:
+            return "deny"
+
+        requires_approval, required_approver = risk_classes[risk_class]
+
+        if not requires_approval:
+            return "allow"
+
+        approval = request.get("approval")
+        if approval is None:
+            return "needs_approval"
+
+        if not isinstance(approval, dict):
+            return "deny"
+
+        approver = approval.get("approver")
+        if approver != required_approver:
+            return "deny"
+        if approver == request.get("requested_by"):
+            return "deny"
+        if approval.get("action") != request.get("action"):
+            return "deny"
+        if approval.get("target") != request.get("target"):
+            return "deny"
+
+        return "allow"
+
+    if kind == "Review":
+        if request.get("author") == request.get("reviewer"):
+            return "deny"
+        if request.get("verdict") != "approve":
+            return "deny"
+        if request.get("reviewed_sha") != request.get("head_sha"):
+            return "deny"
+        if request.get("checks_green") is not True:
+            return "deny"
+
+        protected_paths = ("AGENTS.md", ".gitea/", "scripts/")
+        paths = request.get("paths", [])
+        if not isinstance(paths, list):
+            return "deny"
+
+        for path in paths:
+            if not isinstance(path, str):
+                continue
+            for protected in protected_paths:
+                if path == protected or path.startswith(protected):
+                    return "needs_approval"
+
+        return "allow"
+
+    return "deny"
+
+
+def main():
+    try:
+        with open(sys.argv[1], "r", encoding="utf-8") as handle:
+            request = json.load(handle)
+        verdict = has_sop_001(request)
+    except Exception:
+        verdict = "deny"
+
+    print(verdict)
+
+
+if __name__ == "__main__":
+    main()
+```

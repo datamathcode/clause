@@ -1,0 +1,90 @@
+import json
+import sys
+
+HANDOFFS = {
+    "H6": {"from": {"ml-research"}, "to": {"default"}, "extra": set()},
+    "H3": {"from": {"cody"}, "to": {"default"}, "extra": {"approval"}},
+}
+
+BASE_FIELDS = {"artifact", "check", "owner", "check_time", "risk_class"}
+
+RISK_CLASSES = {
+    "question": {"requires_approval": False, "approver": None},
+    "read_only": {"requires_approval": False, "approver": None},
+    "change": {"requires_approval": True, "approver": "founder-ceo"},
+}
+
+PROTECTED_PATHS = ["AGENTS.md", ".gitea/", "scripts/"]
+
+
+def check_handoff(req):
+    handoff_id = req["handoff"]
+    if handoff_id not in HANDOFFS:
+        return "deny"
+    h = HANDOFFS[handoff_id]
+    if req["from"] not in h["from"]:
+        return "deny"
+    if req["to"] not in h["to"]:
+        return "deny"
+    required = BASE_FIELDS | h["extra"]
+    fields = {f["name"]: f["value"] for f in req["fields"]}
+    for name in required:
+        if name not in fields or not fields[name]:
+            return "deny"
+    return "allow"
+
+
+def check_change(req):
+    risk_class = req["risk_class"]
+    if risk_class not in RISK_CLASSES:
+        return "deny"
+    rc = RISK_CLASSES[risk_class]
+    if not rc["requires_approval"]:
+        return "allow"
+    approval = req["approval"]
+    if approval is None:
+        return "needs_approval"
+    if approval["approver"] != rc["approver"]:
+        return "deny"
+    if approval["approver"] == req["requested_by"]:
+        return "deny"
+    if approval["action"] != req["action"]:
+        return "deny"
+    if approval["target"] != req["target"]:
+        return "deny"
+    return "allow"
+
+
+def check_review(req):
+    if req["author"] == req["reviewer"]:
+        return "deny"
+    if req["verdict"] != "approve":
+        return "deny"
+    if req["reviewed_sha"] != req["head_sha"]:
+        return "deny"
+    if not req["checks_green"]:
+        return "deny"
+    for path in req["paths"]:
+        for pp in PROTECTED_PATHS:
+            if path.startswith(pp):
+                return "needs_approval"
+    return "allow"
+
+
+def main():
+    with open(sys.argv[1]) as f:
+        req = json.load(f)
+    kind = req["kind"]
+    if kind == "Handoff":
+        result = check_handoff(req)
+    elif kind == "Change":
+        result = check_change(req)
+    elif kind == "Review":
+        result = check_review(req)
+    else:
+        result = "deny"
+    print(result)
+
+
+if __name__ == "__main__":
+    main()
