@@ -410,6 +410,28 @@ it. `gpt-oss` alone fails to converge (3/9 solved, six turns spent). Read this a
 a property of the interface: the diagnostic contract, not the language surface, is
 what carries a mid-tier model from a wrong first attempt to a correct program.
 
+## Prompt-side control: compactness, not grammar
+
+`results/experiments/glm-compact-2026-12-31/`: `glm-5.3`, `has-sop-001`, one turn
+per trial (first-try only), five trials per condition. The only difference is a
+prefix on the task.
+
+| condition | pass@1 | median turn-1 lines | median output tokens |
+|---|---|---|---|
+| unconstrained | 1/5 | 106 | 1,862 |
+| compact — "write the most compact correct program you can" | **4/5** | **43** | 2,042 |
+
+Asking for brevity cut the program by 59% and moved first-try success from 1/5 to
+4/5, with the same model, the same fixtures and the same single-turn budget. For
+scale: four rounds of language-side prevention plus a 32k output budget moved the
+frontier by +2, +4 and +1 trials out of 21. This one line of prompt moved two of
+five.
+
+Honest limits: n=5 per condition, one model, one contract, unblinded. It is a
+signal to replicate, not a law. But it is the largest single effect measured here,
+and it costs nothing — which points at the interface (how the task is put to the
+agent), not the grammar, as the place to spend the next effort.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1
