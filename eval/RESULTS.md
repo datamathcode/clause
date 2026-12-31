@@ -374,6 +374,42 @@ clause first-try success and does not cost Python any. What that does *not* chan
 is the note's remedy analysis — the lines are 24% ceremony and the rest is the
 evidence payload — so the way to shorten is the interface, not a grammar diet.
 
+### The mechanism: glm's own output size predicts its misses
+
+`glm-5.3` is the cleanest natural experiment in the run — one model, one grammar,
+three contracts. Its median turn-1 program was 70 lines at `retention-gate`
+(0 misses in 3 trials), 92 at `release-gate` (2 in 3) and 104 at `has-sop-001`
+(3 in 3). All five misses are local compile errors, and every one was repaired in
+exactly one turn from the diagnostic alone:
+
+| contract | turn-1 lines | diagnostic | repaired in |
+|---|---|---|---|
+| has-sop-001 t1 | 104 | `E3013` — `NeedsApproval` needs the `[approval]` effect | 1 turn |
+| has-sop-001 t2 | 94 | `E3001` — `Text` where a refined brand is required | 1 turn |
+| has-sop-001 t3 | 121 | `E2001` — unknown name `approver` | 1 turn |
+| release-gate t1 | 92 | `E3001` — `Text` where a refined brand is required | 1 turn |
+| release-gate t3 | 87 | `E1001` — expected field name, found `.` | 1 turn |
+
+Not one is a misreading of the contract. Every miss is a single token or a single
+piece of ceremony in a long program, and the diagnostic was sufficient to fix it
+on the next turn.
+
+### First-try skill and repair skill are different axes
+
+| model | pass@1 | solved | median turns to green |
+|---|---|---|---|
+| deepseek-v4.1-flash, kimi-k3, mistral-large-4 | 9/9 | 9/9 | 1.0 |
+| minimax-m3 | 7/9 | 9/9 | 1.0 |
+| glm-5.3 | 4/9 | 9/9 | 2.0 |
+| nemotron-3-ultra | 2/9 | 8/9 | 2.0 |
+| gpt-oss:120b | 0/9 | 3/9 | 3.0 |
+
+Two models with poor first tries — `glm` at 4/9 and `nemotron` at 2/9 — finish
+9/9 and 8/9 respectively, because the diagnostic names the defect and they act on
+it. `gpt-oss` alone fails to converge (3/9 solved, six turns spent). Read this as
+a property of the interface: the diagnostic contract, not the language surface, is
+what carries a mid-tier model from a wrong first attempt to a correct program.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1
