@@ -5,10 +5,11 @@
 produce, not syntax noise.
 
 The question came from the frontier gap: clause's reference decision procedure for
-HAS-SOP-001 is 199 lines against 73 for the Python baseline, and clause's
-remaining first-try misses are single-token slips in 100–265-line programs. The
-obvious hypothesis was "clause is too long to write by hand". Here is what the
-numbers say instead.
+HAS-SOP-001 is 199 lines against 73 for the Python baseline, and its frontier
+first-try misses are single-token slips in programs of **98–240 lines** — the
+twelve code-bearing misses on `has-sop-001` in `results/suite-2026-12-29`, measured
+from the stored `turn-1.txt` transcripts (three more of that task's misses had no
+code at all).
 
 ## 1. The ratio is a frontier-task property, not a language property
 
@@ -75,8 +76,11 @@ verdict-as-proof-object gap (G1) is what occupies the extra lines.
 - **No grammar change.** The measured saving (10–15% of source, at best) does not
   buy back the properties the length is spent on: exhaustive matching, nominal
   types, and a deny that must name its clause and its evidence.
-- The frontier gap should be read per model (see `eval/RESULTS.md`): three models
-  at parity, two one slip behind, one clause-specific, one failing in both arms.
+- The frontier gap is not one number: quote the per-model table in
+  `eval/RESULTS.md` rather than a summary of it. In the recorded `suite-2026-12-29`
+  reading, clause is ahead on pass@1 in 3 of 7 models and behind in 4; excluding
+  nemotron, whose Python arm collapses, it is 120/144 against 130/144. The 32k
+  re-measurement and its per-model table are in review, not on `main`.
 - "Long programs slip" is currently a **one-task observation**: the frontier is
   the only task at that size, so it cannot be separated from task difficulty yet.
   If that is to be tested properly, the suite needs a second large contract — not
