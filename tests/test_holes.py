@@ -85,7 +85,7 @@ class TestHoles(unittest.TestCase):
         try:
             code, _, err = run("check", path, req)
             self.assertEqual(code, 3)
-            diags = json.loads(err)
+            diags = json.loads(err)["diagnostics"]
             self.assertEqual(diags[0]["id"], "E3012")
         finally:
             os.unlink(path)

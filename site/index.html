@@ -73,7 +73,7 @@
           </div>
           <ul class="hero-facts">
             <li>180 tests</li>
-            <li>39 diagnostic codes</li>
+            <li>40 diagnostic codes</li>
             <li>lang 1 and 2</li>
             <li>MCP stdio server</li>
             <li>one canonical form</li>
@@ -360,10 +360,13 @@
  <span class="tok-t">"fix"</span>: {<span class="tok-t">"start_byte"</span>: <span class="tok-n">1121</span>, <span class="tok-t">"end_byte"</span>: <span class="tok-n">1131</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"risk_class"</span>}}</code></pre>
 </div>
             <p class="caption">
-              Diagnostics are <code>diag/v1</code> objects on stderr. Structured
-              fields (<code>id</code>, <code>span</code>, <code>found</code>,
-              <code>expected</code>, <code>fix</code>) are the API; <code>text</code>
-              is not. A <code>fix</code> is a byte-span replacement.
+              Diagnostics go to stderr as a <code>diags/v1</code> envelope —
+              <code>total</code>, <code>truncated</code> and a
+              <code>diagnostics</code> array of <code>diag/v1</code> objects, capped
+              at 10 per file and 50 per run. Structured fields (<code>id</code>,
+              <code>span</code>, <code>found</code>, <code>expected</code>,
+              <code>fix</code>) are the API; <code>text</code> is not. A
+              <code>fix</code> is a byte-span replacement.
             </p>
           </div>
           <div>

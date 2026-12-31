@@ -66,7 +66,7 @@ class TestUseCases(unittest.TestCase):
                     code, out, err = run("check", contract, os.path.join(directory, request))
                     self.assertEqual(code, expect["exit"])
                     if "diag" in expect:
-                        ids = [d["id"] for d in json.loads(err)]
+                        ids = [d["id"] for d in json.loads(err)["diagnostics"]]
                         self.assertIn(expect["diag"], ids)
                         continue
                     body = json.loads(out)

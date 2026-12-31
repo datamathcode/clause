@@ -145,7 +145,8 @@ def clause_check(path: Path) -> tuple[bool, list[dict]]:
     if proc.returncode == 0:
         return True, []
     try:
-        diags = json.loads(proc.stderr)
+        payload = json.loads(proc.stderr)
+        diags = payload["diagnostics"]
     except json.JSONDecodeError:
         diags = [{"schema": "diag/v1", "id": "E0000", "severity": "error",
                   "text": (proc.stderr or proc.stdout).strip()[-2000:]}]

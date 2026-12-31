@@ -93,6 +93,7 @@ class Program:
     decls: list[Any]
     span: Span
     lang: int = 1
+    name_span: Span | None = None
 
 
 # --- expressions ------------------------------------------------------------
