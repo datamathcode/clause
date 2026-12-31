@@ -91,7 +91,7 @@ rule is_protected(path: Text): Bool =
 rule decide_handoff(id: HandoffId, from: SeatId, to: SeatId, fields: List<FieldValue>): Verdict =
   match find(handoffs, |h| h.id == id) {
     None => Deny { reasons: [Reason {
-      clause: "handoff-unknown",
+      clause = "handoff-unknown",
       text: "handoff {id} is not declared",
       evidence: ["{id}"],
     }] },

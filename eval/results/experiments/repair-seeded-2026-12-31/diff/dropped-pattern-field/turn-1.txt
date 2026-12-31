@@ -1,7 +1,7 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -195,1 +195,1 @@
+@@ -192,1 +192,1 @@
 -    Change { requested_by, action, target, risk_class, approval } =>
 +    Change { requested_by, action, target, rollback, risk_class, approval } =>
 ```

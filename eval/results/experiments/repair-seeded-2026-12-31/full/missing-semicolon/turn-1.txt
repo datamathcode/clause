@@ -1,3 +1,5 @@
+The error is a missing semicolon after the `handoff_base_fields` constant declaration. Each top-level declaration must end with a semicolon.
+
 ```clause
 lang 1
 program has_sop_001

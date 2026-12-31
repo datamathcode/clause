@@ -553,6 +553,34 @@ they simply do not fix the program. A fallback triggered by a failed patch never
 fires, so the correct trigger is stagnation — the same diagnostic id twice in a
 row — which is the rule to test next.
 
+### The stagnation guard does not earn its place
+
+Three arms, same six seeded defects, one trial each (`full`, `diff`, and a
+`stagnation` arm that starts on diffs and switches to a full rewrite when the same
+diagnostic signature repeats):
+
+| model | full rewrite | diff | diff + stagnation guard |
+|---|---|---|---|
+| glm-5.3 | 6/6, 10,854 tok | 6/6, **1,641 tok** | 6/6, 11,946 tok |
+| nemotron-3-ultra | 6/6, 16,489 tok | 5/6, 16,287 tok | 5/6, 18,099 tok |
+
+The guard fired **0 times on glm and 2 times on nemotron**, and where it fired it
+did not recover the lost repair: nemotron stays 5/6 and pays 11% more than plain
+diff. Two further facts from the same cells:
+
+- **Patch rejection is volatile within a model.** The `diff` arm produced zero
+  patch failures on glm while the `stagnation` arm — identical prompt, identical
+  first turn — produced eight. Diff repair's economics therefore depend on hunk
+  validity that varies run to run, not just model to model.
+- **When a patch is rejected, the retry costs a full-price turn.** Both arms end up
+  near the rewrite price; the difference between them is sampling, not design.
+
+Verdict: ship diff repair with a **single attempt and a rewrite fallback** — a rule
+that is deterministic, caps the downside at one wasted turn, and needs no
+diagnostic-signature bookkeeping. The stagnation guard is unnecessary complexity:
+it never helped in any cell measured, and on the one model it was built for it cost
+more without recovering the miss.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

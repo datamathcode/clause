@@ -1,0 +1,12 @@
+{"defect": "missing-semicolon", "condition": "full", "turns": 1, "tokens": 2152, "green": true, "patch_failures": 0, "diag": "E1001", "seconds": 12.7}
+{"defect": "missing-semicolon", "condition": "fallback", "turns": 1, "tokens": 396, "green": true, "patch_failures": 0, "diag": "E1001", "seconds": 8.2}
+{"defect": "equals-for-colon", "condition": "full", "turns": 1, "tokens": 2342, "green": true, "patch_failures": 0, "diag": "E1001", "seconds": 14.8}
+{"defect": "equals-for-colon", "condition": "fallback", "turns": 3, "tokens": 8499, "green": false, "patch_failures": 0, "diag": "E1001", "seconds": 24.6}
+{"defect": "unknown-field", "condition": "full", "turns": 1, "tokens": 1927, "green": true, "patch_failures": 0, "diag": "E2041", "seconds": 12.0}
+{"defect": "unknown-field", "condition": "fallback", "turns": 1, "tokens": 886, "green": true, "patch_failures": 0, "diag": "E2041", "seconds": 9.0}
+{"defect": "dropped-pattern-field", "condition": "full", "turns": 1, "tokens": 2699, "green": true, "patch_failures": 0, "diag": "E2005", "seconds": 15.5}
+{"defect": "dropped-pattern-field", "condition": "fallback", "turns": 1, "tokens": 6798, "green": true, "patch_failures": 0, "diag": "E2005", "seconds": 25.8}
+{"defect": "unknown-name", "condition": "full", "turns": 1, "tokens": 1933, "green": true, "patch_failures": 0, "diag": "E2001", "seconds": 12.2}
+{"defect": "unknown-name", "condition": "fallback", "turns": 3, "tokens": 4285, "green": false, "patch_failures": 0, "diag": "E2001", "seconds": 14.4}
+{"defect": "text-for-brand", "condition": "full", "turns": 1, "tokens": 2365, "green": true, "patch_failures": 0, "diag": "E3001", "seconds": 14.1}
+{"defect": "text-for-brand", "condition": "fallback", "turns": 1, "tokens": 502, "green": true, "patch_failures": 0, "diag": "E3001", "seconds": 8.4}

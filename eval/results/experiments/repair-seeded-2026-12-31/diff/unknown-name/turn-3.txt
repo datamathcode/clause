@@ -1,55 +1,8 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -191,7 +191,7 @@
- export rule decide(r: Request): Verdict =
+@@ -193,2 +193,2 @@
    match r {
-     Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
--    Change { requested_by, action, target, rollback, risk_class, approval } =>
-+    Change { requested_by, action, target, rollback, risk_class, approval } =>
-       decide_change(requested_by, action, target, risk_class, approval),
-     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
-       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
-```
-
-Wait, I keep editing the wrong line. The typo is on the Handoff arm line, not the Change arm line. Let me look at the actual line numbers from the error: line 194, col 46. The Handoff arm is the first arm. Let me write the diff correctly this time.</think>```diff
---- a/program.clause
-+++ b/program.clause
-@@ -191,7 +191,7 @@
- export rule decide(r: Request): Verdict =
-   match r {
-     Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
--    Change { requested_by, action, target, rollback, risk_class, approval } =>
-+    Change { requested_by, action, target, rollback, risk_class, approval } =>
-       decide_change(requested_by, action, target, risk_class, approval),
-     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
-       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
-```
-
-I'm stuck in a loop. The error is on the Handoff arm line (the first arm), which calls `decide_handof`. That should be `decide_handoff`. The line number is 194. Let me write a diff that changes that specific line.</think>```diff
---- a/program.clause
-+++ b/program.clause
-@@ -191,7 +191,7 @@
- export rule decide(r: Request): Verdict =
-   match r {
-     Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
--    Change { requested_by, action, target, rollback, risk_class, approval } =>
-+    Change { requested_by, action, target, rollback, risk_class, approval } =>
-       decide_change(requested_by, action, target, risk_class, approval),
-     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
-       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
-```
-
-I apologize for the confusion. The typo is on the Handoff arm line. Here is the correct diff:</think>```diff
---- a/program.clause
-+++ b/program.clause
-@@ -191,7 +191,7 @@
- export rule decide(r: Request): Verdict =
-   match r {
-     Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
--    Change { requested_by, action, target, rollback, risk_class, approval } =>
-+    Change { requested_by, action, target, rollback, risk_class, approval } =>
-       decide_change(requested_by, action, target, risk_class, approval),
-     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
-       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+-    Handoff { handoff, from, to, fields } => decide_handof(handoff, from, to, fields),
++    Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
 ```

@@ -1,11 +1,11 @@
 ```diff
 --- a/program.clause
 +++ b/program.clause
-@@ -91,7 +91,7 @@ rule decide_handoff(id: HandoffId, from: SeatId, to: SeatId, fields: List<FieldV
+@@ -90,10 +90,10 @@ rule decide_handoff(id: HandoffId, from: SeatId, to: SeatId, fields: List<FieldV
      None => Deny { reasons: [Reason {
--      clause = "handoff-unknown",
-+      clause: "handoff-unknown",
+       clause = "handoff-unknown",
        text: "handoff {id} is not declared",
        evidence: ["{id}"],
      }] },
+     Some { value: spec } =>
 ```

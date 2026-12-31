@@ -1,3 +1,5 @@
+The error is a syntax mistake: in the first `Deny` reason of `decide_handoff`, the record field `clause` uses `=` instead of `:`. Record fields require colons.
+
 ```clause
 lang 1
 program has_sop_001
