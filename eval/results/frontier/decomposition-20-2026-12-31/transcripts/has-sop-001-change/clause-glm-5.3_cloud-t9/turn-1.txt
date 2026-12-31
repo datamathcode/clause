@@ -1,0 +1,124 @@
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text,
+           risk_class: Text, approval: Option<Approval> },
+}
+
+rule deny_one(clause_id: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: evidence }] };
+
+rule needs_approval(approver: SeatId, action: Text): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "approval-required",
+    text: "risk class change requires approval by {approver} for action {action}",
+    evidence: ["{approver}"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match risk_class {
+        "question" then Allow,
+        "read_only" then Allow,
+        "change" then
+          match approval {
+            None => needs_approval(SeatId("founder-ceo"), action),
+            Some { value: a } =>
+              if not (a.approver == SeatId("founder-ceo")) then
+                deny_one("wrong-approver",
+                  "approver {a.approver} is not the required approver founder-ceo",
+                  ["{a.approver}"])
+              else if a.approver == requested_by then
+                deny_one("self-approval",
+                  "approver {a.approver} may not approve their own request",
+                  ["{a.approver}"])
+              else if not (a.action == action and a.target == target) then
+                deny_one("approval-mismatch",
+                  "approval does not match the requested action or target",
+                  [a.action, a.target, action, target])
+              else Allow,
+          },
+        _ then
+          deny_one("unknown-risk-class",
+            "risk class {risk_class} is not declared",
+            [risk_class]),
+      },
+  };
+```
+
+Note: `match` on a `Text` is not allowed, so the risk class is matched with `if`-style comparisons instead — here is the corrected program:
+
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change { requested_by: SeatId, action: Text, target: Text, rollback: Text,
+           risk_class: Text, approval: Option<Approval> },
+}
+
+rule deny_one(clause_id: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: evidence }] };
+
+rule needs_approval(action: Text): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "approval-required",
+    text: "risk class change requires approval by founder-ceo for action {action}",
+    evidence: ["founder-ceo"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class == "question" or risk_class == "read_only" then Allow
+      else if risk_class != "change" then
+        deny_one("unknown-risk-class",
+          "risk class {risk_class} is not declared",
+          [risk_class])
+      else
+        match approval {
+          None => needs_approval(action),
+          Some { value: a } =>
+            if not (a.approver == SeatId("founder-ceo")) then
+              deny_one("wrong-approver",
+                "approver {a.approver} is not the required approver founder-ceo",
+                ["{a.approver}"])
+            else if a.approver == requested_by then
+              deny_one("self-approval",
+                "approver {a.approver} may not approve their own request",
+                ["{a.approver}"])
+            else if not (a.action == action and a.target == target) then
+              deny_one("approval-mismatch",
+                "approval does not match the requested action or target",
+                [a.action, a.target, action, target])
+            else Allow,
+        },
+  };
+```

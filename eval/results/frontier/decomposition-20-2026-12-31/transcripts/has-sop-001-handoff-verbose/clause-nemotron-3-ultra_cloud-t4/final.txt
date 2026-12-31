@@ -1,0 +1,120 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record FieldEntry {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<FieldEntry>,
+  }
+}
+
+rule find_field_value(fields: List<FieldEntry>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None,
+  };
+
+rule evidence_entry(fields: List<FieldEntry>, name: Text): Text =
+  match find_field_value(fields, name) {
+    Some { value: v } => if v == "" then "{name}=<missing>" else "{name}={v}",
+    None => "{name}=<missing>",
+  };
+
+rule first_missing(fields: List<FieldEntry>, names: List<Text>): Option<Text> =
+  find(names, |name| {
+    match find_field_value(fields, name) {
+      Some { value: v } => v == "",
+      None => true,
+    }
+  });
+
+rule handoff_from(handoff: Text): Option<SeatId> =
+  if handoff == "H6" then Some { value: SeatId("ml-research") }
+  else if handoff == "H3" then Some { value: SeatId("cody") }
+  else None;
+
+rule handoff_to(handoff: Text): Option<SeatId> =
+  if handoff == "H6" then Some { value: SeatId("default") }
+  else if handoff == "H3" then Some { value: SeatId("default") }
+  else None;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let artifact_ev: Text = evidence_entry(fields, "artifact");
+      let check_ev: Text = evidence_entry(fields, "check");
+      let owner_ev: Text = evidence_entry(fields, "owner");
+      let check_time_ev: Text = evidence_entry(fields, "check_time");
+      let risk_class_ev: Text = evidence_entry(fields, "risk_class");
+      let base_ev: List<Text> = [artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev];
+
+      // Rule 1: handoff id must be declared
+      let valid_handoff: Bool = handoff == "H6" or handoff == "H3";
+      if not valid_handoff then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: ["handoff={handoff}", "from={from}", "to={to}", artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev],
+        }] }
+      else {
+        // Rule 2: from must match
+        match handoff_from(handoff) {
+          Some { value: exp_from } =>
+            if from != exp_from then
+              Deny { reasons: [Reason {
+                clause: "handoff-from",
+                text: "seat {from} may not send handoff {handoff}",
+                evidence: ["handoff={handoff}", "from={from}", "to={to}", artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev],
+              }] }
+            else {
+              // Rule 3: to must match
+              match handoff_to(handoff) {
+                Some { value: exp_to } =>
+                  if to != exp_to then
+                    Deny { reasons: [Reason {
+                      clause: "handoff-to",
+                      text: "handoff {handoff} may not go to seat {to}",
+                      evidence: ["handoff={handoff}", "from={from}", "to={to}", artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev],
+                    }] }
+                  else {
+                    // Rule 4: all base fields + extra fields present and non-empty
+                    let missing_base: Option<Text> = first_missing(fields, ["artifact", "check", "owner", "check_time", "risk_class"]);
+                    match missing_base {
+                      Some { value: name } =>
+                        Deny { reasons: [Reason {
+                          clause: "handoff-field-missing",
+                          text: "handoff {handoff} missing required field {name}",
+                          evidence: base_ev,
+                        }] },
+                      None => {
+                        let missing_extra: Option<Text> =
+                          if handoff == "H3" then first_missing(fields, ["approval"]) else None;
+                        match missing_extra {
+                          Some { value: name } =>
+                            Deny { reasons: [Reason {
+                              clause: "handoff-field-missing",
+                              text: "handoff {handoff} missing required field {name}",
+                              evidence: base_ev,
+                            }] },
+                          None => Allow,
+                        }
+                      },
+                    }
+                  },
+                None => Allow, // unreachable since valid_handoff checked
+              }
+            },
+          None => Allow, // unreachable since valid_handoff checked
+        }
+      }
+    },
+  };

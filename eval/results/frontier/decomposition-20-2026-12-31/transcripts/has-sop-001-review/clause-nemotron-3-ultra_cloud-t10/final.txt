@@ -1,0 +1,30 @@
+lang 2
+program has_sop_001_review
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum Request {
+  Review { author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> }
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule is_protected(path: Text): Bool =
+  any(protected_paths, |p| path == p or starts_with(path, p));
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        Deny { reasons: [Reason { clause: "author-reviewer-same", text: "author and reviewer must differ", evidence: ["{author}"] }] }
+      else if verdict != "approve" then
+        Deny { reasons: [Reason { clause: "verdict-not-approve", text: "verdict must be approve", evidence: ["{verdict}"] }] }
+      else if reviewed_sha != head_sha then
+        Deny { reasons: [Reason { clause: "sha-mismatch", text: "reviewed_sha must equal head_sha", evidence: ["{reviewed_sha}", "{head_sha}"] }] }
+      else if not checks_green then
+        Deny { reasons: [Reason { clause: "checks-not-green", text: "checks must be green", evidence: [] }] }
+      else if any(paths, |p| is_protected(p)) then
+        NeedsApproval { reason: Reason { clause: "protected-path", text: "change touches a protected path", evidence: [] } }
+      else
+        Allow,
+  };

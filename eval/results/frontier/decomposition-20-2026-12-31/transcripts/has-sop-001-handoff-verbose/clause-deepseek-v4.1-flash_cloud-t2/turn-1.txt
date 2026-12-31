@@ -1,0 +1,128 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>
+  }
+}
+
+rule field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name and f.value != "") {
+    None => None,
+    Some { value: f } => Some { value: f.value },
+  };
+
+rule value_or_missing(fields: List<Field>, name: Text): Text =
+  match field_value(fields, name) {
+    None => "{name}=<missing>",
+    Some { value: v } => "{name}={v}",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> = [
+  value_or_missing(fields, "artifact"),
+  value_or_missing(fields, "check"),
+  value_or_missing(fields, "owner"),
+  value_or_missing(fields, "check_time"),
+  value_or_missing(fields, "risk_class"),
+];
+
+rule identity_evidence(fields: List<Field>, handoff: Text, from: Text, to: Text): List<Text> = [
+  value_or_missing(fields, "artifact"),
+  value_or_missing(fields, "check"),
+  value_or_missing(fields, "owner"),
+  value_or_missing(fields, "check_time"),
+  value_or_missing(fields, "risk_class"),
+  "handoff={handoff}",
+  "from={from}",
+  "to={to}",
+];
+
+rule first_missing_base(fields: List<Field>): Option<Text> =
+  match field_value(fields, "artifact") {
+    None => Some { value: "artifact" },
+    Some { value: _ } =>
+      match field_value(fields, "check") {
+        None => Some { value: "check" },
+        Some { value: _ } =>
+          match field_value(fields, "owner") {
+            None => Some { value: "owner" },
+            Some { value: _ } =>
+              match field_value(fields, "check_time") {
+                None => Some { value: "check_time" },
+                Some { value: _ } =>
+                  match field_value(fields, "risk_class") {
+                    None => Some { value: "risk_class" },
+                    Some { value: _ } => None,
+                  },
+              },
+          },
+      },
+  };
+
+rule make_reason(
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>
+): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        Deny { reasons: [make_reason(
+          "handoff-id",
+          "handoff {handoff} is not declared",
+          identity_evidence(fields, handoff, from, to)
+        )] }
+      else if handoff == "H6" and from != "ml-research" then
+        Deny { reasons: [make_reason(
+          "handoff-from",
+          "seat {from} may not send handoff {handoff}",
+          identity_evidence(fields, handoff, from, to)
+        )] }
+      else if handoff == "H3" and from != "cody" then
+        Deny { reasons: [make_reason(
+          "handoff-from",
+          "seat {from} may not send handoff {handoff}",
+          identity_evidence(fields, handoff, from, to)
+        )] }
+      else if to != "default" then
+        Deny { reasons: [make_reason(
+          "handoff-to",
+          "seat {to} may not receive handoff {handoff}",
+          identity_evidence(fields, handoff, from, to)
+        )] }
+      else
+        match first_missing_base(fields) {
+          Some { value: missing } =>
+            Deny { reasons: [make_reason(
+              "handoff-fields",
+              "missing required field {missing}",
+              base_evidence(fields)
+            )] },
+          None =>
+            if handoff == "H3" then
+              match field_value(fields, "approval") {
+                None =>
+                  Deny { reasons: [make_reason(
+                    "handoff-fields",
+                    "missing required field approval",
+                    base_evidence(fields)
+                  )] },
+                Some { value: _ } => Allow,
+              }
+            else Allow,
+        },
+  };
+```

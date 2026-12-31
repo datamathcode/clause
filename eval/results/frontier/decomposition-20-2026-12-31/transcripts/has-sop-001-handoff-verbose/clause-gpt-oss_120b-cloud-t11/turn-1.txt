@@ -1,0 +1,148 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Fixed seats
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// Field record
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// Base field names in order
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// Handoff definitions
+record HandoffDef {
+  id: Text,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+// All handoffs
+const handoffs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  HandoffDef {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// Helper: find handoff definition by id
+rule find_def(id: Text): Option<HandoffDef> =
+  find(handoffs, |h| h.id == id);
+
+// Helper: lookup field value (empty if missing)
+rule field_value(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value } => value,
+    None => "",
+  };
+
+// Helper: build evidence list for base fields (and extra) in order
+rule build_evidence(fields: List<Field>, extra: List<Text>): List<Text> =
+  let base_ev: List<Text> = map(base_fields, |n|
+    let v = field_value(fields, n) in
+    if v == "" then "{n}=<missing>" else "{n}={v}"
+  ) in
+  let extra_ev: List<Text> = map(extra, |n|
+    let v = field_value(fields, n) in
+    if v == "" then "{n}=<missing>" else "{n}={v}"
+  ) in
+  base_ev ++ extra_ev;
+
+// Main rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      // rule 1: id must exist
+      match find_def(handoff) {
+        None =>
+          Deny {
+            reasons: [Reason {
+              clause: "handoff-id",
+              text: "unknown handoff {handoff}",
+              evidence: [
+                "handoff={handoff}",
+                "from={from}",
+                "to={to}"
+              ] ++ build_evidence(fields, []),
+            }]
+          },
+        Some { senders, receivers, extra } =>
+          // rule 2: from must be allowed sender
+          if not (contains(senders, from)) then
+            Deny {
+              reasons: [Reason {
+                clause: "handoff-from",
+                text: "seat {from} not allowed to send handoff {handoff}",
+                evidence: [
+                  "handoff={handoff}",
+                  "from={from}",
+                  "to={to}"
+                ] ++ build_evidence(fields, extra),
+              }]
+            }
+          else if not (contains(receivers, to)) then
+            Deny {
+              reasons: [Reason {
+                clause: "handoff-to",
+                text: "seat {to} not allowed to receive handoff {handoff}",
+                evidence: [
+                  "handoff={handoff}",
+                  "from={from}",
+                  "to={to}"
+                ] ++ build_evidence(fields, extra),
+              }]
+            }
+          else {
+            // rule 4: check all required fields
+            let all_names: List<Text> = base_fields ++ extra in
+            match find(all_names, |n| field_value(fields, n) == "") {
+              Some { value: missing } =>
+                Deny {
+                  reasons: [Reason {
+                    clause: "handoff-missing-field",
+                    text: "missing required field {missing} for handoff {handoff}",
+                    evidence: [
+                      "handoff={handoff}",
+                      "from={from}",
+                      "to={to}"
+                    ] ++ build_evidence(fields, extra),
+                  }]
+                },
+              None => Allow,
+            }
+          },
+      },
+  };
+```

@@ -1,0 +1,64 @@
+```clause
+lang 2
+program has_sop_001_review
+
+// Request type
+enum Request {
+  Review {
+    author: Text,
+    reviewer: Text,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>(nonempty)
+  }
+}
+
+// Protected paths
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+// Helper to find a protected path in the changed paths
+rule find_protected(pths: List<Text>): Option<Text> =
+  find(pths, |p|
+    any(protected_paths, |prot|
+      p == prot or starts_with(p, prot)
+    )
+  );
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "author-reviewer",
+      text: "author {author} must differ from reviewer {reviewer}",
+      evidence: ["{author}"]
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict must be \"approve\", got {verdict}",
+      evidence: ["{verdict}"]
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha {reviewed_sha} does not match head_sha {head_sha}",
+      evidence: ["{reviewed_sha}", "{head_sha}"]
+    }] }
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-not-green",
+      text: "checks_green must be true",
+      evidence: []
+    }] }
+  else
+    match find_protected(r.paths) {
+      Some { value: p } =>
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "change touches protected path {p}",
+          evidence: ["{p}"]
+        } },
+      None => Allow,
+    };
+```

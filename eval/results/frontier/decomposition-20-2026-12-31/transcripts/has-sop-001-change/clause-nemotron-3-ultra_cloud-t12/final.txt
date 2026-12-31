@@ -1,0 +1,68 @@
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const founder_ceo: SeatId = SeatId("founder-ceo");
+const ml_research: SeatId = SeatId("ml-research");
+const cody: SeatId = SeatId("cody");
+const default_seat: SeatId = SeatId("default");
+const lemma: SeatId = SeatId("lemma");
+
+rule risk_class_requires_approval(rc: Text): Bool =
+  rc == "change";
+
+rule risk_class_approver(rc: Text): Option<SeatId> =
+  if rc == "change" then Some { value: founder_ceo } else None;
+
+rule risk_class_declared(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule make_reason(clause_text: Text, text: Text, evidence_list: List<Text>): Reason =
+  Reason { clause: clause_text, text: text, evidence: evidence_list };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (risk_class_declared(risk_class)) then
+        Deny { reasons: [make_reason("risk-class-unknown", "risk class {risk_class} is not declared", [risk_class])] }
+      else if not (risk_class_requires_approval(risk_class)) then
+        Allow
+      else
+        match approval {
+          None =>
+            match risk_class_approver(risk_class) {
+              Some { value: approver } =>
+                NeedsApproval { reason: make_reason("needs-approval", "approval required from {approver}", [approver]) },
+              None =>
+                Deny { reasons: [make_reason("internal-error", "risk class requires approval but has no approver", [risk_class])] },
+            },
+          Some { value: appr } =>
+            if appr.approver != risk_class_approver(risk_class).value then
+              Deny { reasons: [make_reason("approver-mismatch", "approval.approver {appr.approver} does not match required approver", [appr.approver])] }
+            else if appr.approver == requested_by then
+              Deny { reasons: [make_reason("self-approval", "approver {appr.approver} may not approve their own request", [appr.approver])] }
+            else if appr.action != action or appr.target != target then
+              Deny { reasons: [make_reason("approval-mismatch", "approval action/target does not match request", [appr.action, appr.target])] }
+            else
+              Allow,
+        },
+  };

@@ -1,0 +1,75 @@
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const declared_classes: List<Text> = ["question", "read_only", "change"];
+
+rule requires_approval(class: Text): Bool = class == "change";
+
+rule class_approver(class: Text): Text = "founder-ceo";
+
+rule deny_reason(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+rule decide_change(r: Request): Verdict [approval] =
+  if not (contains(declared_classes, r.risk_class)) then
+    Deny { reasons: [deny_reason(
+      "risk-class-undeclared",
+      "risk class {r.risk_class} is not declared",
+      ["{r.risk_class}"],
+    )] }
+  else if not (requires_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "risk class {r.risk_class} requires approval by {class_approver(r.risk_class)}",
+          evidence: ["{class_approver(r.risk_class)}"],
+        } },
+      Some { value: a } =>
+        if a.approver != class_approver(r.risk_class) then
+          Deny { reasons: [deny_reason(
+            "approver-mismatch",
+            "approval must come from {class_approver(r.risk_class)}, not {a.approver}",
+            ["{a.approver}", "{class_approver(r.risk_class)}"],
+          )] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [deny_reason(
+            "approver-is-requester",
+            "the approver must not be the requester",
+            ["{a.approver}"],
+          )] }
+        else if a.action != r.action or a.target != r.target then
+          Deny { reasons: [deny_reason(
+            "approval-scope-mismatch",
+            "approval action and target must match the request",
+            ["{a.action}", "{a.target}", "{r.action}", "{r.target}"],
+          )] }
+        else
+          Allow,
+    };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      decide_change(r),
+  };

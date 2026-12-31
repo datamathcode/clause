@@ -1,0 +1,177 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// ---------- Prelude types ----------
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+
+// ---------- Domain types ----------
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// ---------- Fixed data ----------
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+// handoff definitions
+// H6: from ml-research, to default, no extra
+// H3: from cody, to default, extra field "approval"
+rule allowed_from(id: Text): List<SeatId> =
+  match id {
+    "H6" => [SeatId("ml-research")],
+    "H3" => [SeatId("cody")],
+    _    => [],
+  };
+
+rule allowed_to(id: Text): List<SeatId> =
+  match id {
+    "H6" => [SeatId("default")],
+    "H3" => [SeatId("default")],
+    _    => [],
+  };
+
+rule extra_fields(id: Text): List<Text> =
+  match id {
+    "H6" => [],
+    "H3" => ["approval"],
+    _    => [],
+  };
+
+// ---------- Helpers ----------
+rule find_field(fs: List<Field>, n: Text): Option<Field> =
+  match fs {
+    [] => None,
+    [f, ...rest] =>
+      if f.name == n then Some { value: f } else find_field(rest, n),
+  };
+
+rule field_value(fs: List<Field>, n: Text): Text =
+  match find_field(fs, n) {
+    Some { value } => if value == "" then "<missing>" else value,
+    None           => "<missing>",
+  };
+
+rule evidence_for_base(fs: List<Field>): List<Text> =
+  map(base_fields, |name| "{name}={field_value(fs, name)}");
+
+// ---------- Denial constructors ----------
+rule deny_rule1(r: Request.Handoff): Verdict =
+  Deny { reasons: [
+    Reason {
+      clause: "unknown-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: [
+        "handoff={r.handoff}",
+        "from={r.from}",
+        "to={r.to}",
+        ...evidence_for_base(r.fields),
+      ],
+    }
+  ] };
+
+rule deny_rule2(r: Request.Handoff): Verdict =
+  Deny { reasons: [
+    Reason {
+      clause: "invalid-sender",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: [
+        "handoff={r.handoff}",
+        "from={r.from}",
+        "to={r.to}",
+        ...evidence_for_base(r.fields),
+      ],
+    }
+  ] };
+
+rule deny_rule3(r: Request.Handoff): Verdict =
+  Deny { reasons: [
+    Reason {
+      clause: "invalid-receiver",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: [
+        "handoff={r.handoff}",
+        "from={r.from}",
+        "to={r.to}",
+        ...evidence_for_base(r.fields),
+      ],
+    }
+  ] };
+
+rule deny_rule4(r: Request.Handoff, missing: Text): Verdict =
+  Deny { reasons: [
+    Reason {
+      clause: "missing-field",
+      text: "field {missing} is missing or empty",
+      evidence: [
+        "handoff={r.handoff}",
+        "from={r.from}",
+        "to={r.to}",
+        ...evidence_for_base(r.fields),
+      ],
+    }
+  ] };
+
+// ---------- Main decision ----------
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // rule 1: known handoff?
+      let known: Bool = contains(["H6", "H3"], handoff);
+      if not known then deny_rule1(r) else {
+        // rule 2: valid sender?
+        let senders: List<SeatId> = allowed_from(handoff);
+        if not contains(senders, from) then deny_rule2(r) else {
+          // rule 3: valid receiver?
+          let receivers: List<SeatId> = allowed_to(handoff);
+          if not contains(receivers, to) then deny_rule3(r) else {
+            // rule 4: check required fields
+            let required: List<Text> = base_fields ++ extra_fields(handoff);
+            // find first missing or empty
+            let missing_opt: Option<Text> =
+              find(required, |name|
+                field_value(fields, name) == "<missing>"
+              );
+            match missing_opt {
+              Some { value: name } => deny_rule4(r, name),
+              None                 => Allow,
+            }
+          }
+        }
+      }
+    }
+  };

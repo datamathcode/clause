@@ -1,0 +1,105 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+
+record FieldEntry {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<FieldEntry>,
+  }
+}
+
+rule find_field(fields: List<FieldEntry>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None,
+  };
+
+rule base_evidence(fields: List<FieldEntry>): List<Text> = [
+  match find_field(fields, "artifact") { Some { value: v } => if v == "" then "artifact=<missing>" else "artifact={v}", None => "artifact=<missing>" },
+  match find_field(fields, "check") { Some { value: v } => if v == "" then "check=<missing>" else "check={v}", None => "check=<missing>" },
+  match find_field(fields, "owner") { Some { value: v } => if v == "" then "owner=<missing>" else "owner={v}", None => "owner=<missing>" },
+  match find_field(fields, "check_time") { Some { value: v } => if v == "" then "check_time=<missing>" else "check_time={v}", None => "check_time=<missing>" },
+  match find_field(fields, "risk_class") { Some { value: v } => if v == "" then "risk_class=<missing>" else "risk_class={v}", None => "risk_class=<missing>" },
+];
+
+rule full_evidence(handoff: HandoffId, from: SeatId, to: SeatId, fields: List<FieldEntry>): List<Text> = [
+  "handoff={handoff}",
+  "from={from}",
+  "to={to}",
+  match find_field(fields, "artifact") { Some { value: v } => if v == "" then "artifact=<missing>" else "artifact={v}", None => "artifact=<missing>" },
+  match find_field(fields, "check") { Some { value: v } => if v == "" then "check=<missing>" else "check={v}", None => "check=<missing>" },
+  match find_field(fields, "owner") { Some { value: v } => if v == "" then "owner=<missing>" else "owner={v}", None => "owner=<missing>" },
+  match find_field(fields, "check_time") { Some { value: v } => if v == "" then "check_time=<missing>" else "check_time={v}", None => "check_time=<missing>" },
+  match find_field(fields, "risk_class") { Some { value: v } => if v == "" then "risk_class=<missing>" else "risk_class={v}", None => "risk_class=<missing>" },
+];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let valid_handoff: Bool = handoff == HandoffId("H6") or handoff == HandoffId("H3");
+      if not valid_handoff then
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "handoff {handoff} is not declared",
+          evidence: full_evidence(handoff, from, to, fields),
+        }] }
+      else {
+        let from_ok: Bool = match handoff {
+          HandoffId("H6") => from == SeatId("ml-research"),
+          HandoffId("H3") => from == SeatId("cody"),
+          _ => false,
+        };
+        if not from_ok then
+          Deny { reasons: [Reason {
+            clause: "handoff-from",
+            text: "seat {from} may not send handoff {handoff}",
+            evidence: full_evidence(handoff, from, to, fields),
+          }] }
+        else {
+          let to_ok: Bool = match handoff {
+            HandoffId("H6") => to == SeatId("default"),
+            HandoffId("H3") => to == SeatId("default"),
+            _ => false,
+          };
+          if not to_ok then
+            Deny { reasons: [Reason {
+              clause: "handoff-to",
+              text: "handoff {handoff} may not be sent to seat {to}",
+              evidence: full_evidence(handoff, from, to, fields),
+            }] }
+          else {
+            let required_fields: List<Text> = match handoff {
+              HandoffId("H6") => ["artifact", "check", "owner", "check_time", "risk_class"],
+              HandoffId("H3") => ["artifact", "check", "owner", "check_time", "risk_class", "approval"],
+              _ => [],
+            };
+            let check_result: Option<Text> = find(required_fields, |fname| {
+              match find_field(fields, fname) {
+                Some { value: v } => v == "",
+                None => true,
+              }
+            });
+            match check_result {
+              Some { value: missing_field } =>
+                Deny { reasons: [Reason {
+                  clause: "handoff-field",
+                  text: "handoff {handoff} missing required field {missing_field}",
+                  evidence: base_evidence(fields),
+                }] },
+              None => Allow,
+            }
+          }
+        }
+      }
+    }
+  };

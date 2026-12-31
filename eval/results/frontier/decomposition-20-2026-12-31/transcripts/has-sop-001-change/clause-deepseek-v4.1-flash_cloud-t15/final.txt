@@ -1,0 +1,72 @@
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const known_risks: List<Text> = ["question", "read_only", "change"];
+const change_approver: Text = "founder-ceo";
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (contains(known_risks, risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "risk-class-unknown",
+          text: "risk class {risk_class} is not declared",
+          evidence: [risk_class],
+        }] }
+      else if (risk_class == "question") or (risk_class == "read_only") then
+        Allow
+      else
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-required",
+              text: "change requires approval from {change_approver}",
+              evidence: [change_approver],
+            } },
+          Some { value: a } =>
+            if a.approver != change_approver then
+              Deny { reasons: [Reason {
+                clause: "approval-approver",
+                text: "approval must come from {change_approver}",
+                evidence: [a.approver],
+              }] }
+            else if a.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "approval-self",
+                text: "approver may not approve their own change",
+                evidence: [requested_by],
+              }] }
+            else if a.action != action then
+              Deny { reasons: [Reason {
+                clause: "approval-action",
+                text: "approval action does not match the request",
+                evidence: [a.action, action],
+              }] }
+            else if a.target != target then
+              Deny { reasons: [Reason {
+                clause: "approval-target",
+                text: "approval target does not match the request",
+                evidence: [a.target, target],
+              }] }
+            else
+              Allow,
+        },
+  };

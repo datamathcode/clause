@@ -1,0 +1,141 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+// basic types
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// handoff definitions
+record HandoffDef {
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>,
+}
+
+// allowed seats
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+// handoff catalog
+const handoffs: List<HandoffDef> = [
+  // H6: no extra fields
+  HandoffDef {
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  // H3: extra field "approval"
+  HandoffDef {
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// base field names in order
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// helpers
+rule find_handoff_def(id: Text): Option<HandoffDef> =
+  find(handoffs, |h| {
+    // index in handoffs corresponds to id order: H6 is first, H3 second
+    // we match by position: H6 -> index 0, H3 -> index 1
+    // derive expected id from index
+    let expected = if len(handoffs) == 2 then
+      if h == handoffs[0] then "H6" else "H3"
+    else "";
+    id == expected
+  });
+
+rule field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value } => if value != "" then Some { value } else None,
+    None => None,
+  };
+
+rule all_evidence(fields: List<Field>, def: HandoffDef, id: Text, from: SeatId, to: SeatId): List<Text> =
+  let req_names = base_fields ++ def.extra;
+  map(req_names, |n| {
+    let val_opt = field_value(fields, n);
+    let val = match val_opt {
+      Some { value } => value,
+      None => "<missing>",
+    };
+    "{n}={val}"
+  }) ++ [
+    "handoff={id}",
+    "from={from}",
+    "to={to}",
+  ];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // rule 1: unknown handoff
+      let def_opt = find_handoff_def(handoff);
+      match def_opt {
+        None => Deny {
+          reasons: [Reason {
+            clause: "unknown-handoff",
+            text: "handoff {handoff} is not declared",
+            evidence: all_evidence(fields, HandoffDef { senders: [], receivers: [], extra: [] }, handoff, from, to),
+          }]
+        },
+        Some { senders, receivers, extra } => {
+          // rule 2: invalid sender
+          if not (contains(senders, from)) then
+            Deny {
+              reasons: [Reason {
+                clause: "handoff-from",
+                text: "seat {from} may not send handoff {handoff}",
+                evidence: all_evidence(fields, HandoffDef { senders, receivers, extra }, handoff, from, to),
+              }]
+            }
+          // rule 3: invalid receiver
+          else if not (contains(receivers, to)) then
+            Deny {
+              reasons: [Reason {
+                clause: "handoff-to",
+                text: "seat {to} may not receive handoff {handoff}",
+                evidence: all_evidence(fields, HandoffDef { senders, receivers, extra }, handoff, from, to),
+              }]
+            }
+          // rule 4: missing fields
+          else {
+            let required = base_fields ++ extra;
+            // find first missing
+            let missing_opt = find(required, |n| field_value(fields, n) == None);
+            match missing_opt {
+              Some { value: missing_name } => Deny {
+                reasons: [Reason {
+                  clause: "handoff-missing-field",
+                  text: "missing {missing_name} for handoff {handoff}",
+                  evidence: all_evidence(fields, HandoffDef { senders, receivers, extra }, handoff, from, to),
+                }]
+              },
+              None => Allow,
+            }
+          }
+        }
+      }
+    }
+  };

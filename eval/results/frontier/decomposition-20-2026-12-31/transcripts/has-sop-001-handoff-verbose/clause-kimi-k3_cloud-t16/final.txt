@@ -1,0 +1,125 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule field_entry(fields: List<Field>, name: Text): Option<Field> =
+  find(fields, |f| f.name == name);
+
+rule missing_field(fields: List<Field>, name: Text): Bool =
+  match field_entry(fields, name) {
+    Some { value: f } => len(f.value) == 0,
+    None => true,
+  }
+
+rule field_value(fields: List<Field>, name: Text): Text =
+  match field_entry(fields, name) {
+    Some { value: f } => if len(f.value) == 0 then "<missing>" else f.value,
+    None => "<missing>",
+  }
+
+rule field_evidence(fields: List<Field>, name: Text): Text =
+  "{name}={field_value(fields, name)}";
+
+rule first_missing_base(fields: List<Field>): Option<Text> =
+  if missing_field(fields, "artifact") then Some { value: "artifact" }
+  else if missing_field(fields, "check") then Some { value: "check" }
+  else if missing_field(fields, "owner") then Some { value: "owner" }
+  else if missing_field(fields, "check_time") then Some { value: "check_time" }
+  else if missing_field(fields, "risk_class") then Some { value: "risk_class" }
+  else None;
+
+rule first_missing_for(handoff: Text, fields: List<Field>): Option<Text> =
+  if handoff == "H3" then
+    match first_missing_base(fields) {
+      Some { value: name } => Some { value: name },
+      None => if missing_field(fields, "approval") then Some { value: "approval" } else None,
+    }
+  else first_missing_base(fields);
+
+rule deny_unknown(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "unknown handoff {handoff}",
+    evidence: [
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+    ],
+  }] };
+
+rule deny_from(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: [
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+    ],
+  }] };
+
+rule deny_to(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: [
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+    ],
+  }] };
+
+rule deny_fields(handoff: Text, from: Text, to: Text, fields: List<Field>, missing: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing required field {missing}",
+    evidence: [
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+    ],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        deny_unknown(handoff, from, to, fields)
+      else if (handoff == "H6" and from != "ml-research") or (handoff == "H3" and from != "cody") then
+        deny_from(handoff, from, to, fields)
+      else if (handoff == "H6" and to != "default") or (handoff == "H3" and to != "default") then
+        deny_to(handoff, from, to, fields)
+      else
+        match first_missing_for(handoff, fields) {
+          Some { value: missing } => deny_fields(handoff, from, to, fields, missing),
+          None => Allow,
+        },
+  };

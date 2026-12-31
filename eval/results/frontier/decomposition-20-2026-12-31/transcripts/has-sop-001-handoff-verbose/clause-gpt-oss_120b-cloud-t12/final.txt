@@ -1,0 +1,147 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Simple types
+type HandId = Text(pat: "^[A-Z][0-9]$");
+
+// Request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: HandId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+// Handoff definitions
+record HInfo {
+  id: HandId,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>
+}
+
+const handoffs: List<HInfo> = [
+  HInfo {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: []
+  },
+  HInfo {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: [ "approval" ]
+  }
+];
+
+// Helpers
+rule find_hinfo(id: HandId): Option<HInfo> =
+  find(handoffs, |h| h.id == id)
+
+rule field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value } => Some { value = value },
+    None => None
+  }
+
+rule nonempty(v: Text): Bool = v != ""
+
+rule evidence_for_base(fields: List<Field>): List<Text> =
+  map(base_fields, |n|
+    match field_value(fields, n) {
+      Some { value } =>
+        if nonempty(value) then
+          "{n}={value}"
+        else
+          "{n}=<missing>"
+      ,
+      None => "{n}=<missing>"
+    }
+  )
+
+rule evidence_extra(info: HInfo, fields: List<Field>): List<Text> =
+  map(info.extra, |n|
+    match field_value(fields, n) {
+      Some { value } =>
+        if nonempty(value) then
+          "{n}={value}"
+        else
+          "{n}=<missing>"
+      ,
+      None => "{n}=<missing>"
+    }
+  )
+
+rule full_evidence(info: HInfo, fields: List<Field>): List<Text> =
+  let base = evidence_for_base(fields);
+  let extra = evidence_extra(info, fields);
+  base ++ extra
+
+rule deny(clause: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: clause,
+    text: "denied",
+    evidence: evidence
+  }] }
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find_hinfo(handoff) {
+        None => deny("unknown-handoff", full_evidence(
+                HInfo { id = handoff, senders = [], receivers = [], extra = [] },
+                fields
+              )),
+        Some { senders, receivers, extra } =>
+          if not (contains(senders, from)) then
+            deny("invalid-sender", full_evidence(
+                    HInfo { id = handoff, senders = senders, receivers = receivers, extra = extra },
+                    fields
+                  ))
+          else if not (contains(receivers, to)) then
+            deny("invalid-receiver", full_evidence(
+                    HInfo { id = handoff, senders = senders, receivers = receivers, extra = extra },
+                    fields
+                  ))
+          else
+            // check all required fields
+            let all_names = base_fields ++ extra;
+            match find(all_names, |n|
+                    match field_value(fields, n) {
+                      Some { value } => not (nonempty(value)),
+                      None => true
+                    }) {
+              Some { value: missing } =>
+                deny("{missing}", full_evidence(
+                        HInfo { id = handoff, senders = senders, receivers = receivers, extra = extra },
+                        fields
+                      )),
+              None => Allow
+            }
+      }
+  }

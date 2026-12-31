@@ -1,0 +1,80 @@
+```clause
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule known_risk_class(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule requires_approval(rc: Text): Bool =
+  rc == "change";
+
+rule approver_for(rc: Text): Text =
+  if rc == "change" then "founder-ceo" else "";
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } => {
+      let approver: Text = approver_for(risk_class);
+      if not (known_risk_class(risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-risk-class",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] }
+      else if not (requires_approval(risk_class)) then
+        Allow
+      else
+        match approval {
+          None => NeedsApproval { reason: Reason {
+            clause: "approval-required",
+            text: "change requires approval from {approver}",
+            evidence: [action, target],
+          } },
+          Some { value: appr } =>
+            if appr.approver != approver then
+              Deny { reasons: [Reason {
+                clause: "wrong-approver",
+                text: "approval must come from {approver}, not {appr.approver}",
+                evidence: [appr.approver],
+              }] }
+            else if appr.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "self-approval",
+                text: "requester {requested_by} may not approve their own change",
+                evidence: ["{requested_by}"],
+              }] }
+            else if appr.action != action then
+              Deny { reasons: [Reason {
+                clause: "action-mismatch",
+                text: "approval action does not match request action",
+                evidence: [appr.action, action],
+              }] }
+            else if appr.target != target then
+              Deny { reasons: [Reason {
+                clause: "target-mismatch",
+                text: "approval target does not match request target",
+                evidence: [appr.target, target],
+              }] }
+            else Allow,
+        }
+    },
+  };
+```

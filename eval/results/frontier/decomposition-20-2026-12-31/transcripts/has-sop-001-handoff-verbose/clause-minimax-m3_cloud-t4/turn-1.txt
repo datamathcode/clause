@@ -1,0 +1,108 @@
+The program validates handoff requests against the HAS-SOP-001 contract, checking the handoff id, sender, receiver, and required fields in order, with detailed evidence on denial.
+
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^[A-Z][A-Za-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value != "",
+    None => false,
+  };
+
+rule field_evidence(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } =>
+      if f.value == "" then "{name}=<missing>"
+      else "{name}={f.value}",
+    None => "{name}=<missing>",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [
+    field_evidence(fields, "artifact"),
+    field_evidence(fields, "check"),
+    field_evidence(fields, "owner"),
+    field_evidence(fields, "check_time"),
+    field_evidence(fields, "risk_class"),
+  ];
+
+rule evidence_with_meta(fields: List<Field>, handoff: HandoffId, from: SeatId, to: SeatId): List<Text> =
+  [
+    field_evidence(fields, "artifact"),
+    field_evidence(fields, "check"),
+    field_evidence(fields, "owner"),
+    field_evidence(fields, "check_time"),
+    field_evidence(fields, "risk_class"),
+    "handoff={handoff}",
+    "from={from}",
+    "to={to}",
+  ];
+
+rule is_known_handoff(h: HandoffId): Bool =
+  h == HandoffId("H6") or h == HandoffId("H3");
+
+rule sender_ok(h: HandoffId, from: SeatId): Bool =
+  if h == HandoffId("H6") then from == SeatId("ml-research")
+  else from == SeatId("cody");
+
+rule receiver_ok(h: HandoffId, to: SeatId): Bool =
+  to == SeatId("default");
+
+rule deny_missing_field(name: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "missing-field",
+    text: "field {name} is missing or blank",
+    evidence: base_evidence(fields),
+  }] };
+
+rule check_fields(h: HandoffId, fields: List<Field>): Verdict =
+  if not (has_field(fields, "artifact")) then
+    deny_missing_field("artifact", fields)
+  else if not (has_field(fields, "check")) then
+    deny_missing_field("check", fields)
+  else if not (has_field(fields, "owner")) then
+    deny_missing_field("owner", fields)
+  else if not (has_field(fields, "check_time")) then
+    deny_missing_field("check_time", fields)
+  else if not (has_field(fields, "risk_class")) then
+    deny_missing_field("risk_class", fields)
+  else if h == HandoffId("H3") and not (has_field(fields, "approval")) then
+    deny_missing_field("approval", fields)
+  else
+    Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (is_known_handoff(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: evidence_with_meta(fields, handoff, from, to),
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "wrong-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: evidence_with_meta(fields, handoff, from, to),
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "wrong-receiver",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: evidence_with_meta(fields, handoff, from, to),
+        }] }
+      else
+        check_fields(handoff, fields),
+  };
+```

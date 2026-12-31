@@ -1,0 +1,70 @@
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const declared_risk_classes: List<Text> = ["question", "read_only", "change"];
+const required_approver: SeatId = SeatId("founder-ceo");
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not contains(declared_risk_classes, risk_class) then
+        Deny { reasons: [Reason {
+          clause: "risk-class-unknown",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] }
+      else if risk_class != "change" then
+        Allow
+      else
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-missing",
+              text: "change requires approval by {required_approver}",
+              evidence: ["{required_approver}"],
+            } },
+          Some { value: ap } =>
+            if ap.approver != required_approver then
+              Deny { reasons: [Reason {
+                clause: "approver-mismatch",
+                text: "approver {ap.approver} is not the required approver {required_approver}",
+                evidence: ["{ap.approver}", "{required_approver}"],
+              }] }
+            else if ap.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "self-approval",
+                text: "approver {ap.approver} may not approve their own request",
+                evidence: ["{ap.approver}", "{requested_by}"],
+              }] }
+            else if not (ap.action == action and ap.target == target) then
+              Deny { reasons: [Reason {
+                clause: "approval-mismatch",
+                text: "approval does not match the requested action and target",
+                evidence: ["{ap.action}", "{ap.target}", "{action}", "{target}"],
+              }] }
+            else
+              Allow,
+        },
+  };
+```

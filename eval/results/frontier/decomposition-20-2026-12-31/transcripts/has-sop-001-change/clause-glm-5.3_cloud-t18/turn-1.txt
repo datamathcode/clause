@@ -1,0 +1,86 @@
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule class_of(id: Text): Option<RiskClass> =
+  if id == "question" then Some { value: Question }
+  else if id == "read_only" then Some { value: ReadOnly }
+  else if id == "change" then Some { value: Change }
+  else None;
+
+rule requires_approval(c: RiskClass): Bool =
+  match c {
+    Question => false,
+    ReadOnly => false,
+    Change => true,
+  };
+
+rule approver_of(c: RiskClass): SeatId =
+  match c {
+    Question => SeatId("default"),
+    ReadOnly => SeatId("default"),
+    Change => SeatId("founder-ceo"),
+  };
+
+rule deny_one(clause_id: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match class_of(risk_class) {
+        None => deny_one("risk-class-undeclared",
+          "risk class {risk_class} is not declared",
+          ["{risk_class}"]),
+        Some { value: c } =>
+          if not (requires_approval(c)) then Allow
+          else match approval {
+            None => NeedsApproval { reason: Reason {
+              clause: "needs-approval",
+              text: "risk class {risk_class} requires approval by {approver_of(c)}",
+              evidence: ["{risk_class}", "{approver_of(c)}"],
+            } },
+            Some { value: a } =>
+              if not (a.approver == approver_of(c)) then
+                deny_one("approver-mismatch",
+                  "approver {a.approver} is not the required approver {approver_of(c)}",
+                  ["{a.approver}", "{approver_of(c)}"])
+              else if a.approver == requested_by then
+                deny_one("self-approval",
+                  "approver {a.approver} may not approve their own request",
+                  ["{a.approver}"])
+              else if not (a.action == action and a.target == target) then
+                deny_one("approval-scope-mismatch",
+                  "approval does not match the requested action and target",
+                  ["{a.action}", "{action}", "{a.target}", "{target}"])
+              else Allow,
+          },
+      },
+  };
+```

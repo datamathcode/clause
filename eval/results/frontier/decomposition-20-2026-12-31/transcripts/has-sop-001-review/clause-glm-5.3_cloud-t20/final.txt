@@ -1,0 +1,47 @@
+lang 2
+program has_sop_001_review
+
+const protected: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+record Review {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+enum Request {
+  Review { review: Review },
+}
+
+rule protected_hit(paths: List<Text>): Bool =
+  any(paths, |p| any(protected, |base| p == base or starts_with(p, base)));
+
+rule deny_one(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule escalate(paths: List<Text>): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "protected-path",
+    text: "a protected path was changed; the Founder & CEO must approve",
+    evidence: paths,
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Review { review } =>
+      if review.author == review.reviewer then
+        deny_one("self-review", "author {review.author} may not review their own change", ["{review.author}"])
+      else if review.verdict != "approve" then
+        deny_one("verdict-not-approve", "reviewer verdict is {review.verdict}, not approve", ["{review.verdict}"])
+      else if review.reviewed_sha != review.head_sha then
+        deny_one("sha-mismatch", "reviewed_sha {review.reviewed_sha} does not match head_sha {review.head_sha}", ["{review.reviewed_sha}", "{review.head_sha}"])
+      else if not review.checks_green then
+        deny_one("checks-not-green", "checks are not green", [])
+      else if protected_hit(review.paths) then
+        escalate(review.paths)
+      else Allow,
+  };

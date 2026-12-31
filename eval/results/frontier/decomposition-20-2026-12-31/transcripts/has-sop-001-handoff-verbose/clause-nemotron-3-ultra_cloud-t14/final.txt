@@ -1,0 +1,111 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+opaque type FieldName = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: FieldName,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  }
+}
+
+const base_field_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule find_field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None,
+  };
+
+rule build_base_evidence(fields: List<Field>): List<Text> =
+  map(base_field_names, |name|
+    match find_field_value(fields, name) {
+      Some { value: v } => if v == "" then "{name}=<missing>" else "{name}={v}",
+      None => "{name}=<missing>",
+    }
+  );
+
+rule check_handoff_id(handoff: HandoffId): Bool =
+  handoff == HandoffId("H6") or handoff == HandoffId("H3");
+
+rule get_handoff_from(handoff: HandoffId): SeatId =
+  match handoff {
+    HandoffId("H6") => SeatId("ml-research"),
+    HandoffId("H3") => SeatId("cody"),
+    _ => SeatId("ml-research"), // unreachable if check_handoff_id passed
+  };
+
+rule get_handoff_to(handoff: HandoffId): SeatId =
+  match handoff {
+    HandoffId("H6") => SeatId("default"),
+    HandoffId("H3") => SeatId("default"),
+    _ => SeatId("default"), // unreachable if check_handoff_id passed
+  };
+
+rule get_extra_fields(handoff: HandoffId): List<Text> =
+  match handoff {
+    HandoffId("H6") => [],
+    HandoffId("H3") => ["approval"],
+    _ => [],
+  };
+
+rule check_fields_present(fields: List<Field>, required: List<Text>): Option<Text> =
+  match required {
+    [] => None,
+    [name, ..rest] =>
+      match find_field_value(fields, name) {
+        Some { value: v } =>
+          if v == "" then Some { value: name } else check_fields_present(fields, rest),
+        None => Some { value: name },
+      },
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let base_evidence: List<Text> = build_base_evidence(fields);
+      let handoff_evidence: List<Text> = ["handoff={handoff}", "from={from}", "to={to}"];
+      let all_evidence_123: List<Text> = handoff_evidence + base_evidence;
+
+      if not (check_handoff_id(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "unknown handoff {handoff}",
+          evidence: all_evidence_123,
+        }] }
+      else if from != get_handoff_from(handoff) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: all_evidence_123,
+        }] }
+      else if to != get_handoff_to(handoff) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not go to seat {to}",
+          evidence: all_evidence_123,
+        }] }
+      else {
+        let required: List<Text> = base_field_names + get_extra_fields(handoff);
+        match check_fields_present(fields, required) {
+          Some { value: missing } =>
+            Deny { reasons: [Reason {
+              clause: "handoff-fields",
+              text: "handoff {handoff} missing required field {missing}",
+              evidence: base_evidence,
+            }] },
+          None => Allow,
+        }
+      }
+    },
+  };

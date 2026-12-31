@@ -1,0 +1,149 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+opaque type FieldName = Text(pat: "^[a-z][a-z0-9_-]*$");
+
+record Field {
+  name: FieldName,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  }
+}
+
+rule find_field(fields: List<Field>, name: FieldName): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None,
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let handoff_str: Text = "{handoff}";
+      let from_str: Text = "{from}";
+      let to_str: Text = "{to}";
+      
+      let artifact_ev: Text = 
+        match find_field(fields, FieldName("artifact")) {
+          Some { value: v } => if v == "" then "artifact=<missing>" else "artifact={v}",
+          None => "artifact=<missing>",
+        };
+      let check_ev: Text = 
+        match find_field(fields, FieldName("check")) {
+          Some { value: v } => if v == "" then "check=<missing>" else "check={v}",
+          None => "check=<missing>",
+        };
+      let owner_ev: Text = 
+        match find_field(fields, FieldName("owner")) {
+          Some { value: v } => if v == "" then "owner=<missing>" else "owner={v}",
+          None => "owner=<missing>",
+        };
+      let check_time_ev: Text = 
+        match find_field(fields, FieldName("check_time")) {
+          Some { value: v } => if v == "" then "check_time=<missing>" else "check_time={v}",
+          None => "check_time=<missing>",
+        };
+      let risk_class_ev: Text = 
+        match find_field(fields, FieldName("risk_class")) {
+          Some { value: v } => if v == "" then "risk_class=<missing>" else "risk_class={v}",
+          None => "risk_class=<missing>",
+        };
+      
+      let base_evidence: List<Text> = [artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev];
+      let handoff_ev: Text = "handoff={handoff_str}";
+      let from_ev: Text = "from={from_str}";
+      let to_ev: Text = "to={to_str}";
+      let rule123_evidence: List<Text> = [handoff_ev, from_ev, to_ev, artifact_ev, check_ev, owner_ev, check_time_ev, risk_class_ev];
+      
+      if handoff_str != "H6" and handoff_str != "H3" then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "unknown handoff {handoff_str}",
+          evidence: rule123_evidence,
+        }] }
+      else if handoff_str == "H6" then
+        if from_str != "ml-research" then
+          Deny { reasons: [Reason {
+            clause: "handoff-from",
+            text: "handoff H6 requires from ml-research, got {from_str}",
+            evidence: rule123_evidence,
+          }] }
+        else if to_str != "default" then
+          Deny { reasons: [Reason {
+            clause: "handoff-to",
+            text: "handoff H6 requires to default, got {to_str}",
+            evidence: rule123_evidence,
+          }] }
+        else
+          match find_field(fields, FieldName("artifact")) {
+            None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field artifact", evidence: base_evidence }] },
+            Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field artifact", evidence: base_evidence }] } else
+              match find_field(fields, FieldName("check")) {
+                None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check", evidence: base_evidence }] },
+                Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check", evidence: base_evidence }] } else
+                  match find_field(fields, FieldName("owner")) {
+                    None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field owner", evidence: base_evidence }] },
+                    Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field owner", evidence: base_evidence }] } else
+                      match find_field(fields, FieldName("check_time")) {
+                        None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check_time", evidence: base_evidence }] },
+                        Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check_time", evidence: base_evidence }] } else
+                          match find_field(fields, FieldName("risk_class")) {
+                            None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field risk_class", evidence: base_evidence }] },
+                            Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field risk_class", evidence: base_evidence }] } else
+                              Allow
+                          }
+                      }
+                  }
+              }
+          }
+      else
+        if from_str != "cody" then
+          Deny { reasons: [Reason {
+            clause: "handoff-from",
+            text: "handoff H3 requires from cody, got {from_str}",
+            evidence: rule123_evidence,
+          }] }
+        else if to_str != "default" then
+          Deny { reasons: [Reason {
+            clause: "handoff-to",
+            text: "handoff H3 requires to default, got {to_str}",
+            evidence: rule123_evidence,
+          }] }
+        else
+          match find_field(fields, FieldName("artifact")) {
+            None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field artifact", evidence: base_evidence }] },
+            Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field artifact", evidence: base_evidence }] } else
+              match find_field(fields, FieldName("check")) {
+                None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check", evidence: base_evidence }] },
+                Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check", evidence: base_evidence }] } else
+                  match find_field(fields, FieldName("owner")) {
+                    None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field owner", evidence: base_evidence }] },
+                    Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field owner", evidence: base_evidence }] } else
+                      match find_field(fields, FieldName("check_time")) {
+                        None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check_time", evidence: base_evidence }] },
+                        Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field check_time", evidence: base_evidence }] } else
+                          match find_field(fields, FieldName("risk_class")) {
+                            None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field risk_class", evidence: base_evidence }] },
+                            Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field risk_class", evidence: base_evidence }] } else
+                              match find_field(fields, FieldName("approval")) {
+                                None => Deny { reasons: [Reason { clause: "field-missing", text: "missing required field approval", evidence: base_evidence }] },
+                                Some { value: v } => if v == "" then Deny { reasons: [Reason { clause: "field-missing", text: "missing required field approval", evidence: base_evidence }] } else
+                                  Allow
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+  };
+```

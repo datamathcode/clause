@@ -1,0 +1,141 @@
+This program validates handoff requests against the HAS-SOP-001 contract, checking the handoff id, sender, receiver, and required fields, and produces detailed evidence for any denial.
+
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule find_field(fields: List<Field>, name: Text): Option<Field> =
+  find(fields, |f| f.name == name);
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  match find_field(fields, name) {
+    Some { value: v } => v != "",
+    None => false,
+  };
+
+rule field_evidence(fields: List<Field>, name: Text): Text =
+  match find_field(fields, name) {
+    Some { value: v } => if v == "" then "{name}=<missing>" else "{name}={v}",
+    None => "{name}=<missing>",
+  };
+
+rule is_known_handoff(h: HandoffId): Bool =
+  h == HandoffId("H6") or h == HandoffId("H3");
+
+rule valid_sender(h: HandoffId, from: SeatId): Bool =
+  if h == HandoffId("H6") then from == SeatId("ml-research")
+  else if h == HandoffId("H3") then from == SeatId("cody")
+  else false;
+
+rule valid_receiver(h: HandoffId, to: SeatId): Bool =
+  if h == HandoffId("H6") then to == SeatId("default")
+  else if h == HandoffId("H3") then to == SeatId("default")
+  else false;
+
+rule check_base_fields(fields: List<Field>): Option<Text> =
+  if not (field_present(fields, "artifact")) then Some { value: "artifact" }
+  else if not (field_present(fields, "check")) then Some { value: "check" }
+  else if not (field_present(fields, "owner")) then Some { value: "owner" }
+  else if not (field_present(fields, "check_time")) then Some { value: "check_time" }
+  else if not (field_present(fields, "risk_class")) then Some { value: "risk_class" }
+  else None;
+
+rule check_extra_fields(fields: List<Field>, handoff: HandoffId): Option<Text> =
+  if handoff == HandoffId("H3") then
+    if not (field_present(fields, "approval")) then Some { value: "approval" }
+    else None
+  else None;
+
+rule deny_unknown_handoff(handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-handoff",
+    text: "handoff {handoff} is not declared",
+    evidence: [
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_wrong_sender(handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "wrong-sender",
+    text: "handoff {handoff} may not be sent by {from}",
+    evidence: [
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_wrong_receiver(handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "wrong-receiver",
+    text: "handoff {handoff} may not be sent to {to}",
+    evidence: [
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_missing_field(fields: List<Field>, missing: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "missing-field",
+    text: "field {missing} is missing or blank",
+    evidence: [
+      field_evidence(fields, "artifact"),
+      field_evidence(fields, "check"),
+      field_evidence(fields, "owner"),
+      field_evidence(fields, "check_time"),
+      field_evidence(fields, "risk_class"),
+    ],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (is_known_handoff(handoff)) then
+        deny_unknown_handoff(handoff, from, to, fields)
+      else if not (valid_sender(handoff, from)) then
+        deny_wrong_sender(handoff, from, to, fields)
+      else if not (valid_receiver(handoff, to)) then
+        deny_wrong_receiver(handoff, from, to, fields)
+      else
+        match check_base_fields(fields) {
+          Some { value: missing } => deny_missing_field(fields, missing),
+          None =>
+            match check_extra_fields(fields, handoff) {
+              Some { value: missing } => deny_missing_field(fields, missing),
+              None => Allow,
+            },
+        }
+  };
+```

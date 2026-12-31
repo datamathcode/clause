@@ -1,0 +1,74 @@
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule is_missing(fields: List<Field>, n: Text): Bool =
+  match find(fields, |f| f.name == n) {
+    Some { value: f } => len(f.value) == 0,
+    None => true,
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  map(base_names, |n|
+    match find(fields, |f| f.name == n) {
+      Some { value: f } =>
+        if len(f.value) == 0 then "{n}=<missing>" else "{n}={f.value}",
+      None => "{n}=<missing>",
+    });
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, fields: List<Field>, handoff: Text, from: Text, to: Text, with_ids: Bool): Verdict =
+  if with_ids then
+    Deny { reasons: [Reason {
+      clause: clause,
+      text: text,
+      evidence: base_evidence(fields) + ["handoff={handoff}", "from={from}", "to={to}"],
+    }] }
+  else
+    Deny { reasons: [Reason {
+      clause: clause,
+      text: text,
+      evidence: base_evidence(fields),
+    }] };
+
+rule check_fields(fields: List<Field>, handoff: Text, from: Text, to: Text, extras: List<Text>): Verdict =
+  if is_missing(fields, "artifact") then
+    deny_with("handoff-field", "handoff {handoff} is missing required field artifact", fields, handoff, from, to, false)
+  else if is_missing(fields, "check") then
+    deny_with("handoff-field", "handoff {handoff} is missing required field check", fields, handoff, from, to, false)
+  else if is_missing(fields, "owner") then
+    deny_with("handoff-field", "handoff {handoff} is missing required field owner", fields, handoff, from, to, false)
+  else if is_missing(fields, "check_time") then
+    deny_with("handoff-field", "handoff {handoff} is missing required field check_time", fields, handoff, from, to, false)
+  else if is_missing(fields, "risk_class") then
+    deny_with("handoff-field", "handoff {handoff} is missing required field risk_class", fields, handoff, from, to, false)
+  else if any(extras, |e| is_missing(fields, e)) then
+    deny_with("handoff-field", "handoff {handoff} is missing required field approval", fields, handoff, from, to, false)
+  else Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then
+          deny_with("handoff-from", "seat {from} may not send handoff {handoff}", fields, handoff, from, to, true)
+        else if to != "default" then
+          deny_with("handoff-to", "seat {to} may not receive handoff {handoff}", fields, handoff, from, to, true)
+        else check_fields(fields, handoff, from, to, [])
+      else if handoff == "H3" then
+        if from != "cody" then
+          deny_with("handoff-from", "seat {from} may not send handoff {handoff}", fields, handoff, from, to, true)
+        else if to != "default" then
+          deny_with("handoff-to", "seat {to} may not receive handoff {handoff}", fields, handoff, from, to, true)
+        else check_fields(fields, handoff, from, to, ["approval"])
+      else
+        deny_with("handoff-id", "handoff {handoff} is not declared", fields, handoff, from, to, true),
+  };
+```

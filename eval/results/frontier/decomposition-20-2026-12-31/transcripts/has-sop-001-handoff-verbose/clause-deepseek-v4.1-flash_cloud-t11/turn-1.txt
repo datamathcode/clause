@@ -1,0 +1,119 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+rule sender_ok(handoff: Text, seat: SeatId): Bool =
+  if handoff == "H6" then seat == SeatId("ml-research")
+  else if handoff == "H3" then seat == SeatId("cody")
+  else false;
+
+rule receiver_ok(handoff: Text, seat: SeatId): Bool =
+  if handoff == "H6" then seat == SeatId("default")
+  else if handoff == "H3" then seat == SeatId("default")
+  else false;
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    None => false,
+    Some { value: f } => f.value != "",
+  };
+
+rule field_evidence(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    None => "{name}=<missing>",
+    Some { value: f } =>
+      if f.value == "" then "{name}=<missing>" else "{name}={f.value}",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [
+    field_evidence(fields, "artifact"),
+    field_evidence(fields, "check"),
+    field_evidence(fields, "owner"),
+    field_evidence(fields, "check_time"),
+    field_evidence(fields, "risk_class"),
+  ];
+
+rule handoff_evidence(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): List<Text> =
+  [
+    field_evidence(fields, "artifact"),
+    field_evidence(fields, "check"),
+    field_evidence(fields, "owner"),
+    field_evidence(fields, "check_time"),
+    field_evidence(fields, "risk_class"),
+    "handoff={handoff}",
+    "from={from}",
+    "to={to}",
+  ];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: handoff_evidence(handoff, from, to, fields),
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "invalid-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: handoff_evidence(handoff, from, to, fields),
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "invalid-receiver",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: handoff_evidence(handoff, from, to, fields),
+        }] }
+      else if not (field_present(fields, "artifact")) then
+        Deny { reasons: [Reason {
+          clause: "missing-artifact",
+          text: "handoff {handoff} is missing field `artifact`",
+          evidence: base_evidence(fields),
+        }] }
+      else if not (field_present(fields, "check")) then
+        Deny { reasons: [Reason {
+          clause: "missing-check",
+          text: "handoff {handoff} is missing field `check`",
+          evidence: base_evidence(fields),
+        }] }
+      else if not (field_present(fields, "owner")) then
+        Deny { reasons: [Reason {
+          clause: "missing-owner",
+          text: "handoff {handoff} is missing field `owner`",
+          evidence: base_evidence(fields),
+        }] }
+      else if not (field_present(fields, "check_time")) then
+        Deny { reasons: [Reason {
+          clause: "missing-check-time",
+          text: "handoff {handoff} is missing field `check_time`",
+          evidence: base_evidence(fields),
+        }] }
+      else if not (field_present(fields, "risk_class")) then
+        Deny { reasons: [Reason {
+          clause: "missing-risk-class",
+          text: "handoff {handoff} is missing field `risk_class`",
+          evidence: base_evidence(fields),
+        }] }
+      else if handoff == "H3" and not (field_present(fields, "approval")) then
+        Deny { reasons: [Reason {
+          clause: "missing-approval",
+          text: "handoff {handoff} is missing field `approval`",
+          evidence: base_evidence(fields),
+        }] }
+      else Allow,
+  };
+```

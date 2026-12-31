@@ -1,0 +1,75 @@
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const required_approver: SeatId = SeatId("founder-ceo");
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class == "question" then
+        Allow
+      else if risk_class == "read_only" then
+        Allow
+      else if risk_class == "change" then
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-required",
+              text: "change to {target} requires approval from {required_approver}",
+              evidence: ["{required_approver}"],
+            } },
+          Some { value: app } =>
+            if app.approver != required_approver then
+              Deny { reasons: [Reason {
+                clause: "approval-wrong-approver",
+                text: "approver {app.approver} is not the required approver {required_approver}",
+                evidence: ["{app.approver}", "{required_approver}"],
+              }] }
+            else if app.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "approval-self",
+                text: "approver {app.approver} is the requester",
+                evidence: ["{app.approver}"],
+              }] }
+            else if app.action != action then
+              Deny { reasons: [Reason {
+                clause: "approval-mismatch",
+                text: "approval action {app.action} does not match request action {action}",
+                evidence: ["{app.action}", "{action}"],
+              }] }
+            else if app.target != target then
+              Deny { reasons: [Reason {
+                clause: "approval-mismatch",
+                text: "approval target {app.target} does not match request target {target}",
+                evidence: ["{app.target}", "{target}"],
+              }] }
+            else
+              Allow,
+        }
+      else
+        Deny { reasons: [Reason {
+          clause: "risk-class-unknown",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] },
+  };

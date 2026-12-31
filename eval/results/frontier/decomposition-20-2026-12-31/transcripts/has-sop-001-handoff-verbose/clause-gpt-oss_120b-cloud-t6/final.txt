@@ -1,0 +1,125 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Records
+record Field { name: Text, value: Text }
+
+record HandoffDef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>,
+}
+
+// Reason builder
+rule make_reason(cl: Text, txt: Text, ev: List<Text>): Reason =
+  Reason { clause: cl, text: txt, evidence: ev }
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+const handoff_defs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: [],
+  },
+  HandoffDef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"],
+  },
+]
+
+// Helper to get a handoff definition
+rule get_def(id: Text): Option<HandoffDef> =
+  find(handoff_defs, |d| d.id == id)
+
+// Helper to get a field value (or <missing>)
+rule field_val(name: Text, fields: List<Field>): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value } =>
+      if value == "" then "<missing>" else value,
+    None => "<missing>",
+  }
+
+// Main rule
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  }
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // 1. known handoff?
+      let def_opt: Option<HandoffDef> = get_def(handoff);
+      match def_opt {
+        None =>
+          Deny {
+            reasons: [
+              make_reason(
+                "unknown-handoff",
+                "handoff id {handoff} is not declared",
+                ["handoff={handoff}", "from={from}", "to={to}"]
+              )
+            ]
+          },
+        Some { id, froms, tos, extras } => {
+          // 2. sender allowed?
+          if not (contains(froms, from)) then
+            Deny {
+              reasons: [
+                make_reason(
+                  "handoff-from",
+                  "seat {from} may not send handoff {handoff}",
+                  ["handoff={handoff}", "from={from}", "to={to}"]
+                )
+              ]
+            }
+          else
+            // 3. receiver allowed?
+            if not (contains(tos, to)) then
+              Deny {
+                reasons: [
+                  make_reason(
+                    "handoff-to",
+                    "seat {to} may not receive handoff {handoff}",
+                    ["handoff={handoff}", "from={from}", "to={to}"]
+                  )
+                ]
+              }
+            else {
+              // 4. required fields present?
+              let required: List<Text> = base_fields ++ extras;
+              // find first missing/empty
+              let missing_opt: Option<Text> = find(required, |name|
+                field_val(name, fields) == "<missing>"
+              );
+              match missing_opt {
+                Some { value: missing_name } =>
+                  Deny {
+                    reasons: [
+                      make_reason(
+                        missing_name,
+                        "required field {missing_name} is missing or empty",
+                        // evidence for each base field
+                        map(base_fields, |n| "{n}=" ++ field_val(n, fields))
+                      )
+                    ]
+                  },
+                None => Allow,
+              }
+            }
+        }
+      }
+    }
+  }

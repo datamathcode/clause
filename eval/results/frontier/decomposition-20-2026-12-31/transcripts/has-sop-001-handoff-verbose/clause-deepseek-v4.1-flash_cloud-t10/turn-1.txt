@@ -1,0 +1,97 @@
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule field_value(fs: List<Field>, name: Text): Option<Field> =
+  find(fs, |f| f.name == name);
+
+rule ev(fs: List<Field>, name: Text): Text =
+  match field_value(fs, name) {
+    Some { value: f } =>
+      if f.value == "" then "{name}=<missing>" else "{name}={f.value}",
+    None => "{name}=<missing>",
+  };
+
+rule base_evidence(fs: List<Field>): List<Text> = [
+  ev(fs, "artifact"),
+  ev(fs, "check"),
+  ev(fs, "owner"),
+  ev(fs, "check_time"),
+  ev(fs, "risk_class"),
+];
+
+rule handoff_evidence(fs: List<Field>, handoff: Text, from: Text, to: Text): List<Text> = [
+  ev(fs, "artifact"),
+  ev(fs, "check"),
+  ev(fs, "owner"),
+  ev(fs, "check_time"),
+  ev(fs, "risk_class"),
+  "handoff={handoff}",
+  "from={from}",
+  "to={to}",
+];
+
+rule missing(fs: List<Field>, name: Text): Bool =
+  match field_value(fs, name) {
+    Some { value: f } => f.value == "",
+    None => true,
+  };
+
+rule deny_missing(fs: List<Field>, handoff: Text, name: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-field-missing",
+    text: "handoff {handoff} is missing field {name}",
+    evidence: base_evidence(fs),
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "unknown handoff {handoff}",
+          evidence: handoff_evidence(fields, handoff, from, to),
+        }] }
+      else if handoff == "H6" and from != "ml-research" then
+        Deny { reasons: [Reason {
+          clause: "handoff-sender",
+          text: "handoff {handoff} cannot be sent from {from}",
+          evidence: handoff_evidence(fields, handoff, from, to),
+        }] }
+      else if handoff == "H3" and from != "cody" then
+        Deny { reasons: [Reason {
+          clause: "handoff-sender",
+          text: "handoff {handoff} cannot be sent from {from}",
+          evidence: handoff_evidence(fields, handoff, from, to),
+        }] }
+      else if to != "default" then
+        Deny { reasons: [Reason {
+          clause: "handoff-receiver",
+          text: "handoff {handoff} cannot be sent to {to}",
+          evidence: handoff_evidence(fields, handoff, from, to),
+        }] }
+      else if missing(fields, "artifact") then
+        deny_missing(fields, handoff, "artifact")
+      else if missing(fields, "check") then
+        deny_missing(fields, handoff, "check")
+      else if missing(fields, "owner") then
+        deny_missing(fields, handoff, "owner")
+      else if missing(fields, "check_time") then
+        deny_missing(fields, handoff, "check_time")
+      else if missing(fields, "risk_class") then
+        deny_missing(fields, handoff, "risk_class")
+      else if handoff == "H3" and missing(fields, "approval") then
+        deny_missing(fields, handoff, "approval")
+      else Allow,
+  };
+```

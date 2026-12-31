@@ -1,0 +1,57 @@
+lang 2
+program has_sop_001_change
+
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Change { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+}
+
+rule known_class(c: Text): Bool =
+  c == "question" or c == "read_only" or c == "change";
+
+rule needs_approval(c: Text): Bool = c == "change";
+
+rule approver_for(c: Text): Text = "founder-ceo";
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (known_class(risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "risk-class-undeclared",
+          text: "risk class {risk_class} is not declared",
+          evidence: [risk_class],
+        }] }
+      else if not (needs_approval(risk_class)) then
+        Allow
+      else
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-missing",
+              text: "risk class {risk_class} requires approval by {approver_for(risk_class)}",
+              evidence: [risk_class, approver_for(risk_class)],
+            } },
+          Some { value: a } =>
+            if not (a.approver == approver_for(risk_class)) then
+              Deny { reasons: [Reason {
+                clause: "approver-mismatch",
+                text: "approval must come from {approver_for(risk_class)}, got {a.approver}",
+                evidence: [a.approver, approver_for(risk_class)],
+              }] }
+            else if a.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "self-approval",
+                text: "approver {a.approver} may not approve their own request",
+                evidence: [a.approver],
+              }] }
+            else if not (a.action == action and a.target == target) then
+              Deny { reasons: [Reason {
+                clause: "approval-mismatch",
+                text: "approval does not match the requested action and target",
+                evidence: [a.action, a.target, action, target],
+              }] }
+            else Allow,
+        },
+  };

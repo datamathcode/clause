@@ -1,0 +1,114 @@
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule lookup(fields: List<Field>, name: Text): Option<Field> =
+  find(fields, |f| f.name == name);
+
+rule present(fields: List<Field>, name: Text): Bool =
+  match lookup(fields, name) {
+    Some { value } => value.value != "",
+    None => false,
+  };
+
+rule ev(fields: List<Field>, name: Text): Text =
+  match lookup(fields, name) {
+    Some { value } =>
+      if value.value == "" then "{name}=<missing>" else "{name}={value.value}",
+    None => "{name}=<missing>",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> = [
+  ev(fields, "artifact"),
+  ev(fields, "check"),
+  ev(fields, "owner"),
+  ev(fields, "check_time"),
+  ev(fields, "risk_class"),
+];
+
+rule deny_id(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "handoff {handoff} is not declared",
+    evidence: [
+      ev(fields, "artifact"),
+      ev(fields, "check"),
+      ev(fields, "owner"),
+      ev(fields, "check_time"),
+      ev(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_from(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: [
+      ev(fields, "artifact"),
+      ev(fields, "check"),
+      ev(fields, "owner"),
+      ev(fields, "check_time"),
+      ev(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_to(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: [
+      ev(fields, "artifact"),
+      ev(fields, "check"),
+      ev(fields, "owner"),
+      ev(fields, "check_time"),
+      ev(fields, "risk_class"),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ],
+  }] };
+
+rule deny_field(fields: List<Field>, name: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-field",
+    text: "required field {name} is missing or blank",
+    evidence: base_evidence(fields),
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        deny_id(handoff, from, to, fields)
+      else if (handoff == "H6" and from != "ml-research") or (handoff == "H3" and from != "cody") then
+        deny_from(handoff, from, to, fields)
+      else if to != "default" then
+        deny_to(handoff, from, to, fields)
+      else if not (present(fields, "artifact")) then
+        deny_field(fields, "artifact")
+      else if not (present(fields, "check")) then
+        deny_field(fields, "check")
+      else if not (present(fields, "owner")) then
+        deny_field(fields, "owner")
+      else if not (present(fields, "check_time")) then
+        deny_field(fields, "check_time")
+      else if not (present(fields, "risk_class")) then
+        deny_field(fields, "risk_class")
+      else if handoff == "H3" and not (present(fields, "approval")) then
+        deny_field(fields, "approval")
+      else
+        Allow,
+  };
+```

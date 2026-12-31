@@ -1,0 +1,165 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Records
+record Field { name: Text, value: Text }
+
+record Spec {
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// Helper: find a field value by name
+rule find_field(fs: List<Field>, n: Text): Option<Text> =
+  match find(fs, |f| f.name == n) {
+    Some { value } => Some { value = value },
+    None => None,
+  }
+
+// Helper: get the spec for a handoff id
+rule handoff_spec(id: Text): Option<Spec> =
+  match id {
+    "H6" => Some {
+      value = Spec {
+        froms = [SeatId("ml-research")],
+        tos = [SeatId("default")],
+        extra = [],
+      },
+    },
+    "H3" => Some {
+      value = Spec {
+        froms = [SeatId("cody")],
+        tos = [SeatId("default")],
+        extra = ["approval"],
+      },
+    },
+    _ => None,
+  }
+
+// Helper: build evidence for base fields
+rule base_evidence(fs: List<Field>): List<Text> =
+  [
+    "artifact=" + (match find_field(fs, "artifact") {
+      Some { value } => if value == "" then "<missing>" else value,
+      None => "<missing>",
+    }),
+    "check=" + (match find_field(fs, "check") {
+      Some { value } => if value == "" then "<missing>" else value,
+      None => "<missing>",
+    }),
+    "owner=" + (match find_field(fs, "owner") {
+      Some { value } => if value == "" then "<missing>" else value,
+      None => "<missing>",
+    }),
+    "check_time=" + (match find_field(fs, "check_time") {
+      Some { value } => if value == "" then "<missing>" else value,
+      None => "<missing>",
+    }),
+    "risk_class=" + (match find_field(fs, "risk_class") {
+      Some { value } => if value == "" then "<missing>" else value,
+      None => "<missing>",
+    }),
+  ]
+
+// Helper: build a single Reason
+rule mk_reason(cl: Text, ev: List<Text>): Reason =
+  Reason {
+    clause = cl,
+    text = "",
+    evidence = ev,
+  }
+
+// Main rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let spec_opt: Option<Spec> = handoff_spec(handoff);
+      let ev_base: List<Text> = base_evidence(fields);
+      // rule 1: unknown handoff
+      if spec_opt is None then
+        Deny { reasons = [mk_reason("unknown-handoff", ev_base + [
+          "handoff=" + handoff,
+          "from=" + from,
+          "to=" + to,
+        ])] }
+      else {
+        let spec: Spec = spec_opt.value;
+        // rule 2: invalid from
+        if not contains(spec.froms, from) then
+          Deny { reasons = [mk_reason("invalid-from", ev_base + [
+            "handoff=" + handoff,
+            "from=" + from,
+            "to=" + to,
+          ])] }
+        // rule 3: invalid to
+        else if not contains(spec.tos, to) then
+          Deny { reasons = [mk_reason("invalid-to", ev_base + [
+            "handoff=" + handoff,
+            "from=" + from,
+            "to=" + to,
+          ])] }
+        // rule 4: missing fields
+        else {
+          // check base fields (already captured in ev_base, but need detection)
+          let missing: Option<Text> =
+            if (match find_field(fields, "artifact") {
+                 Some { value } => value == "",
+                 None => true,
+               }) then Some { value = "artifact" } else None;
+          let missing = if missing is Some { value } then missing else
+            if (match find_field(fields, "check") {
+                 Some { value } => value == "",
+                 None => true,
+               }) then Some { value = "check" } else None;
+          let missing = if missing is Some { value } then missing else
+            if (match find_field(fields, "owner") {
+                 Some { value } => value == "",
+                 None => true,
+               }) then Some { value = "owner" } else None;
+          let missing = if missing is Some { value } then missing else
+            if (match find_field(fields, "check_time") {
+                 Some { value } => value == "",
+                 None => true,
+               }) then Some { value = "check_time" } else None;
+          let missing = if missing is Some { value } then missing else
+            if (match find_field(fields, "risk_class") {
+                 Some { value } => value == "",
+                 None => true,
+               }) then Some { value = "risk_class" } else None;
+          // extra fields
+          let missing = match spec.extra {
+            [] => missing,
+            [extra] => if missing is None then
+                         if (match find_field(fields, extra) {
+                               Some { value } => value == "",
+                               None => true,
+                             }) then Some { value = extra } else None
+                       else missing,
+          };
+          // if any missing, deny
+          if missing is Some { value } then
+            Deny { reasons = [mk_reason("missing-field-" + value, ev_base + [
+              "handoff=" + handoff,
+              "from=" + from,
+              "to=" + to,
+            ])] }
+          else
+            Allow,
+        }
+      }
+    },
+  }

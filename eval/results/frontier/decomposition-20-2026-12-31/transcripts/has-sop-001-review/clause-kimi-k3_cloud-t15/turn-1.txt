@@ -1,0 +1,42 @@
+```clause
+lang 2
+program has_sop_001_review
+
+enum Request {
+  Review {
+    author: Text,
+    reviewer: Text,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  },
+}
+
+rule protected(p: Text): Bool =
+  starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+rule deny_reason(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: [] }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      if author == reviewer then
+        deny_reason("self-review", "author must differ from reviewer")
+      else if verdict != "approve" then
+        deny_reason("verdict", "verdict must be approve")
+      else if reviewed_sha != head_sha then
+        deny_reason("stale-review", "reviewed_sha must equal head_sha")
+      else if not checks_green then
+        deny_reason("checks", "checks must be green")
+      else if any(paths, |p| protected(p)) then
+        NeedsApproval { reason: Reason {
+          clause: "protected-path",
+          text: "change touches a protected path; Founder & CEO must approve",
+          evidence: filter(paths, |p| protected(p)),
+        } }
+      else Allow,
+  };
+```

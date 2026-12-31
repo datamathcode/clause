@@ -1,0 +1,83 @@
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: RiskClass,
+    approval: Option<Approval>,
+  },
+}
+
+rule class_of(rc: RiskClass): RiskClass = rc;
+
+rule requires_approval(rc: RiskClass): Bool =
+  match rc {
+    Question => false,
+    ReadOnly => false,
+    Change => true,
+  };
+
+rule approver_of(rc: RiskClass): SeatId =
+  match rc {
+    Question => SeatId("founder-ceo"),
+    ReadOnly => SeatId("founder-ceo"),
+    Change => SeatId("founder-ceo"),
+  };
+
+rule needs_approval(approver: SeatId, action: Text, target: Text): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "change-needs-approval",
+    text: "approval by {approver} is required for {action} on {target}",
+    evidence: ["{approver}", "{action}", "{target}"],
+  } };
+
+rule deny(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (requires_approval(risk_class)) then Allow
+      else match approval {
+        None => needs_approval(approver_of(risk_class), action, target),
+        Some { value: ap } =>
+          if not (ap.approver == approver_of(risk_class)) then
+            deny("wrong-approver",
+                 "approver {ap.approver} is not the required approver {approver_of(risk_class)}",
+                 ["{ap.approver}", "{approver_of(risk_class)}"])
+          else if ap.approver == requested_by then
+            deny("self-approval",
+                 "approver {ap.approver} may not approve their own request",
+                 ["{ap.approver}"])
+          else if not (ap.action == action) then
+            deny("action-mismatch",
+                 "approval action {ap.action} does not match request action {action}",
+                 ["{ap.action}", "{action}"])
+          else if not (ap.target == target) then
+            deny("target-mismatch",
+                 "approval target {ap.target} does not match request target {target}",
+                 ["{ap.target}", "{target}"])
+          else Allow,
+      },
+  };
+```

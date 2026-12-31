@@ -1,0 +1,99 @@
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule val(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value,
+    None => "",
+  };
+
+rule ev(fields: List<Field>, name: Text): Text = {
+  let v: Text = val(fields, name);
+  if v == "" then "{name}=<missing>" else "{name}={v}"
+};
+
+rule base_ev(fields: List<Field>): List<Text> = [
+  ev(fields, "artifact"),
+  ev(fields, "check"),
+  ev(fields, "owner"),
+  ev(fields, "check_time"),
+  ev(fields, "risk_class"),
+];
+
+rule first_missing(fields: List<Field>, extras: List<Text>): Option<Text> =
+  if val(fields, "artifact") == "" then Some { value: "artifact" }
+  else if val(fields, "check") == "" then Some { value: "check" }
+  else if val(fields, "owner") == "" then Some { value: "owner" }
+  else if val(fields, "check_time") == "" then Some { value: "check_time" }
+  else if val(fields, "risk_class") == "" then Some { value: "risk_class" }
+  else find(extras, |e| val(fields, e) == "");
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        deny_with("handoff-id", "handoff {handoff} is not declared", [
+          ev(fields, "artifact"),
+          ev(fields, "check"),
+          ev(fields, "owner"),
+          ev(fields, "check_time"),
+          ev(fields, "risk_class"),
+          "handoff={handoff}",
+          "from={from}",
+          "to={to}",
+        ])
+      else {
+        let want_from: SeatId =
+          if handoff == "H6" then SeatId("ml-research") else SeatId("cody");
+        if from != want_from then
+          deny_with("handoff-from", "seat {from} may not send handoff {handoff}", [
+            ev(fields, "artifact"),
+            ev(fields, "check"),
+            ev(fields, "owner"),
+            ev(fields, "check_time"),
+            ev(fields, "risk_class"),
+            "handoff={handoff}",
+            "from={from}",
+            "to={to}",
+          ])
+        else if to != SeatId("default") then
+          deny_with("handoff-to", "seat {to} may not receive handoff {handoff}", [
+            ev(fields, "artifact"),
+            ev(fields, "check"),
+            ev(fields, "owner"),
+            ev(fields, "check_time"),
+            ev(fields, "risk_class"),
+            "handoff={handoff}",
+            "from={from}",
+            "to={to}",
+          ])
+        else {
+          let extras: List<Text> =
+            if handoff == "H3" then ["approval"] else [];
+          match first_missing(fields, extras) {
+            Some { value: m } =>
+              deny_with("handoff-fields", "handoff {handoff} is missing required field {m}", [
+                ev(fields, "artifact"),
+                ev(fields, "check"),
+                ev(fields, "owner"),
+                ev(fields, "check_time"),
+                ev(fields, "risk_class"),
+              ]),
+            None => Allow,
+          }
+        }
+      },
+  };
+```

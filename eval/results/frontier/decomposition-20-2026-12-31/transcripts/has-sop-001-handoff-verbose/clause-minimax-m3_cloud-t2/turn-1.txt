@@ -1,0 +1,106 @@
+The program validates handoff requests against the HAS-SOP-001 contract, checking the handoff id, sender, receiver, and required fields in order, with detailed evidence in denials.
+
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule get_field(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => if f.value == "" then "<missing>" else f.value,
+    None => "<missing>",
+  };
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value != "",
+    None => false,
+  };
+
+rule deny_missing(field_name: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "missing-field",
+    text: "field {field_name} is missing or empty",
+    evidence: ev,
+  }] };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  {
+    let a: Text = get_field(fields, "artifact");
+    let c: Text = get_field(fields, "check");
+    let o: Text = get_field(fields, "owner");
+    let ct: Text = get_field(fields, "check_time");
+    let rc: Text = get_field(fields, "risk_class");
+    ["artifact={a}", "check={c}", "owner={o}", "check_time={ct}", "risk_class={rc}"]
+  };
+
+rule full_evidence(fields: List<Field>, handoff: Text, from: Text, to: Text): List<Text> =
+  {
+    let a: Text = get_field(fields, "artifact");
+    let c: Text = get_field(fields, "check");
+    let o: Text = get_field(fields, "owner");
+    let ct: Text = get_field(fields, "check_time");
+    let rc: Text = get_field(fields, "risk_class");
+    [
+      "artifact={a}",
+      "check={c}",
+      "owner={o}",
+      "check_time={ct}",
+      "risk_class={rc}",
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}",
+    ]
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      {
+        let base_ev: List<Text> = base_evidence(fields);
+        let full_ev: List<Text> = full_evidence(fields, handoff, from, to);
+
+        if handoff != "H6" and handoff != "H3" then
+          Deny { reasons: [Reason {
+            clause: "unknown-handoff",
+            text: "handoff {handoff} is not declared",
+            evidence: full_ev,
+          }] }
+        else if (handoff == "H6" and from != "ml-research") or (handoff == "H3" and from != "cody") then
+          Deny { reasons: [Reason {
+            clause: "wrong-sender",
+            text: "seat {from} may not send handoff {handoff}",
+            evidence: full_ev,
+          }] }
+        else if to != "default" then
+          Deny { reasons: [Reason {
+            clause: "wrong-receiver",
+            text: "seat {to} may not receive handoff {handoff}",
+            evidence: full_ev,
+          }] }
+        else
+          if not has_field(fields, "artifact") then
+            deny_missing("artifact", base_ev)
+          else if not has_field(fields, "check") then
+            deny_missing("check", base_ev)
+          else if not has_field(fields, "owner") then
+            deny_missing("owner", base_ev)
+          else if not has_field(fields, "check_time") then
+            deny_missing("check_time", base_ev)
+          else if not has_field(fields, "risk_class") then
+            deny_missing("risk_class", base_ev)
+          else if handoff == "H3" and not has_field(fields, "approval") then
+            deny_missing("approval", base_ev)
+          else
+            Allow,
+      },
+  };
+```

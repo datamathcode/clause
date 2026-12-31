@@ -1,0 +1,88 @@
+The contract checks risk class validity, approval requirements, and approval field consistency for Change requests. The `risk_class` is typed as plain `Text` so unknown values decode successfully and can be denied at runtime.
+
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule class_known(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule requires_approval(rc: Text): Bool =
+  rc == "change";
+
+rule check_approval_fields(
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  a: Approval
+): Verdict =
+  if a.approver != SeatId("founder-ceo") then
+    Deny { reasons: [Reason {
+      clause: "wrong-approver",
+      text: "approver {a.approver} is not the required approver founder-ceo",
+      evidence: ["{a.approver}"],
+    }] }
+  else if a.approver == requested_by then
+    Deny { reasons: [Reason {
+      clause: "self-approval",
+      text: "approver {a.approver} must not be the requester {requested_by}",
+      evidence: ["{a.approver}", "{requested_by}"],
+    }] }
+  else if a.action != action then
+    Deny { reasons: [Reason {
+      clause: "action-mismatch",
+      text: "approval action {a.action} does not match request action {action}",
+      evidence: ["{a.action}", "{action}"],
+    }] }
+  else if a.target != target then
+    Deny { reasons: [Reason {
+      clause: "target-mismatch",
+      text: "approval target {a.target} does not match request target {target}",
+      evidence: ["{a.target}", "{target}"],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (class_known(risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-risk-class",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] }
+      else if not (requires_approval(risk_class)) then
+        Allow
+      else
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "needs-approval",
+              text: "this change requires approval from founder-ceo",
+              evidence: [],
+            } },
+          Some { value: a } =>
+            check_approval_fields(requested_by, action, target, a),
+        },
+  };
+```

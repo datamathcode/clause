@@ -1,0 +1,94 @@
+lang 2
+program has_sop_001_change
+
+// brand for seats
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// approval record
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+// request enum
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+// constant risk class data
+const risk_requires_approval: List<Text> = ["change"];
+const risk_approver: List<Record> = [
+  // only for "change"
+  { key: "change", approver: SeatId("founder-ceo") },
+];
+
+// helper to find approver for a class
+rule class_approver(cls: Text): Option<SeatId> =
+  match find(risk_approver, |r| r.key == cls) {
+    Some { value: rec } => Some { value: rec.approver },
+    None => None,
+  };
+
+// helper to check if class requires approval
+rule requires_approval(cls: Text): Bool =
+  contains(risk_requires_approval, cls);
+
+// helper to build a deny verdict with a single reason
+rule deny_one(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause = clause, text = text, evidence = evidence }] };
+
+// main rule
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } => {
+      // 1. risk class must be declared
+      if not (contains(["question", "read_only", "change"], risk_class)) then
+        deny_one("unknown-risk", "risk class {risk_class} is not declared", ["{risk_class}"])
+      // 2. if class does not require approval: allow
+      else if not (requires_approval(risk_class)) then Allow
+      // 3. approval is null -> needs approval
+      else match approval {
+        None => NeedsApproval {
+          reason: Reason {
+            clause: "needs-approval",
+            text: "approval required from {class_approver(risk_class).value}",
+            evidence: [],
+          }
+        },
+        // approval present, continue checks
+        Some { value: appr } => {
+          // 4. approver must match class approver
+          match class_approver(risk_class) {
+            Some { value: req_approver } =>
+              if appr.approver != req_approver then
+                deny_one("wrong-approver",
+                  "approver {appr.approver} does not match required {req_approver}",
+                  ["{appr.approver}", "{req_approver}"])
+              // 5. approver must not be requester
+              else if appr.approver == requested_by then
+                deny_one("self-approval",
+                  "approver {appr.approver} cannot be the requester",
+                  ["{appr.approver}"])
+              // 6. action and target must match request
+              else if appr.action != action or appr.target != target then
+                deny_one("mismatch",
+                  "approval details do not match request",
+                  ["{appr.action}", "{action}", "{appr.target}", "{target}"])
+              else Allow,
+            None => deny_one("no-approver-data",
+              "no approver data for risk class {risk_class}",
+              ["{risk_class}"]),
+          }
+        },
+      }
+    },
+  };

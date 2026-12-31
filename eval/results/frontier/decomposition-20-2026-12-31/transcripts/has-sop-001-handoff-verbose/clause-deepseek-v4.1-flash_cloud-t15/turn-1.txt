@@ -1,0 +1,141 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>
+  }
+}
+
+rule field_value(fs: List<Field>, name: Text): Option<Text> =
+  match find(fs, |f| f.name == name) {
+    Some { value: f } =>
+      if len(f.value) > 0 then Some { value: f.value } else None,
+    None => None
+  };
+
+rule is_missing(fs: List<Field>, name: Text): Bool =
+  match field_value(fs, name) {
+    Some { value: _ } => false,
+    None => true
+  };
+
+rule ev(name: Text, fs: List<Field>): Text =
+  match field_value(fs, name) {
+    Some { value: v } => "{name}={v}",
+    None => "{name}=<missing>"
+  };
+
+rule missing_h6(fs: List<Field>): Option<Text> =
+  if is_missing(fs, "artifact") then Some { value: "artifact" }
+  else if is_missing(fs, "check") then Some { value: "check" }
+  else if is_missing(fs, "owner") then Some { value: "owner" }
+  else if is_missing(fs, "check_time") then Some { value: "check_time" }
+  else if is_missing(fs, "risk_class") then Some { value: "risk_class" }
+  else None;
+
+rule missing_h3(fs: List<Field>): Option<Text> =
+  match missing_h6(fs) {
+    Some { value: name } => Some { value: name },
+    None =>
+      if is_missing(fs, "approval") then Some { value: "approval" } else None
+  };
+
+rule sender_ok(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then from == "ml-research" else from == "cody";
+
+rule receiver_ok(to: Text): Bool = to == "default";
+
+rule reason_unknown(handoff: Text, from: Text, to: Text, fields: List<Field>): Reason =
+  Reason {
+    clause: "handoff-unknown",
+    text: "unknown handoff {handoff}",
+    evidence: [
+      ev("artifact", fields),
+      ev("check", fields),
+      ev("owner", fields),
+      ev("check_time", fields),
+      ev("risk_class", fields),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}"
+    ]
+  };
+
+rule reason_sender(handoff: Text, from: Text, to: Text, fields: List<Field>): Reason =
+  Reason {
+    clause: "handoff-sender",
+    text: "handoff {handoff} may not be sent by seat {from}",
+    evidence: [
+      ev("artifact", fields),
+      ev("check", fields),
+      ev("owner", fields),
+      ev("check_time", fields),
+      ev("risk_class", fields),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}"
+    ]
+  };
+
+rule reason_receiver(handoff: Text, from: Text, to: Text, fields: List<Field>): Reason =
+  Reason {
+    clause: "handoff-receiver",
+    text: "handoff {handoff} may not be sent to seat {to}",
+    evidence: [
+      ev("artifact", fields),
+      ev("check", fields),
+      ev("owner", fields),
+      ev("check_time", fields),
+      ev("risk_class", fields),
+      "handoff={handoff}",
+      "from={from}",
+      "to={to}"
+    ]
+  };
+
+rule reason_field(handoff: Text, missing: Text, fields: List<Field>): Reason =
+  Reason {
+    clause: "handoff-field",
+    text: "handoff {handoff} is missing required field {missing}",
+    evidence: [
+      ev("artifact", fields),
+      ev("check", fields),
+      ev("owner", fields),
+      ev("check_time", fields),
+      ev("risk_class", fields)
+    ]
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [reason_unknown(handoff, from, to, fields)] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [reason_sender(handoff, from, to, fields)] }
+      else if not (receiver_ok(to)) then
+        Deny { reasons: [reason_receiver(handoff, from, to, fields)] }
+      else if handoff == "H6" then
+        match missing_h6(fields) {
+          Some { value: missing } =>
+            Deny { reasons: [reason_field(handoff, missing, fields)] },
+          None => Allow
+        }
+      else
+        match missing_h3(fields) {
+          Some { value: missing } =>
+            Deny { reasons: [reason_field(handoff, missing, fields)] },
+          None => Allow
+        }
+  };
+```

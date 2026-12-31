@@ -764,6 +764,61 @@ lever on the *authoring* side — how a contract is scoped — rather than on th
 grammar. That is the first evidence that the interface advice ("attack the
 interface, not the syntax") has a measurable payoff.
 
+### Two experiments at once: verbosity costs, decomposition mostly does not pay
+
+`results/frontier/decomposition-20-2026-12-31/`, three tasks, seven models, twenty
+one-turn trials each (420 cells).
+
+**1. Lines or ideas? Separated.** The verbose task is the terse control's *same four
+rules, same single variant, same eight fixtures*, with a spec that demands a full
+evidence payload and one denial branch per field. The manipulation check comes first,
+because the compact-instruction experiment taught us to distrust length demands:
+
+| | terse spec (86-line reference) | verbose spec (126-line reference) |
+|---|---|---|
+| median lines the models wrote | 68 (deepseek) … 88 (gpt-oss) | **+24 median** (68→104, 88→124) |
+| pass@1 | **96/140 (69%)** | **65/140 (46%)** |
+| 95% CI | 60–76 | 38–55 |
+
+Every model produced longer programs, so the manipulation held, and the intervals do
+not overlap: **+24 lines of required output costs 23 points of first-try success with
+the rule count held fixed.** The length lever is real on its own, not a proxy for
+"more ideas".
+
+**2. Decomposition: conditional, and it loses in aggregate.** The frontier contract
+split into its three rule sets (87 + 65 + 86 lines). A decomposed deployment only
+succeeds if *all three* contracts are right, so the joint rate is the product:
+
+| model | handoff | change | review | joint | monolith | |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 1.00 | 1.00 | 1.00 | **1.00** | 0.95 | same |
+| kimi-k3 | 1.00 | 0.75 | 1.00 | 0.75 | 0.80 | same |
+| mistral-large-4 | 1.00 | 1.00 | 1.00 | **1.00** | 0.70 | **wins** |
+| glm-5.3 | 0.40 | 0.25 | 0.45 | **0.05** | 0.55 | **loses badly** |
+| minimax-m3 | 0.95 | 1.00 | 0.95 | **0.90** | 0.45 | **wins** |
+| nemotron-3-ultra | 0.45 | 0.80 | 0.60 | 0.22 | 0.20 | same |
+| gpt-oss:120b | 0.00 | 0.05 | 0.50 | 0.00 | 0.00 | same |
+| **aggregate** | 0.69 | 0.69 | 0.79 | **0.37** | **0.52** | **loses** |
+
+So "scope contracts smaller" is not free advice, and the earlier framing of it as a
+lever needs this qualifier: **decomposition multiplies reliability.** Where each
+piece is near-certain it wins outright (minimax 45% → 90%, mistral 70% → 100%); where
+one piece is weak it destroys the whole (glm 55% → 5%, one failing piece at 25%).
+Aggregate 37% against the monolith's 52%.
+
+**3. An anomaly worth watching.** `glm` scores *lower on every piece* than on the
+whole (0.40/0.25/0.45 against 0.55). Pieces should be strictly easier than the set
+they belong to, so something else is going on — most likely my three sub-specs are
+hand-written and less clear than the original task text, which would bias the
+decomposition result against the split. Until that is checked, the per-model wins
+above are suggestive and the aggregate comparison is not trustworthy.
+
+**4. The floor is the brand surface, not length.** `gpt-oss` scores **0/20 on handoff
+and 1/20 on change** but **10/20 on review** — and review is the only piece whose
+request has no branded types (`author` and `reviewer` are plain `Text`, not `SeatId`).
+That is consistent with every earlier observation of this model and points at one
+construct rather than at size.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

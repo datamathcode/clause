@@ -1,0 +1,76 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_value(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value } => if value.value == "" then "<missing>" else value.value,
+    None => "<missing>",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  map(base_fields, |n| "{n}={field_value(fields, n)}");
+
+rule missing_required(fields: List<Field>, required: List<Text>): Option<Text> =
+  find(required, |n| field_value(fields, n) == "<missing>");
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule check_fields(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>, required: List<Text>): Verdict =
+  match missing_required(fields, required) {
+    Some { value } =>
+      deny_with(
+        "handoff-fields",
+        "handoff {handoff} is missing required field {value}",
+        base_evidence(fields)),
+    None => Allow,
+  };
+
+rule check_h6(from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if from != SeatId("ml-research") then
+    deny_with(
+      "handoff-from",
+      "seat {from} may not send handoff H6",
+      base_evidence(fields) + ["handoff=H6", "from={from}", "to={to}"])
+  else if to != SeatId("default") then
+    deny_with(
+      "handoff-to",
+      "seat {to} may not receive handoff H6",
+      base_evidence(fields) + ["handoff=H6", "from={from}", "to={to}"])
+  else
+    check_fields("H6", from, to, fields, base_fields);
+
+rule check_h3(from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  if from != SeatId("cody") then
+    deny_with(
+      "handoff-from",
+      "seat {from} may not send handoff H3",
+      base_evidence(fields) + ["handoff=H3", "from={from}", "to={to}"])
+  else if to != SeatId("default") then
+    deny_with(
+      "handoff-to",
+      "seat {to} may not receive handoff H3",
+      base_evidence(fields) + ["handoff=H3", "from={from}", "to={to}"])
+  else
+    check_fields("H3", from, to, fields, base_fields + ["approval"]);
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then check_h6(from, to, fields)
+      else if handoff == "H3" then check_h3(from, to, fields)
+      else deny_with(
+        "handoff-id",
+        "handoff {handoff} is not declared",
+        base_evidence(fields) + ["handoff={handoff}", "from={from}", "to={to}"]),
+  };

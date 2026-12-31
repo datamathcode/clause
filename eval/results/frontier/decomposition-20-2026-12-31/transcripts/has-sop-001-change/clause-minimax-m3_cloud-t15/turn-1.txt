@@ -1,0 +1,84 @@
+The contract decodes a `Change` request, validates the risk class against the three declared values, and applies the six rules in order. Approval is only required for the `change` class, with `founder-ceo` as the sole approver.
+
+```clause
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type RiskClass = Text(pat: "^(question|read_only|change)$");
+
+const founder_ceo: SeatId = SeatId("founder-ceo");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule parse_risk_class(s: Text): Option<RiskClass> =
+  try RiskClass(s);
+
+rule requires_approval(rc: RiskClass): Bool =
+  rc == RiskClass("change");
+
+rule check_approval(a: Approval, requested_by: SeatId, action: Text, target: Text): Verdict =
+  if a.approver != founder_ceo then
+    Deny { reasons: [Reason {
+      clause: "wrong-approver",
+      text: "approver {a.approver} is not the required approver",
+      evidence: ["{a.approver}", "{founder_ceo}"],
+    }] }
+  else if a.approver == requested_by then
+    Deny { reasons: [Reason {
+      clause: "self-approval",
+      text: "approver {a.approver} must not be the requester",
+      evidence: ["{a.approver}", "{requested_by}"],
+    }] }
+  else if a.action != action then
+    Deny { reasons: [Reason {
+      clause: "action-mismatch",
+      text: "approval action does not match request action",
+      evidence: ["{a.action}", "{action}"],
+    }] }
+  else if a.target != target then
+    Deny { reasons: [Reason {
+      clause: "target-mismatch",
+      text: "approval target does not match request target",
+      evidence: ["{a.target}", "{target}"],
+    }] }
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match parse_risk_class(risk_class) {
+        None => Deny { reasons: [Reason {
+          clause: "unknown-risk-class",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] },
+        Some { value: rc } =>
+          if not (requires_approval(rc)) then Allow
+          else match approval {
+            None => NeedsApproval { reason: Reason {
+              clause: "needs-approval",
+              text: "risk class {rc} requires approval from {founder_ceo}",
+              evidence: ["{founder_ceo}"],
+            } },
+            Some { value: a } => check_approval(a, requested_by, action, target),
+          },
+      },
+  };
+```

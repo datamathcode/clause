@@ -1,0 +1,147 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record FieldEntry {
+  name: Text,
+  value: Text,
+}
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<FieldEntry>,
+  },
+}
+
+// Reason and Verdict are prelude
+
+// Hand-off definition record
+record HandoffInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>,
+}
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const handoff_infos: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: [],
+  },
+  HandoffInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"],
+  },
+];
+
+// Base fields order
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// Helpers
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoff_infos, |h| h.id == id);
+
+rule field_val(name: Text, xs: List<FieldEntry>): Option<Text> =
+  match find(xs, |e| e.name == name) {
+    None => None,
+    Some { value } => Some { value = value },
+  };
+
+rule base_evidence(xs: List<FieldEntry>): List<Text> =
+  map(base_fields, |n|
+    match field_val(n, xs) {
+      Some { value } =>
+        if value == "" then "{n}=<missing>" else "{n}={value}",
+      None => "{n}=<missing>",
+    });
+
+rule deny_with(reason_clause: Text, reason_text: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: reason_text,
+    evidence: ev,
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let info_opt: Option<HandoffInfo> = find_handoff(handoff);
+      match info_opt {
+        None => {
+          // rule 1
+          let ev = base_evidence(fields) ++ [
+            "handoff={handoff}",
+            "from={from}",
+            "to={to}",
+          ];
+          deny_with(
+            "unknown-handoff",
+            "handoff {handoff} is not declared",
+            ev)
+        },
+        Some { froms, tos, extras } => {
+          // rule 2
+          if not (contains(froms, from)) then {
+            let ev = base_evidence(fields) ++ [
+              "handoff={handoff}",
+              "from={from}",
+              "to={to}",
+            ];
+            deny_with(
+              "handoff-from",
+              "seat {from} may not send handoff {handoff}",
+              ev)
+          } else
+          // rule 3
+          if not (contains(tos, to)) then {
+            let ev = base_evidence(fields) ++ [
+              "handoff={handoff}",
+              "from={from}",
+              "to={to}",
+            ];
+            deny_with(
+              "handoff-to",
+              "seat {to} may not receive handoff {handoff}",
+              ev)
+          } else {
+            // rule 4: check required fields
+            let required = base_fields ++ extras;
+            match find(required, |n|
+              match field_val(n, fields) {
+                Some { value } => value == "",
+                None => true,
+              }) {
+              None => Allow,
+              Some { value: missing_name } => {
+                let ev = base_evidence(fields);
+                deny_with(
+                  "missing-field",
+                  "required field {missing_name} is missing or empty",
+                  ev)
+              },
+            }
+          }
+        },
+      }
+    },
+  };

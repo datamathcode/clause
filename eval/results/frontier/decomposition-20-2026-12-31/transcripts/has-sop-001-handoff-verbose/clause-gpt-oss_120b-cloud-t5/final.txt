@@ -1,0 +1,133 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// basic types
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+
+// constant data
+const seats: List<Text> = [
+  "founder-ceo",
+  "ml-research",
+  "cody",
+  "default",
+  "lemma",
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+enum HandoffId {
+  H6 { extra: List<Text>(nonempty) = [] },
+  H3 { extra: List<Text>(nonempty) = ["approval"] },
+}
+
+// helpers
+rule allowed_seat(s: Text): Bool =
+  contains(seats, s);
+
+rule handoff_def(id: Text): Option<HandoffId> =
+  match id {
+    "H6" => Some { value: HandoffId.H6 },
+    "H3" => Some { value: HandoffId.H3 },
+    _    => None,
+  };
+
+rule find_field(name: Text, xs: List<Field>): Option<Field> =
+  find(xs, |f| f.name == name);
+
+rule field_value(name: Text, xs: List<Field>): Option<Text> =
+  match find_field(name, xs) {
+    Some { value: f } => Some { value: f.value },
+    None => None,
+  };
+
+rule nonempty(v: Text): Bool = v != "";
+
+rule build_base_evidence(xs: List<Field>): List<Text> =
+  map(base_fields, |n|
+    match field_value(n, xs) {
+      Some { value: v } =>
+        if nonempty(v) then "{n}={v}" else "{n}=<missing>",
+      None => "{n}=<missing>",
+    }
+  );
+
+rule deny(reason_clause: Text, reason_text: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: reason_text,
+    evidence: ev,
+  }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // rule 1: handoff must be known
+      let handoff_opt: Option<HandoffId> = handoff_def(handoff);
+      match handoff_opt {
+        None => deny(
+          "unknown-handoff",
+          "handoff {handoff} is not declared",
+          ["handoff={handoff}", "from={from}", "to={to}"]
+        ),
+        Some { value: hdef } => {
+          // rule 2: from must be allowed seat
+          if not allowed_seat(from) then
+            deny(
+              "handoff-from",
+              "seat {from} may not send handoff {handoff}",
+              ["handoff={handoff}", "from={from}", "to={to}"]
+            )
+          else
+            // rule 3: to must be allowed seat
+            if not allowed_seat(to) then
+              deny(
+                "handoff-to",
+                "seat {to} may not receive handoff {handoff}",
+                ["handoff={handoff}", "from={from}", "to={to}"]
+              )
+            else {
+              // rule 4: check required fields
+              let required: List<Text> = base_fields;
+              let required = match hdef {
+                HandoffId.H6 { extra } => required,
+                HandoffId.H3 { extra } => required + extra,
+              };
+              // find first missing/empty
+              let missing_opt: Option<Text> = find(required, |n|
+                match field_value(n, fields) {
+                  Some { value: v } => not nonempty(v),
+                  None => true,
+                }
+              );
+              match missing_opt {
+                Some { value: miss } => deny(
+                  "missing-field",
+                  "required field {miss} is missing or empty",
+                  build_base_evidence(fields)
+                ),
+                None => Allow,
+              }
+            }
+        }
+      }
+    }
+  };

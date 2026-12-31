@@ -1,0 +1,131 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+enum EvPart {
+  Fixed { text: Text },
+  BaseField { name: Text },
+}
+
+const base_parts: List<EvPart> =
+  [
+    BaseField { name: "artifact" },
+    BaseField { name: "check" },
+    BaseField { name: "owner" },
+    BaseField { name: "check_time" },
+    BaseField { name: "risk_class" },
+  ];
+
+rule is_h6(h: Text): Bool = h == "H6";
+rule is_h3(h: Text): Bool = h == "H3";
+
+rule is_known(h: Text): Bool = is_h6(h) or is_h3(h);
+
+rule sender_ok(h: Text, from: SeatId): Bool =
+  if is_h6(h) then from == SeatId("ml-research")
+  else if is_h3(h) then from == SeatId("cody")
+  else false;
+
+rule receiver_ok(h: Text, to: SeatId): Bool =
+  if is_h6(h) then to == SeatId("default")
+  else if is_h3(h) then to == SeatId("default")
+  else false;
+
+rule find_field_value(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None
+  };
+
+rule is_present(fields: List<Field>, name: Text): Bool =
+  match find_field_value(fields, name) {
+    Some { value: v } => v != "",
+    None => false
+  };
+
+rule check_base(fields: List<Field>): Option<Text> =
+  if not is_present(fields, "artifact") then Some { value: "artifact" }
+  else if not is_present(fields, "check") then Some { value: "check" }
+  else if not is_present(fields, "owner") then Some { value: "owner" }
+  else if not is_present(fields, "check_time") then Some { value: "check_time" }
+  else if not is_present(fields, "risk_class") then Some { value: "risk_class" }
+  else None;
+
+rule check_extra(fields: List<Field>, h: Text): Option<Text> =
+  if is_h3(h) then
+    if not is_present(fields, "approval") then Some { value: "approval" }
+    else None
+  else None;
+
+rule render_part(part: EvPart, fields: List<Field>): Text =
+  match part {
+    Fixed { text } => text,
+    BaseField { name } =>
+      match find_field_value(fields, name) {
+        Some { value: v } => "{name}={v}",
+        None => "{name}=<missing>"
+      }
+  };
+
+rule render_parts(parts: List<EvPart>, fields: List<Field>): List<Text> =
+  map(parts, |p| render_part(p, fields));
+
+rule full_parts(handoff: Text, from: SeatId, to: SeatId): List<EvPart> =
+  [
+    Fixed { text: "handoff={handoff}" },
+    Fixed { text: "from={from}" },
+    Fixed { text: "to={to}" },
+    BaseField { name: "artifact" },
+    BaseField { name: "check" },
+    BaseField { name: "owner" },
+    BaseField { name: "check_time" },
+    BaseField { name: "risk_class" },
+  ];
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let full_ev: List<Text> = render_parts(full_parts(handoff, from, to), fields);
+      let base_ev: List<Text> = render_parts(base_parts, fields);
+
+      if not is_known(handoff) then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: full_ev,
+        }] }
+      else if not sender_ok(handoff, from) then
+        Deny { reasons: [Reason {
+          clause: "wrong-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: full_ev,
+        }] }
+      else if not receiver_ok(handoff, to) then
+        Deny { reasons: [Reason {
+          clause: "wrong-receiver",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: full_ev,
+        }] }
+      else {
+        let missing: Option<Text> = match check_base(fields) {
+          Some { value: name } => Some { value: name },
+          None => check_extra(fields, handoff)
+        };
+        match missing {
+          Some { value: name } => Deny { reasons: [Reason {
+            clause: "missing-field",
+            text: "field {name} is missing or blank in handoff {handoff}",
+            evidence: base_ev,
+          }] },
+          None => Allow
+        }
+      }
+    }
+  };

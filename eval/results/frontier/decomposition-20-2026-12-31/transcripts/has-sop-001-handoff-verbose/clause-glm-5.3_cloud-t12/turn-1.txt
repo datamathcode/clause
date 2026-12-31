@@ -1,0 +1,83 @@
+```clause
+lang 2
+program has_sop_001_handoff_verbose
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const route_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class", "handoff", "from", "to"];
+const h6_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule find_field(f: List<Field>, n: Text): Option<Field> =
+  find(f, |x| x.name == n);
+
+rule value_of(f: List<Field>, n: Text): Text =
+  match find_field(f, n) {
+    Some { value: fld } => fld.value,
+    None => "<missing>",
+  };
+
+rule has(f: List<Field>, n: Text): Bool =
+  match find_field(f, n) {
+    Some { value: fld } => fld.value != "",
+    None => false,
+  };
+
+rule ev(n: Text, f: List<Field>, r: Request): Text =
+  if n == "handoff" then "handoff={r.handoff}"
+  else if n == "from" then "from={r.from}"
+  else if n == "to" then "to={r.to}"
+  else "{n}={value_of(f, n)}";
+
+rule declared(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule from_ok(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then from == "ml-research" else from == "cody";
+
+rule to_ok(handoff: Text, to: Text): Bool =
+  to == "default";
+
+rule field_names(handoff: Text): List<Text> =
+  if handoff == "H6" then h6_names else h3_names;
+
+rule first_missing(names: List<Text>, f: List<Field>): Option<Text> =
+  find(names, |n| not has(f, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not declared(handoff) then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: map(route_names, |n| ev(n, fields, r)),
+        }] }
+      else if not from_ok(handoff, from) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: map(route_names, |n| ev(n, fields, r)),
+        }] }
+      else if not to_ok(handoff, to) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: map(route_names, |n| ev(n, fields, r)),
+        }] }
+      else match first_missing(field_names(handoff), fields) {
+        Some { value: missing } =>
+          Deny { reasons: [Reason {
+            clause: "missing-field",
+            text: "handoff {handoff} requires field {missing}",
+            evidence: map(base_names, |n| ev(n, fields, r)),
+          }] },
+        None => Allow,
+      },
+  };
+```

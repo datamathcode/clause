@@ -1,0 +1,73 @@
+```clause
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if risk_class == "question" then
+        Allow
+      else if risk_class == "read_only" then
+        Allow
+      else if risk_class == "change" then
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-required",
+              text: "change by {requested_by} requires approval from founder-ceo",
+              evidence: ["{requested_by}"],
+            } },
+          Some { value: a } =>
+            if a.approver != "founder-ceo" then
+              Deny { reasons: [Reason {
+                clause: "wrong-approver",
+                text: "approval must come from founder-ceo, not {a.approver}",
+                evidence: ["{a.approver}"],
+              }] }
+            else if a.approver == requested_by then
+              Deny { reasons: [Reason {
+                clause: "self-approval",
+                text: "requester {requested_by} may not approve their own change",
+                evidence: ["{requested_by}"],
+              }] }
+            else if a.action != action then
+              Deny { reasons: [Reason {
+                clause: "action-mismatch",
+                text: "approved action {a.action} does not match requested action {action}",
+                evidence: ["{a.action}", "{action}"],
+              }] }
+            else if a.target != target then
+              Deny { reasons: [Reason {
+                clause: "target-mismatch",
+                text: "approved target {a.target} does not match requested target {target}",
+                evidence: ["{a.target}", "{target}"],
+              }] }
+            else
+              Allow
+        }
+      else
+        Deny { reasons: [Reason {
+          clause: "unknown-risk-class",
+          text: "risk class {risk_class} is not declared",
+          evidence: ["{risk_class}"],
+        }] }
+  };
+```

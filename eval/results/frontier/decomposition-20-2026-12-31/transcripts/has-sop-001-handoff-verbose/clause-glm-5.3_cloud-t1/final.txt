@@ -1,0 +1,77 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule field_value(fs: List<Field>, n: Text): Option<Text> =
+  match find(fs, |f| f.name == n) {
+    None => None,
+    Some { value: f } => Some { value: f.value },
+  };
+
+rule ev(fs: List<Field>, n: Text): Text =
+  match field_value(fs, n) {
+    None => "{n}=<missing>",
+    Some { value: v } => if v == "" then "{n}=<missing>" else "{n}={v}",
+  };
+
+rule base_evidence(fs: List<Field>): List<Text> =
+  [ev(fs, "artifact"), ev(fs, "check"), ev(fs, "owner"),
+   ev(fs, "check_time"), ev(fs, "risk_class")];
+
+rule full_evidence(fs: List<Field>, h: Text, f: Text, t: Text): List<Text> =
+  [ev(fs, "artifact"), ev(fs, "check"), ev(fs, "owner"),
+   ev(fs, "check_time"), ev(fs, "risk_class"),
+   "handoff={h}", "from={f}", "to={t}"];
+
+rule required(id: Text): List<Text> =
+  if id == "H3"
+    then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+    else ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule sender_ok(id: Text, f: Text): Bool =
+  if id == "H6" then f == "ml-research" else f == "cody";
+
+rule receiver_ok(id: Text, t: Text): Bool = t == "default";
+
+rule first_missing(fs: List<Field>, names: List<Text>): Option<Text> =
+  find(names, |n| match field_value(fs, n) {
+    None => true,
+    Some { value: v } => v == "",
+  });
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else if not sender_ok(handoff, from) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else if not receiver_ok(handoff, to) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else match first_missing(fields, required(handoff)) {
+        Some { value: n } =>
+          Deny { reasons: [Reason {
+            clause: "field-missing",
+            text: "handoff {handoff} is missing field {n}",
+            evidence: base_evidence(fields),
+          }] },
+        None => Allow,
+      },
+  };

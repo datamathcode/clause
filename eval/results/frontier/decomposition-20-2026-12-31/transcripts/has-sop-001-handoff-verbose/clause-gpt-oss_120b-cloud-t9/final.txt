@@ -1,0 +1,150 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+record Field { name: Text, value: Text }
+
+record HandoffInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>
+}
+
+// Handoff definitions
+rule get_handoff(id: Text): Option<HandoffInfo> =
+  match id {
+    "H6" => Some { value: HandoffInfo {
+      id: "H6",
+      froms: [SeatId("ml-research")],
+      tos: [SeatId("default")],
+      extras: []
+    } },
+    "H3" => Some { value: HandoffInfo {
+      id: "H3",
+      froms: [SeatId("cody")],
+      tos: [SeatId("default")],
+      extras: ["approval"]
+    } },
+    _ => None
+  };
+
+// Base fields (order matters)
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+// Helper: get optional value of a named field
+rule get_field(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => Some { value: f.value },
+    None => None
+  };
+
+// Build evidence entries for a set of required field names
+rule evidence_for(fields: List<Field>, req: List<Text>): List<Text> =
+  map(req, |n|
+    { let v_opt = get_field(fields, n);
+      match v_opt {
+        Some { value: v } =>
+          if v == "" then "{n}=<missing>" else "{n}={v}",
+        None => "{n}=<missing>"
+      }
+    }
+  );
+
+// Main decision rule
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  }
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // Rule 1: unknown handoff id
+      let info_opt = get_handoff(handoff);
+      match info_opt {
+        None => Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff id {handoff} is not declared",
+          evidence: evidence_for(fields, base_fields) ++ [
+            "handoff={handoff}",
+            "from={from}",
+            "to={to}"
+          ]
+        }] },
+        Some { value: info } => {
+          // Rule 2: sender not allowed
+          if not (contains(info.froms, from)) then
+            Deny { reasons: [Reason {
+              clause: "handoff-from",
+              text: "seat {from} may not send handoff {handoff}",
+              evidence: evidence_for(fields, base_fields) ++ [
+                "handoff={handoff}",
+                "from={from}",
+                "to={to}"
+              ]
+            }] }
+          else
+            // Rule 3: receiver not allowed
+            if not (contains(info.tos, to)) then
+              Deny { reasons: [Reason {
+                clause: "handoff-to",
+                text: "seat {to} may not receive handoff {handoff}",
+                evidence: evidence_for(fields, base_fields) ++ [
+                  "handoff={handoff}",
+                  "from={from}",
+                  "to={to}"
+                ]
+              }] }
+            else {
+              // Build full required field list (base + extras)
+              let req_fields = match info.id {
+                "H6" => base_fields,
+                "H3" => base_fields ++ ["approval"],
+                _ => base_fields
+              };
+              // Find first missing or empty field
+              let missing_opt = find(req_fields, |n|
+                match get_field(fields, n) {
+                  Some { value: v } => v == "",
+                  None => true
+                }
+              );
+              match missing_opt {
+                Some { value: miss } => Deny { reasons: [Reason {
+                  clause: miss,
+                  text: "field {miss} missing or empty",
+                  evidence: evidence_for(fields, req_fields) ++ [
+                    "handoff={handoff}",
+                    "from={from}",
+                    "to={to}"
+                  ]
+                }] },
+                None => Allow
+              }
+            }
+        }
+      }
+    }
+  };

@@ -1,0 +1,108 @@
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule requires_approval(risk_class: Text): Bool = risk_class == "change";
+
+rule class_approver(risk_class: Text): Text =
+  if risk_class == "change" then "founder-ceo" else "";
+
+rule check_approval(r: Request, approval: Approval): Verdict =
+  if approval.approver != class_approver(risk_class_of(r)) then
+    Deny { reasons: [Reason {
+      clause: "approval-approver",
+      text: "approval must come from {class_approver(risk_class_of(r))}",
+      evidence: ["{approval.approver}"],
+    }] }
+  else if approval.approver == requester_of(r) then
+    Deny { reasons: [Reason {
+      clause: "approval-self",
+      text: "the approver must not be the requester",
+      evidence: ["{approval.approver}"],
+    }] }
+  else if approval.action != action_of(r) or approval.target != target_of(r) then
+    Deny { reasons: [Reason {
+      clause: "approval-scope",
+      text: "approval must match the request action and target",
+      evidence: ["{approval.action}", "{approval.target}"],
+    }] }
+  else Allow;
+
+rule risk_class_of(r: Request): Text =
+  match r { Change { requested_by, action, target, rollback, risk_class, approval } => risk_class };
+
+rule requester_of(r: Request): Text =
+  match r { Change { requested_by, action, target, rollback, risk_class, approval } => requested_by };
+
+rule action_of(r: Request): Text =
+  match r { Change { requested_by, action, target, rollback, risk_class, approval } => action };
+
+rule target_of(r: Request): Text =
+  match r { Change { requested_by, action, target, rollback, risk_class, approval } => target };
+
+rule decide_change(
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+): Verdict [approval] =
+  if not (risk_class == "question" or risk_class == "read_only" or risk_class == "change") then
+    Deny { reasons: [Reason {
+      clause: "risk-class",
+      text: "risk class {risk_class} is not declared",
+      evidence: ["{risk_class}"],
+    }] }
+  else if not (requires_approval(risk_class)) then
+    Allow
+  else match approval {
+    None => NeedsApproval { reason: Reason {
+      clause: "approval-required",
+      text: "risk class {risk_class} requires approval from founder-ceo",
+      evidence: ["{risk_class}"],
+    } },
+    Some { value } =>
+      if value.approver != "founder-ceo" then
+        Deny { reasons: [Reason {
+          clause: "approval-approver",
+          text: "approval must come from founder-ceo",
+          evidence: ["{value.approver}"],
+        }] }
+      else if value.approver == requested_by then
+        Deny { reasons: [Reason {
+          clause: "approval-self",
+          text: "the approver must not be the requester",
+          evidence: ["{value.approver}"],
+        }] }
+      else if value.action != action or value.target != target then
+        Deny { reasons: [Reason {
+          clause: "approval-scope",
+          text: "approval must match the request action and target",
+          evidence: ["{value.action}", "{value.target}"],
+        }] }
+      else Allow,
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      decide_change(requested_by, action, target, rollback, risk_class, approval),
+  };

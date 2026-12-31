@@ -1,0 +1,84 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule lookup(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name and f.value != "") {
+    Some { value } => Some { value: value.value },
+    None => None,
+  };
+
+rule ev(fields: List<Field>, name: Text): Text =
+  match lookup(fields, name) {
+    Some { value } => "{name}={value}",
+    None => "{name}=<missing>",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [ev(fields, "artifact"),
+   ev(fields, "check"),
+   ev(fields, "owner"),
+   ev(fields, "check_time"),
+   ev(fields, "risk_class")];
+
+rule id_evidence(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): List<Text> =
+  base_evidence(fields) + ["handoff={handoff}", "from={from}", "to={to}"];
+
+rule missing(fields: List<Field>, name: Text): Bool =
+  match lookup(fields, name) {
+    Some { value } => false,
+    None => true,
+  };
+
+rule deny_field(handoff: Text, fields: List<Field>, name: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing required field {name}",
+    evidence: base_evidence(fields),
+  }] };
+
+rule check_fields(handoff: Text, fields: List<Field>, need_approval: Bool): Verdict =
+  if missing(fields, "artifact") then deny_field(handoff, fields, "artifact")
+  else if missing(fields, "check") then deny_field(handoff, fields, "check")
+  else if missing(fields, "owner") then deny_field(handoff, fields, "owner")
+  else if missing(fields, "check_time") then deny_field(handoff, fields, "check_time")
+  else if missing(fields, "risk_class") then deny_field(handoff, fields, "risk_class")
+  else if need_approval and missing(fields, "approval") then deny_field(handoff, fields, "approval")
+  else Allow;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "handoff {handoff} is not declared",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else if handoff == "H6" and from != SeatId("ml-research") then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else if handoff == "H3" and from != SeatId("cody") then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else if to != SeatId("default") then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else check_fields(handoff, fields, handoff == "H3"),
+  };

@@ -1,0 +1,95 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_value(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => if f.value == "" then "<missing>" else f.value,
+    None => "<missing>",
+  };
+
+rule ev(fields: List<Field>, name: Text): Text =
+  "{name}={field_value(fields, name)}";
+
+rule is_missing(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value == "",
+    None => true,
+  };
+
+rule first_missing(fields: List<Field>, names: List<Text>): Option<Text> =
+  find(names, |n| is_missing(fields, n));
+
+rule missing_name(handoff: Text, fields: List<Field>): Option<Text> =
+  match first_missing(fields, base_fields) {
+    Some { value: n } => Some { value: n },
+    None =>
+      if handoff == "H3" then first_missing(fields, ["approval"]) else None,
+  };
+
+rule full_evidence(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): List<Text> =
+  ["handoff={handoff}", "from={from}", "to={to}",
+   ev(fields, "artifact"), ev(fields, "check"), ev(fields, "owner"),
+   ev(fields, "check_time"), ev(fields, "risk_class")];
+
+rule deny_unknown(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-unknown",
+    text: "handoff {handoff} is not declared",
+    evidence: full_evidence(handoff, from, to, fields),
+  }] };
+
+rule deny_from(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: full_evidence(handoff, from, to, fields),
+  }] };
+
+rule deny_to(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: full_evidence(handoff, from, to, fields),
+  }] };
+
+rule deny_missing(handoff: Text, fields: List<Field>, name: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-field-missing",
+    text: "handoff {handoff} is missing required field {name}",
+    evidence: [ev(fields, "artifact"), ev(fields, "check"), ev(fields, "owner"),
+               ev(fields, "check_time"), ev(fields, "risk_class")],
+  }] };
+
+rule from_ok(handoff: Text, from: SeatId): Bool =
+  (handoff == "H6" and from == SeatId("ml-research")) or
+  (handoff == "H3" and from == SeatId("cody"));
+
+rule to_ok(handoff: Text, to: SeatId): Bool =
+  (handoff == "H6" and to == SeatId("default")) or
+  (handoff == "H3" and to == SeatId("default"));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        deny_unknown(handoff, from, to, fields)
+      else if not (from_ok(handoff, from)) then
+        deny_from(handoff, from, to, fields)
+      else if not (to_ok(handoff, to)) then
+        deny_to(handoff, from, to, fields)
+      else
+        match missing_name(handoff, fields) {
+          Some { value: n } => deny_missing(handoff, fields, n),
+          None => Allow,
+        },
+  };

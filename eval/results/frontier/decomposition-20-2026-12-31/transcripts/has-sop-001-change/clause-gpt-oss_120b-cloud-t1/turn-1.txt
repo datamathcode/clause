@@ -1,0 +1,124 @@
+```clause
+lang 2
+program has_sop_001_change
+
+// Brands for seats
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Approval record
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+// Request enum
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+// Risk class data
+record RiskInfo {
+  id: Text,
+  requires_approval: Bool,
+  approver: Option<SeatId>,
+}
+
+// Fixed risk classes
+const risks: List<RiskInfo> = [
+  RiskInfo { id: "question", requires_approval: false, approver: None },
+  RiskInfo { id: "read_only", requires_approval: false, approver: None },
+  RiskInfo { id: "change", requires_approval: true, approver: Some { value: SeatId("founder-ceo") } },
+];
+
+// Helper to find risk info
+rule find_risk(class: Text): Option<RiskInfo> =
+  find(risks, |r| r.id == class);
+
+// Helper to build a deny reason
+rule deny_reason(clause: Text, text: Text, evidence: List<Text>): Reason =
+  Reason { clause = clause, text = text, evidence = evidence };
+
+// Main decision rule
+export rule decide(r: Request): Verdict [approval] =
+  // 1. find risk class
+  match find_risk(r.risk_class) {
+    Some { value: risk } => {
+      // 2. if no approval required, allow
+      if not risk.requires_approval then Allow
+      else {
+        // 3. approval must be present
+        match r.approval {
+          None => NeedsApproval {
+            reason = Reason {
+              clause = "needs-approval",
+              text = "approval required from {risk.approver}",
+              evidence = [ "{risk.approver}" ],
+            },
+          },
+          Some { value: appr } => {
+            // 4. approver must match required approver
+            match risk.approver {
+              Some { value: req_approver } =>
+                if appr.approver != req_approver then
+                  Deny {
+                    reasons = [
+                      deny_reason(
+                        "approver-mismatch",
+                        "approver {appr.approver} does not match required {req_approver}",
+                        [ "{appr.approver}", "{req_approver}" ]
+                      )
+                    ]
+                  }
+                else {
+                  // 5. approver must not be requester
+                  if appr.approver == r.requested_by then
+                    Deny {
+                      reasons = [
+                        deny_reason(
+                          "approver-self",
+                          "approver {appr.approver} cannot be the requester",
+                          [ "{appr.approver}" ]
+                        )
+                      ]
+                    }
+                  else {
+                    // 6. action and target must match
+                    if appr.action != r.action or appr.target != r.target then
+                      Deny {
+                        reasons = [
+                          deny_reason(
+                            "approval-mismatch",
+                            "approval details do not match request",
+                            [ "{appr.action}", "{r.action}", "{appr.target}", "{r.target}" ]
+                          )
+                        ]
+                      }
+                    else Allow
+                  }
+                },
+              None => Allow // should not happen for classes requiring approval
+            }
+          },
+        }
+      }
+    },
+    None => Deny {
+      reasons = [
+        deny_reason(
+          "unknown-risk",
+          "risk class {r.risk_class} is not declared",
+          [ "{r.risk_class}" ]
+        )
+      ]
+    },
+  };
+```

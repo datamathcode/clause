@@ -1,0 +1,119 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule has(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    None => false,
+    Some { value: f } => f.value != "",
+  };
+
+rule field_text(fields: List<Field>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    None => "<missing>",
+    Some { value: f } => if f.value == "" then "<missing>" else f.value,
+  };
+
+rule evidence_for(fields: List<Field>, name: Text): Text =
+  "{name}={field_text(fields, name)}";
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [
+    evidence_for(fields, "artifact"),
+    evidence_for(fields, "check"),
+    evidence_for(fields, "owner"),
+    evidence_for(fields, "check_time"),
+    evidence_for(fields, "risk_class"),
+  ];
+
+rule id_evidence(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): List<Text> =
+  [
+    "handoff={handoff}",
+    "from={from}",
+    "to={to}",
+    evidence_for(fields, "artifact"),
+    evidence_for(fields, "check"),
+    evidence_for(fields, "owner"),
+    evidence_for(fields, "check_time"),
+    evidence_for(fields, "risk_class"),
+  ];
+
+rule missing_base(fields: List<Field>): Option<Text> =
+  if not (has(fields, "artifact")) then Some { value: "artifact" }
+  else if not (has(fields, "check")) then Some { value: "check" }
+  else if not (has(fields, "owner")) then Some { value: "owner" }
+  else if not (has(fields, "check_time")) then Some { value: "check_time" }
+  else if not (has(fields, "risk_class")) then Some { value: "risk_class" }
+  else None;
+
+rule missing_h6(fields: List<Field>): Option<Text> =
+  missing_base(fields);
+
+rule missing_h3(fields: List<Field>): Option<Text> =
+  match missing_base(fields) {
+    Some { value: m } => Some { value: m },
+    None => if not (has(fields, "approval")) then Some { value: "approval" } else None,
+  };
+
+rule check_h6(fields: List<Field>): Verdict =
+  match missing_h6(fields) {
+    None => Allow,
+    Some { value: m } => Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "missing or blank handoff field {m}",
+      evidence: base_evidence(fields),
+    }] },
+  };
+
+rule check_h3(fields: List<Field>): Verdict =
+  match missing_h3(fields) {
+    None => Allow,
+    Some { value: m } => Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "missing or blank handoff field {m}",
+      evidence: base_evidence(fields),
+    }] },
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from == SeatId("ml-research") then
+          if to == SeatId("default") then check_h6(fields)
+          else Deny { reasons: [Reason {
+            clause: "bad-receiver",
+            text: "seat {to} may not receive handoff {handoff}",
+            evidence: id_evidence(handoff, from, to, fields),
+          }] }
+        else Deny { reasons: [Reason {
+          clause: "bad-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else if handoff == "H3" then
+        if from == SeatId("cody") then
+          if to == SeatId("default") then check_h3(fields)
+          else Deny { reasons: [Reason {
+            clause: "bad-receiver",
+            text: "seat {to} may not receive handoff {handoff}",
+            evidence: id_evidence(handoff, from, to, fields),
+          }] }
+        else Deny { reasons: [Reason {
+          clause: "bad-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: id_evidence(handoff, from, to, fields),
+        }] }
+      else Deny { reasons: [Reason {
+        clause: "unknown-handoff",
+        text: "handoff {handoff} is not declared",
+        evidence: id_evidence(handoff, from, to, fields),
+      }] },
+  };

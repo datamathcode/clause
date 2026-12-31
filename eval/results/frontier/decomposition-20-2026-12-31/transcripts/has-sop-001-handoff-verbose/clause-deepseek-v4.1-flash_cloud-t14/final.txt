@@ -1,0 +1,105 @@
+lang 2
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+rule known_handoff(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule sender_ok(handoff: Text, from: SeatId): Bool =
+  if handoff == "H6" then from == SeatId("ml-research")
+  else if handoff == "H3" then from == SeatId("cody")
+  else false;
+
+rule receiver_ok(handoff: Text, to: SeatId): Bool =
+  if handoff == "H6" then to == SeatId("default")
+  else if handoff == "H3" then to == SeatId("default")
+  else false;
+
+rule field_is_blank(fields: List<Field>, name: Text): Bool =
+  match find(fields, |field| field.name == name) {
+    None => true,
+    Some { value: found } => len(found.value) == 0,
+  };
+
+rule field_text(fields: List<Field>, name: Text): Text =
+  match find(fields, |field| field.name == name) {
+    None => "<missing>",
+    Some { value: found } => if len(found.value) == 0 then "<missing>" else found.value,
+  };
+
+rule base_entry(name: Text, fields: List<Field>): Text =
+  "{name}={field_text(fields, name)}";
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [
+    base_entry("artifact", fields),
+    base_entry("check", fields),
+    base_entry("owner", fields),
+    base_entry("check_time", fields),
+    base_entry("risk_class", fields)
+  ];
+
+rule full_evidence(fields: List<Field>, handoff: Text, from: SeatId, to: SeatId): List<Text> =
+  [
+    base_entry("artifact", fields),
+    base_entry("check", fields),
+    base_entry("owner", fields),
+    base_entry("check_time", fields),
+    base_entry("risk_class", fields),
+    "handoff={handoff}",
+    "from={from}",
+    "to={to}"
+  ];
+
+rule first_missing(fields: List<Field>, handoff: Text): Option<Text> =
+  if field_is_blank(fields, "artifact") then Some { value: "artifact" }
+  else if field_is_blank(fields, "check") then Some { value: "check" }
+  else if field_is_blank(fields, "owner") then Some { value: "owner" }
+  else if field_is_blank(fields, "check_time") then Some { value: "check_time" }
+  else if field_is_blank(fields, "risk_class") then Some { value: "risk_class" }
+  else if handoff == "H3" then
+    if field_is_blank(fields, "approval") then Some { value: "approval" } else None
+  else None;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (known_handoff(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "unknown handoff {handoff}",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: full_evidence(fields, handoff, from, to),
+        }] }
+      else
+        match first_missing(fields, handoff) {
+          Some { value: missing } =>
+            Deny { reasons: [Reason {
+              clause: "missing-field",
+              text: "missing required field {missing}",
+              evidence: base_evidence(fields),
+            }] },
+          None => Allow,
+        },
+  };

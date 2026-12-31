@@ -1,0 +1,89 @@
+```clause
+lang 1
+program has_sop_001_handoff_verbose
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+rule lookup(fields: List<Field>, name: Text): Option<Text> =
+  match find(fields, |f| f.name == name) {
+    Some { value } =>
+      if value.value == "" then None else Some { value: value.value },
+    None => None,
+  };
+
+rule ev(name: Text, v: Option<Text>): Text =
+  match v {
+    Some { value } => "{name}={value}",
+    None => "{name}=<missing>",
+  };
+
+rule base_evidence(fields: List<Field>): List<Text> =
+  [ev("artifact", lookup(fields, "artifact")),
+   ev("check", lookup(fields, "check")),
+   ev("owner", lookup(fields, "owner")),
+   ev("check_time", lookup(fields, "check_time")),
+   ev("risk_class", lookup(fields, "risk_class"))];
+
+rule full_evidence(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>): List<Text> =
+  [ev("artifact", lookup(fields, "artifact")),
+   ev("check", lookup(fields, "check")),
+   ev("owner", lookup(fields, "owner")),
+   ev("check_time", lookup(fields, "check_time")),
+   ev("risk_class", lookup(fields, "risk_class")),
+   "handoff={handoff}",
+   "from={from}",
+   "to={to}"];
+
+rule first_missing(fields: List<Field>, names: List<Text>): Option<Text> =
+  find(names, |n| match lookup(fields, n) {
+    Some { value: _ } => false,
+    None => true,
+  });
+
+rule check_handoff(handoff: Text, from: SeatId, to: SeatId, fields: List<Field>, want_from: SeatId, want_to: SeatId, required: List<Text>): Verdict =
+  if from != want_from then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {from} may not send handoff {handoff}",
+      evidence: full_evidence(handoff, from, to, fields),
+    }] }
+  else if to != want_to then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {to} may not receive handoff {handoff}",
+      evidence: full_evidence(handoff, from, to, fields),
+    }] }
+  else
+    match first_missing(fields, required) {
+      Some { value } =>
+        Deny { reasons: [Reason {
+          clause: "handoff-field",
+          text: "handoff {handoff} is missing field {value}",
+          evidence: base_evidence(fields),
+        }] },
+      None => Allow,
+    };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        check_handoff(handoff, from, to, fields, SeatId("ml-research"), SeatId("default"),
+          ["artifact", "check", "owner", "check_time", "risk_class"])
+      else if handoff == "H3" then
+        check_handoff(handoff, from, to, fields, SeatId("cody"), SeatId("default"),
+          ["artifact", "check", "owner", "check_time", "risk_class", "approval"])
+      else
+        Deny { reasons: [Reason {
+          clause: "handoff-id",
+          text: "unknown handoff {handoff}",
+          evidence: full_evidence(handoff, from, to, fields),
+        }] },
+  };
+```

@@ -1,0 +1,98 @@
+lang 2
+program has_sop_001_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: SeatId,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+rule class_of(id: Text): Option<RiskClass> =
+  if id == "question" then Some { value: Question }
+  else if id == "read_only" then Some { value: ReadOnly }
+  else if id == "change" then Some { value: Change }
+  else None;
+
+rule approver_of(c: RiskClass): Option<SeatId> =
+  match c {
+    Question => None,
+    ReadOnly => None,
+    Change => Some { value: SeatId("founder-ceo") },
+  };
+
+rule needs_approval(c: RiskClass): Bool =
+  match c {
+    Question => false,
+    ReadOnly => false,
+    Change => true,
+  };
+
+rule deny_one(clause_id: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: evidence }] };
+
+rule escalate(approver: SeatId, action: Text, target: Text): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "approval-required",
+    text: "risk class `change` requires approval by {approver}",
+    evidence: ["action: {action}", "target: {target}"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      match class_of(risk_class) {
+        None => deny_one("unknown-risk-class",
+          "risk class {risk_class} is not declared",
+          ["risk_class: {risk_class}"]),
+        Some { value: c } =>
+          if not (needs_approval(c)) then Allow
+          else match approval {
+            None => match approver_of(c) {
+              None => Allow,
+              Some { value: a } => escalate(a, action, target),
+            },
+            Some { value: ap } =>
+              match approver_of(c) {
+                None => Allow,
+                Some { value: a } =>
+                  if ap.approver != a then
+                    deny_one("wrong-approver",
+                      "approval must come from {a}, but came from {ap.approver}",
+                      ["approver: {ap.approver}", "required: {a}"])
+                  else if ap.approver == requested_by then
+                    deny_one("self-approval",
+                      "seat {requested_by} may not approve its own change",
+                      ["approver: {ap.approver}", "requested_by: {requested_by}"])
+                  else if ap.action != action then
+                    deny_one("approval-mismatch",
+                      "approval action does not match the request",
+                      ["approval action: {ap.action}", "request action: {action}"])
+                  else if ap.target != target then
+                    deny_one("approval-mismatch",
+                      "approval target does not match the request",
+                      ["approval target: {ap.target}", "request target: {target}"])
+                  else Allow,
+              },
+          },
+      },
+  };

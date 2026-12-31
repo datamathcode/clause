@@ -1,0 +1,54 @@
+```clause
+lang 2
+program has_sop_001_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+enum Request {
+  Change {
+    requested_by: Text,
+    action: Text,
+    target: Text,
+    rollback: Text,
+    risk_class: Text,
+    approval: Option<Approval>,
+  },
+}
+
+const declared_classes: List<Text> = ["question", "read_only", "change"];
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      if not (contains(declared_classes, risk_class)) then
+        deny_with("risk-class-undeclared", "risk class {risk_class} is not declared", ["{risk_class}"])
+      else if risk_class != "change" then
+        Allow
+      else
+        match approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-required",
+              text: "risk class change requires approval from founder-ceo",
+              evidence: ["founder-ceo"],
+            } },
+          Some { value } =>
+            if value.approver != "founder-ceo" then
+              deny_with("wrong-approver", "approval must come from founder-ceo", ["{value.approver}"])
+            else if value.approver == requested_by then
+              deny_with("self-approval", "the approver must not be the requester", ["{requested_by}"])
+            else if value.action != action or value.target != target then
+              deny_with("approval-mismatch", "approval action and target must match the request", [action, target])
+            else
+              Allow,
+        },
+  };
+```
