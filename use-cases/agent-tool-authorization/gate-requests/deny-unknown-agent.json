@@ -1,0 +1,15 @@
+{
+  "kind": "ToolCall",
+  "agent": "intern-agent",
+  "tool": "repo.read",
+  "environment": {
+    "kind": "Staging"
+  },
+  "scope": {
+    "kind": "Read"
+  },
+  "data_class": {
+    "kind": "Internal"
+  },
+  "grant": null
+}

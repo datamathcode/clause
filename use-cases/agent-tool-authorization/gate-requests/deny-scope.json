@@ -1,0 +1,27 @@
+{
+  "kind": "ToolCall",
+  "agent": "build-agent",
+  "tool": "repo.read",
+  "environment": {
+    "kind": "Staging"
+  },
+  "scope": {
+    "kind": "Write"
+  },
+  "data_class": {
+    "kind": "Internal"
+  },
+  "grant": {
+    "tools": [
+      "repo.read"
+    ],
+    "scopes": [
+      {
+        "kind": "Read"
+      }
+    ],
+    "max_class": {
+      "kind": "Internal"
+    }
+  }
+}
