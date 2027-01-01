@@ -1,0 +1,68 @@
+lang 2
+program has_sop_001_handoff_record
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule handoff_declared(h: Text): Bool =
+  h == "H6" or h == "H3";
+
+rule sender_ok(h: Text, from: Text): Bool =
+  if h == "H6" then from == "ml-research"
+  else if h == "H3" then from == "cody"
+  else false;
+
+rule receiver_ok(h: Text, to: Text): Bool =
+  if h == "H6" then to == "default"
+  else if h == "H3" then to == "default"
+  else false;
+
+rule has_nonempty_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  has_nonempty_field(fields, "artifact") and
+  has_nonempty_field(fields, "check") and
+  has_nonempty_field(fields, "owner") and
+  has_nonempty_field(fields, "check_time") and
+  has_nonempty_field(fields, "risk_class");
+
+rule required_fields_ok(h: Text, fields: List<Field>): Bool =
+  base_fields_ok(fields) and
+  (if h == "H3" then has_nonempty_field(fields, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  if not (handoff_declared(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "rule-handoff-id",
+      text: "handoff id is not declared",
+      evidence: [],
+    }] }
+  else if not (sender_ok(r.handoff, r.from)) then
+    Deny { reasons: [Reason {
+      clause: "rule-sender",
+      text: "sender is not permitted for this handoff",
+      evidence: [],
+    }] }
+  else if not (receiver_ok(r.handoff, r.to)) then
+    Deny { reasons: [Reason {
+      clause: "rule-receiver",
+      text: "receiver is not permitted for this handoff",
+      evidence: [],
+    }] }
+  else if not (required_fields_ok(r.handoff, r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "rule-fields",
+      text: "a required field is missing or empty",
+      evidence: [],
+    }] }
+  else Allow;

@@ -1,0 +1,62 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const declared_risk_classes: List<Text> = ["question", "read_only", "change"];
+const no_approval_classes: List<Text> = ["question", "read_only"];
+const change_approver: Text = "founder-ceo";
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (contains(declared_risk_classes, r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if contains(no_approval_classes, r.risk_class) then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "change requires approval by {change_approver}",
+          evidence: ["{change_approver}"],
+        } },
+      Some { value } =>
+        if value.approver != change_approver then
+          Deny { reasons: [Reason {
+            clause: "wrong-approver",
+            text: "change requires approval by {change_approver}, got {value.approver}",
+            evidence: ["{value.approver}"],
+          }] }
+        else if value.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "approver-is-requester",
+            text: "approver {value.approver} must not be the requester",
+            evidence: ["{r.requested_by}"],
+          }] }
+        else if not (value.action == r.action and value.target == r.target) then
+          Deny { reasons: [Reason {
+            clause: "approval-mismatch",
+            text: "approval action and target must match the request",
+            evidence: ["{value.action}", "{value.target}"],
+          }] }
+        else
+          Allow,
+    };

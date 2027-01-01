@@ -1,0 +1,71 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+// basic types
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+// Reason and Verdict are from the prelude
+
+// rule 1: handoff must be known
+rule handoff_known(r: Request): Bool =
+  r.handoff == "H6" or r.handoff == "H3";
+
+// rule 2: sender must be allowed for the handoff
+rule sender_allowed(r: Request): Bool =
+  match r.handoff {
+    "H6" => r.from == "ml-research",
+    "H3" => r.from == "cody",
+    _    => false,
+  };
+
+// rule 3: receiver must be allowed for the handoff
+rule receiver_allowed(r: Request): Bool =
+  match r.handoff {
+    "H6" => r.to == "default",
+    "H3" => r.to == "default",
+    _    => false,
+  };
+
+// rule 4: required fields must be present with non‑empty values
+rule required_fields(r: Request): Bool =
+  let req = match r.handoff {
+    "H6" => ["artifact","check","owner","check_time","risk_class"],
+    "H3" => ["artifact","check","owner","check_time","risk_class","approval"],
+    _    => [],
+  } in
+  all(req, |name|
+    any(r.fields, |f|
+      f.name == name and f.value != ""
+    )
+  );
+
+// helper to build a denial reason
+rule deny_reason(clause: Text, text: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: clause,
+    text: text,
+    evidence: [],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  if not handoff_known(r) then
+    deny_reason("rule1", "unknown handoff id")
+  else if not sender_allowed(r) then
+    deny_reason("rule2", "sender not allowed for this handoff")
+  else if not receiver_allowed(r) then
+    deny_reason("rule3", "receiver not allowed for this handoff")
+  else if not required_fields(r) then
+    deny_reason("rule4", "missing or empty required field")
+  else Allow;
+```

@@ -1,0 +1,58 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule class_declared(risk_class: Text): Bool =
+  risk_class == "question" or risk_class == "read_only" or risk_class == "change";
+
+rule class_approver(risk_class: Text): Text =
+  if risk_class == "change" then "founder-ceo" else "";
+
+rule requires_approval(risk_class: Text): Bool =
+  risk_class == "change";
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule check_approval(r: Request, approver: Text, a: Approval): Verdict =
+  if a.approver != approver then
+    deny_with("wrong-approver", "approval must come from {approver}", ["{a.approver}"])
+  else if a.approver == r.requested_by then
+    deny_with("self-approval", "the approver must not be the requester", ["{a.approver}"])
+  else if a.action != r.action or a.target != r.target then
+    deny_with("approval-mismatch", "approval action and target must match the request", [a.action, a.target])
+  else Allow;
+
+rule decide_approved(r: Request, approver: Text): Verdict [approval] =
+  match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "approval-required",
+        text: "risk class {r.risk_class} requires approval from {approver}",
+        evidence: ["{approver}"],
+      } },
+    Some { value } => check_approval(r, approver, value),
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (class_declared(r.risk_class)) then
+    deny_with("unknown-risk-class", "risk class {r.risk_class} is not declared", ["{r.risk_class}"])
+  else if not (requires_approval(r.risk_class)) then
+    Allow
+  else
+    decide_approved(r, class_approver(r.risk_class));

@@ -1,0 +1,83 @@
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+rule classify(rc: Text): Option<RiskClass> =
+  if rc == "question" then Some { value: Question }
+  else if rc == "read_only" then Some { value: ReadOnly }
+  else if rc == "change" then Some { value: Change }
+  else None;
+
+rule needs_approval(rc: RiskClass): Bool =
+  match rc {
+    Question => false,
+    ReadOnly => false,
+    Change => true,
+  };
+
+rule approver_of(rc: RiskClass): SeatId =
+  match rc {
+    Question => SeatId("founder-ceo"),
+    ReadOnly => SeatId("founder-ceo"),
+    Change => SeatId("founder-ceo"),
+  };
+
+rule deny_one(clause_id: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: evidence }] };
+
+rule check_approval(r: Request): Verdict =
+  match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "needs-approval",
+        text: "risk class {r.risk_class} requires approval by {approver_of(Change)}",
+        evidence: ["{r.risk_class}"],
+      } },
+    Some { value: ap } =>
+      if ap.approver != approver_of(Change) then
+        deny_one("wrong-approver",
+          "approver {ap.approver} is not the required approver {approver_of(Change)}",
+          ["{ap.approver}"])
+      else if ap.approver == r.requested_by then
+        deny_one("self-approval",
+          "approver {ap.approver} may not approve their own request",
+          ["{ap.approver}"])
+      else if ap.action != r.action or ap.target != r.target then
+        deny_one("approval-mismatch",
+          "approval does not match the request",
+          ["{ap.action}", "{ap.target}", "{r.action}", "{r.target}"])
+      else Allow,
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  match classify(r.risk_class) {
+    None =>
+      deny_one("unknown-risk-class",
+        "risk class {r.risk_class} is not declared",
+        ["{r.risk_class}"]),
+    Some { value: rc } =>
+      if not (needs_approval(rc)) then Allow else check_approval(r),
+  };

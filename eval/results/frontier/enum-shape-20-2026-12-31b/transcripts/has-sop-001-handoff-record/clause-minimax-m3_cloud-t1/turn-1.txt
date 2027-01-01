@@ -1,0 +1,94 @@
+Looking at this contract, I need to:
+1. Validate the handoff ID is H6 or H3
+2. Check sender/receiver match the handoff's definition
+3. Verify all required fields (base + extras) are present with non-empty values
+4. Return Allow or Deny with appropriately named reason clauses
+
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule is_known_handoff(h: Text): Bool = h == "H6" or h == "H3";
+
+rule sender_for(h: Text): Text =
+  if h == "H6" then "ml-research"
+  else if h == "H3" then "cody"
+  else "";
+
+rule receiver_for(h: Text): Text =
+  if h == "H6" then "default"
+  else if h == "H3" then "default"
+  else "";
+
+rule extras_for(h: Text): List<Text> =
+  if h == "H6" then []
+  else if h == "H3" then ["approval"]
+  else [];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule missing_in(fields: List<Field>, names: List<Text>): List<Text> =
+  filter(names, |n| not has_field(fields, n));
+
+rule deny_unknown_handoff(h: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-handoff",
+    text: "handoff {h} is not declared",
+    evidence: ["{h}"],
+  }] };
+
+rule deny_invalid_sender(from: Text, h: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "invalid-sender",
+    text: "from {from} is not the sender of {h}",
+    evidence: ["{from}", "{h}"],
+  }] };
+
+rule deny_invalid_receiver(to: Text, h: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "invalid-receiver",
+    text: "to {to} is not the receiver of {h}",
+    evidence: ["{to}", "{h}"],
+  }] };
+
+rule deny_missing_field(missing: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "missing-field",
+    text: "missing required fields",
+    evidence: missing,
+  }] };
+
+rule check_fields(fields: List<Field>, base: List<Text>, extras: List<Text>): Verdict =
+  { let base_missing: List<Text> = missing_in(fields, base);
+    let extra_missing: List<Text> = missing_in(fields, extras);
+    if len(base_missing) > 0 then
+      deny_missing_field(base_missing)
+    else
+      if len(extra_missing) > 0 then
+        deny_missing_field(extra_missing)
+      else Allow };
+
+export rule decide(r: Request): Verdict =
+  if not is_known_handoff(r.handoff) then
+    deny_unknown_handoff(r.handoff)
+  else
+    if r.from != sender_for(r.handoff) then
+      deny_invalid_sender(r.from, r.handoff)
+    else
+      if r.to != receiver_for(r.handoff) then
+        deny_invalid_receiver(r.to, r.handoff)
+      else
+        check_fields(r.fields, base_fields, extras_for(r.handoff));
+```

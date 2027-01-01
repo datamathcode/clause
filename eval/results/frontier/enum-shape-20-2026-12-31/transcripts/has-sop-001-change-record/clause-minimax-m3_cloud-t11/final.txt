@@ -1,0 +1,69 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule known_class(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule class_requires_approval(rc: Text): Bool =
+  rc == "change";
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (known_class(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: [r.risk_class],
+    }] }
+  else if not (class_requires_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None => NeedsApproval { reason: Reason {
+        clause: "needs-approval",
+        text: "this change requires approval from founder-ceo",
+        evidence: [r.action, r.target],
+      } },
+      Some { value: a } =>
+        if a.approver != "founder-ceo" then
+          Deny { reasons: [Reason {
+            clause: "wrong-approver",
+            text: "approver must be founder-ceo for risk class change",
+            evidence: [a.approver],
+          }] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "approver cannot be the requester",
+            evidence: [a.approver],
+          }] }
+        else if a.action != r.action then
+          Deny { reasons: [Reason {
+            clause: "action-mismatch",
+            text: "approval action does not match request",
+            evidence: [a.action, r.action],
+          }] }
+        else if a.target != r.target then
+          Deny { reasons: [Reason {
+            clause: "target-mismatch",
+            text: "approval target does not match request",
+            evidence: [a.target, r.target],
+          }] }
+        else
+          Allow,
+    };

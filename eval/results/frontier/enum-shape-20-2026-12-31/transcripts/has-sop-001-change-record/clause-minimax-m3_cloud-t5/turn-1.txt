@@ -1,0 +1,77 @@
+The contract validates a change request against HAS-SOP-001: it checks the risk class is declared, allows non-change classes, requires approval for changes, and verifies the approval's approver, identity, action, and target.
+
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type RiskClass = Text(pat: "^(question|read_only|change)$");
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule is_change(rc: RiskClass): Bool = rc == RiskClass("change");
+
+rule approver_for(rc: RiskClass): Text =
+  if rc == RiskClass("change") then "founder-ceo" else "";
+
+rule deny_unknown_class(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-risk-class",
+    text: "risk class is not declared",
+    evidence: [],
+  }] };
+
+rule deny_wrong_approver(expected: Text, actual: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "wrong-approver",
+    text: "approver {actual} is not the required approver {expected}",
+    evidence: ["{actual}"],
+  }] };
+
+rule deny_self_approval(approver: Text, requester: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "self-approval",
+    text: "approver {approver} is the requester {requester}",
+    evidence: ["{approver}"],
+  }] };
+
+rule deny_mismatch(field: Text, approval_val: Text, request_val: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "approval-mismatch",
+    text: "approval {field} {approval_val} does not match request {field} {request_val}",
+    evidence: ["{approval_val}"],
+  }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match try RiskClass(r.risk_class) {
+    None => deny_unknown_class(),
+    Some { value: rc } =>
+      if not (is_change(rc)) then Allow
+      else match r.approval {
+        None => NeedsApproval { reason: Reason {
+          clause: "needs-change-approval",
+          text: "change requires approval from {approver_for(rc)}",
+          evidence: ["{approver_for(rc)}"],
+        } },
+        Some { value: a } =>
+          if a.approver != approver_for(rc) then deny_wrong_approver(approver_for(rc), a.approver)
+          else if a.approver == r.requested_by then deny_self_approval(a.approver, r.requested_by)
+          else if a.action != r.action then deny_mismatch("action", a.action, r.action)
+          else if a.target != r.target then deny_mismatch("target", a.target, r.target)
+          else Allow,
+      },
+  };
+```

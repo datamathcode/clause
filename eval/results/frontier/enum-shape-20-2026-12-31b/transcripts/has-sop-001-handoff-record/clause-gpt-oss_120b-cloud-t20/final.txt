@@ -1,0 +1,111 @@
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+// fixed data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+enum HandoffInfo {
+  H6 {
+    senders: List<SeatId>,
+    receivers: List<SeatId>,
+    extra: List<Text>,
+  },
+  H3 {
+    senders: List<SeatId>,
+    receivers: List<SeatId>,
+    extra: List<Text>,
+  },
+}
+
+// handoff definitions
+const handoff_defs: List<HandoffInfo> = [
+  H6 {
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: [],
+  },
+  H3 {
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: [Text("approval")],
+  }
+];
+
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoff_defs, |h| match h {
+    H6 { handoff: _ } => id == "H6",
+    H3 { handoff: _ } => id == "H3",
+  });
+
+rule deny_with(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: clause,
+    text: text,
+    evidence: evidence,
+  }] };
+
+rule base_field_names: List<Text> = [
+  Text("artifact"),
+  Text("check"),
+  Text("owner"),
+  Text("check_time"),
+  Text("risk_class")
+];
+
+rule check_fields(req: Request, extra: List<Text>): Bool =
+  let required = base_field_names ++ extra;
+  all(required, |name|
+    any(req.fields, |f|
+      f.name == name and f.value != ""
+    )
+  );
+
+export rule decide(r: Request): Verdict =
+  match find_handoff(r.handoff) {
+    Some { value: info } => {
+      if not (contains(info.senders, r.from)) then
+        deny_with(
+          "hand-off-from",
+          "sender {from} not allowed for handoff {handoff}",
+          ["{from}"]
+        )
+      else if not (contains(info.receivers, r.to)) then
+        deny_with(
+          "hand-off-to",
+          "receiver {to} not allowed for handoff {handoff}",
+          ["{to}"]
+        )
+      else if not (check_fields(r, info.extra)) then
+        deny_with(
+          "hand-off-fields",
+          "missing or empty required fields for handoff {handoff}",
+          []
+        )
+      else Allow
+    },
+    None => deny_with(
+      "hand-off-id",
+      "unknown handoff id {handoff}",
+      ["{handoff}"]
+    )
+  };

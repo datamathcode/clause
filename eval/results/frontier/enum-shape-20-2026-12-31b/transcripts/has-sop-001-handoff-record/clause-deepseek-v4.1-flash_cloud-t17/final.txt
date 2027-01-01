@@ -1,0 +1,70 @@
+lang 2
+program has_sop_001_handoff_record
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule fields_ok(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |name| field_ok(fields, name));
+
+export rule decide(r: Request): Verdict =
+  if r.handoff != "H6" and r.handoff != "H3" then
+    Deny { reasons: [Reason {
+      clause: "undeclared-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      Deny { reasons: [Reason {
+        clause: "handoff-sender",
+        text: "handoff {r.handoff} may not be sent from {r.from}",
+        evidence: ["{r.handoff}", "{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "handoff-receiver",
+        text: "handoff {r.handoff} may not be sent to {r.to}",
+        evidence: ["{r.handoff}", "{r.to}"],
+      }] }
+    else if not (fields_ok(r.fields, base_fields)) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff {r.handoff} is missing a required field or has an empty value",
+        evidence: ["{r.handoff}"],
+      }] }
+    else Allow
+  else
+    if r.from != "cody" then
+      Deny { reasons: [Reason {
+        clause: "handoff-sender",
+        text: "handoff {r.handoff} may not be sent from {r.from}",
+        evidence: ["{r.handoff}", "{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "handoff-receiver",
+        text: "handoff {r.handoff} may not be sent to {r.to}",
+        evidence: ["{r.handoff}", "{r.to}"],
+      }] }
+    else if not (fields_ok(r.fields, base_fields) and field_ok(r.fields, "approval")) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff {r.handoff} is missing a required field or has an empty value",
+        evidence: ["{r.handoff}"],
+      }] }
+    else Allow;

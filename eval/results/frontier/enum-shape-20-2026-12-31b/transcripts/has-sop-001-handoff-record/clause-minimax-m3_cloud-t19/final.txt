@@ -1,0 +1,81 @@
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule sender_for(h: Text): Option<SeatId> =
+  if h == "H6" then Some { value: SeatId("ml-research") }
+  else if h == "H3" then Some { value: SeatId("cody") }
+  else None;
+
+rule receiver_for(h: Text): Option<SeatId> =
+  if h == "H6" then Some { value: SeatId("default") }
+  else if h == "H3" then Some { value: SeatId("default") }
+  else None;
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule missing_field(fields: List<Field>, h: Text): Option<Text> =
+  if not (has_field(fields, "artifact")) then Some { value: "artifact" }
+  else if not (has_field(fields, "check")) then Some { value: "check" }
+  else if not (has_field(fields, "owner")) then Some { value: "owner" }
+  else if not (has_field(fields, "check_time")) then Some { value: "check_time" }
+  else if not (has_field(fields, "risk_class")) then Some { value: "risk_class" }
+  else if h == "H3" and not (has_field(fields, "approval")) then Some { value: "approval" }
+  else None;
+
+rule deny_unknown_handoff(): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-handoff",
+    text: "handoff id is not declared",
+    evidence: [],
+  }] };
+
+rule deny_bad_sender(h: Text, from: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "bad-sender",
+    text: "seat {from} may not send handoff {h}",
+    evidence: ["{from}"],
+  }] };
+
+rule deny_bad_receiver(h: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "bad-receiver",
+    text: "seat {to} may not receive handoff {h}",
+    evidence: ["{to}"],
+  }] };
+
+rule deny_missing_field(name: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "missing-field",
+    text: "field {name} is missing or empty",
+    evidence: ["{name}"],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match sender_for(r.handoff) {
+    None => deny_unknown_handoff(),
+    Some { value: expected_from } =>
+      if r.from != "{expected_from}" then
+        deny_bad_sender(r.handoff, r.from)
+      else match receiver_for(r.handoff) {
+        None => deny_unknown_handoff(),
+        Some { value: expected_to } =>
+          if r.to != "{expected_to}" then
+            deny_bad_receiver(r.handoff, r.to)
+          else match missing_field(r.fields, r.handoff) {
+            None => Allow,
+            Some { value: name } => deny_missing_field(name),
+          },
+      },
+  };

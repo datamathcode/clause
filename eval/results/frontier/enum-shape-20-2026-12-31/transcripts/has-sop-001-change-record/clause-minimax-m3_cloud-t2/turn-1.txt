@@ -1,0 +1,85 @@
+The contract checks risk class validity, then either allows (for non-approval classes) or validates the approval record against the request fields in the specified order.
+
+```clause
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule is_known_class(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule requires_approval(rc: Text): Bool =
+  rc == "change";
+
+rule check_match(r: Request, a: Approval): Verdict =
+  if a.action != r.action or a.target != r.target then
+    Deny { reasons: [Reason {
+      clause: "approval-mismatch",
+      text: "approval does not match the request",
+      evidence: [a.action, r.action, a.target, r.target],
+    }] }
+  else Allow;
+
+rule check_self_approval(r: Request, a: Approval): Verdict =
+  if a.approver == r.requested_by then
+    Deny { reasons: [Reason {
+      clause: "self-approval",
+      text: "approver {a.approver} is the requester",
+      evidence: [a.approver, r.requested_by],
+    }] }
+  else
+    check_match(r, a);
+
+rule check_approver(r: Request, a: Approval): Verdict =
+  if a.approver != "founder-ceo" then
+    Deny { reasons: [Reason {
+      clause: "wrong-approver",
+      text: "approver {a.approver} is not the required approver founder-ceo",
+      evidence: [a.approver],
+    }] }
+  else
+    check_self_approval(r, a);
+
+rule check_change_approval(r: Request): Verdict [approval] =
+  match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "needs-approval",
+        text: "change requires approval from founder-ceo",
+        evidence: [r.action, r.target],
+      } },
+    Some { value: a } =>
+      check_approver(r, a),
+  };
+
+rule handle_known_class(r: Request): Verdict [approval] =
+  if not (requires_approval(r.risk_class)) then
+    Allow
+  else
+    check_change_approval(r);
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_known_class(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: [r.risk_class],
+    }] }
+  else
+    handle_known_class(r);
+```

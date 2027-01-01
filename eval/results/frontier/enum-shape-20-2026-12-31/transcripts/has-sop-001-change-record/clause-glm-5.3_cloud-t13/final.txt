@@ -1,0 +1,62 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule is_risk_class(c: Text): Bool =
+  c == "question" or c == "read_only" or c == "change";
+
+rule needs_approval(c: Text): Bool = c == "change";
+
+rule approver_for(c: Text): Text = "founder-ceo";
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_risk_class(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "risk-class-undeclared",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if not (needs_approval(r.risk_class)) then Allow
+  else match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "approval-missing",
+        text: "risk class {r.risk_class} requires approval by {approver_for(r.risk_class)}",
+        evidence: ["{approver_for(r.risk_class)}"],
+      } },
+    Some { value: a } =>
+      if a.approver != approver_for(r.risk_class) then
+        Deny { reasons: [Reason {
+          clause: "approver-mismatch",
+          text: "approver {a.approver} is not the required approver {approver_for(r.risk_class)}",
+          evidence: ["{a.approver}", "{approver_for(r.risk_class)}"],
+        }] }
+      else if a.approver == r.requested_by then
+        Deny { reasons: [Reason {
+          clause: "self-approval",
+          text: "approver {a.approver} may not approve their own request",
+          evidence: ["{a.approver}"],
+        }] }
+      else if a.action != r.action or a.target != r.target then
+        Deny { reasons: [Reason {
+          clause: "approval-mismatch",
+          text: "approval does not match the request",
+          evidence: ["{a.action}", "{r.action}", "{a.target}", "{r.target}"],
+        }] }
+      else Allow,
+  };

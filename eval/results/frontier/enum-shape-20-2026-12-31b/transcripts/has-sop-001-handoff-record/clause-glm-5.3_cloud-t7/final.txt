@@ -1,0 +1,64 @@
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    None => false,
+    Some { value: f } => len(f.value) > 0,
+  };
+
+rule all_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+rule deny_one(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  match r.handoff {
+    _ =>
+      if not (r.handoff == "H6" or r.handoff == "H3") then
+        deny_one("handoff-undeclared",
+          "handoff {r.handoff} is not declared",
+          ["{r.handoff}"])
+      else if r.handoff == "H6" then
+        if not (r.from == SeatId("ml-research")) then
+          deny_one("handoff-from",
+            "seat {r.from} may not send handoff {r.handoff}",
+            ["{r.from}"])
+        else if not (r.to == SeatId("default")) then
+          deny_one("handoff-to",
+            "seat {r.to} may not receive handoff {r.handoff}",
+            ["{r.to}"])
+        else if not (all_present(r.fields, base_fields)) then
+          deny_one("handoff-fields",
+            "handoff {r.handoff} is missing required base fields",
+            ["{r.handoff}"])
+        else Allow
+      else
+        if not (r.from == SeatId("cody")) then
+          deny_one("handoff-from",
+            "seat {r.from} may not send handoff {r.handoff}",
+            ["{r.from}"])
+        else if not (r.to == SeatId("default")) then
+          deny_one("handoff-to",
+            "seat {r.to} may not receive handoff {r.handoff}",
+            ["{r.to}"])
+        else if not (all_present(r.fields, base_fields) and field_present(r.fields, "approval")) then
+          deny_one("handoff-fields",
+            "handoff {r.handoff} is missing required fields",
+            ["{r.handoff}"])
+        else Allow,
+  };

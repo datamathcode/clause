@@ -1,0 +1,109 @@
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>(nonempty),
+}
+
+// fixed seats
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// base fields required for every handoff
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+// extra fields per handoff id
+rule extra_fields(id: Text): List<Text> =
+  match id {
+    "H6" => [],
+    "H3" => ["approval"],
+    _    => []  // unknown ids handled elsewhere
+  };
+
+// allowed from/to per handoff id (both are fixed in the table)
+rule allowed_from(id: Text): List<SeatId> =
+  match id {
+    "H6" => [SeatId("ml-research")],
+    "H3" => [SeatId("cody")],
+    _    => []
+  };
+
+rule allowed_to(id: Text): List<SeatId> =
+  match id {
+    "H6" => [SeatId("default")],
+    "H3" => [SeatId("default")],
+    _    => []
+  };
+
+// helper to find a field value
+rule find_field(name: Text, xs: List<Field>): Option<Field> =
+  find(xs, |f| f.name == name);
+
+// rule 1: handoff id must be declared
+rule rule_id(r: Request): Bool =
+  r.handoff == "H6" or r.handoff == "H3";
+
+// rule 2: from must be allowed sender
+rule rule_from(r: Request): Bool =
+  any(allowed_from(r.handoff), |s| s == r.from);
+
+// rule 3: to must be allowed receiver
+rule rule_to(r: Request): Bool =
+  any(allowed_to(r.handoff), |t| t == r.to);
+
+// rule 4: all required fields present with non‑empty values
+rule rule_fields(r: Request): Bool =
+  let required: List<Text> = base_fields ++ extra_fields(r.handoff);
+  all(required, |n|
+    match find_field(n, r.fields) {
+      Some { value } => value != "",
+    }
+  );
+
+export rule decide(r: Request): Verdict =
+  if not rule_id(r) then
+    Deny { reasons: [Reason {
+      clause: "rule_id",
+      text: "unknown handoff id `{r.handoff}`",
+      evidence: ["{r.handoff}"]
+    }] }
+  else if not rule_from(r) then
+    Deny { reasons: [Reason {
+      clause: "rule_from",
+      text: "`from` seat `{r.from}` not allowed for handoff `{r.handoff}`",
+      evidence: ["{r.from}"]
+    }] }
+  else if not rule_to(r) then
+    Deny { reasons: [Reason {
+      clause: "rule_to",
+      text: "`to` seat `{r.to}` not allowed for handoff `{r.handoff}`",
+      evidence: ["{r.to}"]
+    }] }
+  else if not rule_fields(r) then
+    Deny { reasons: [Reason {
+      clause: "rule_fields",
+      text: "missing or empty required field for handoff `{r.handoff}`",
+      evidence: ["{r.handoff}"]
+    }] }
+  else Allow;

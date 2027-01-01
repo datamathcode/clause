@@ -1,0 +1,57 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule risk_requires_approval(risk_class: Text): Bool =
+  risk_class == "change";
+
+rule risk_approver(risk_class: Text): Text =
+  if risk_class == "change" then "founder-ceo" else "";
+
+rule approval_matches(r: Request, a: Approval): Bool =
+  a.approver == risk_approver(r.risk_class)
+  and a.approver != r.requested_by
+  and a.action == r.action
+  and a.target == r.target;
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.risk_class != "question" and r.risk_class != "read_only" and r.risk_class != "change" then
+    Deny { reasons: [Reason {
+      clause: "risk-class-undeclared",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if not (risk_requires_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "needs-approval",
+          text: "risk class {r.risk_class} requires approval by {risk_approver(r.risk_class)}",
+          evidence: ["{risk_approver(r.risk_class)}"],
+        } },
+      Some { value: a } =>
+        if not (approval_matches(r, a)) then
+          Deny { reasons: [Reason {
+            clause: "approval-invalid",
+            text: "approval does not satisfy the requirements for risk class {r.risk_class}",
+            evidence: ["{a.approver}", "{r.action}", "{r.target}"],
+          }] }
+        else Allow,
+    };

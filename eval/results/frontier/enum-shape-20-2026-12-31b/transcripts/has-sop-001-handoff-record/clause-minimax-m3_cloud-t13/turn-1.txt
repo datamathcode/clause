@@ -1,0 +1,90 @@
+The program validates handoff requests against the fixed H6 and H3 declarations, checking the handoff ID, sender, receiver, and required fields in order, denying with a named clause for each failure.
+
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule is_known_handoff(id: Text): Bool =
+  id == "H6" or id == "H3";
+
+rule sender_ok(id: Text, from: SeatId): Bool =
+  if id == "H6" then from == SeatId("ml-research")
+  else if id == "H3" then from == SeatId("cody")
+  else false;
+
+rule receiver_ok(id: Text, to: SeatId): Bool =
+  if id == "H6" then to == SeatId("default")
+  else if id == "H3" then to == SeatId("default")
+  else false;
+
+rule required_fields(id: Text): List<Text> =
+  if id == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else if id == "H3" then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else [];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_required_present(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |name| has_field(fields, name));
+
+export rule decide(r: Request): Verdict =
+  if not (is_known_handoff(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: [r.handoff],
+    }] }
+  else
+    match try SeatId(r.from) {
+      None =>
+        Deny { reasons: [Reason {
+          clause: "invalid-from",
+          text: "from seat {r.from} is not a valid seat id",
+          evidence: [r.from],
+        }] },
+      Some { value: from } =>
+        match try SeatId(r.to) {
+          None =>
+            Deny { reasons: [Reason {
+              clause: "invalid-to",
+              text: "to seat {r.to} is not a valid seat id",
+              evidence: [r.to],
+            }] },
+          Some { value: to } =>
+            if not (sender_ok(r.handoff, from)) then
+              Deny { reasons: [Reason {
+                clause: "sender-not-allowed",
+                text: "seat {from} may not send handoff {r.handoff}",
+                evidence: ["{from}"],
+              }] }
+            else if not (receiver_ok(r.handoff, to)) then
+              Deny { reasons: [Reason {
+                clause: "receiver-not-allowed",
+                text: "seat {to} may not receive handoff {r.handoff}",
+                evidence: ["{to}"],
+              }] }
+            else if not (all_required_present(r.fields, required_fields(r.handoff))) then
+              Deny { reasons: [Reason {
+                clause: "missing-field",
+                text: "handoff {r.handoff} is missing a required field or has an empty value",
+                evidence: [],
+              }] }
+            else Allow,
+        },
+    };
+```

@@ -1,0 +1,64 @@
+The program validates handoff requests against two declared handoffs (H6 and H3), checking the id, sender, receiver, and required fields in order.
+
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule is_known_handoff(id: Text): Bool =
+  id == "H6" or id == "H3";
+
+rule handoff_sender(id: Text): Text =
+  if id == "H6" then "ml-research"
+  else "cody";
+
+rule handoff_receiver(id: Text): Text =
+  if id == "H6" then "default"
+  else "default";
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_required_present(fields: List<Field>, id: Text): Bool =
+  has_field(fields, "artifact") and
+  has_field(fields, "check") and
+  has_field(fields, "owner") and
+  has_field(fields, "check_time") and
+  has_field(fields, "risk_class") and
+  (if id == "H3" then has_field(fields, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  if not (is_known_handoff(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if r.from != handoff_sender(r.handoff) then
+    Deny { reasons: [Reason {
+      clause: "wrong-sender",
+      text: "handoff {r.handoff} requires sender {handoff_sender(r.handoff)}, got {r.from}",
+      evidence: ["{r.from}"],
+    }] }
+  else if r.to != handoff_receiver(r.handoff) then
+    Deny { reasons: [Reason {
+      clause: "wrong-receiver",
+      text: "handoff {r.handoff} requires receiver {handoff_receiver(r.handoff)}, got {r.to}",
+      evidence: ["{r.to}"],
+    }] }
+  else if not (all_required_present(r.fields, r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "missing-fields",
+      text: "handoff {r.handoff} is missing required fields",
+      evidence: ["{r.handoff}"],
+    }] }
+  else Allow;
+```

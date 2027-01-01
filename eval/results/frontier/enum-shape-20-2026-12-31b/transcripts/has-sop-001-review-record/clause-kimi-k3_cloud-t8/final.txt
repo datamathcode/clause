@@ -1,0 +1,52 @@
+lang 2
+program has_sop_001_review_record
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+rule protected_path(p: Text): Bool =
+  p == "AGENTS.md" or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+rule deny_reasons(r: Request): List<Reason> =
+  { let rs1: List<Reason> = if r.author == r.reviewer then [Reason {
+      clause: "author-is-reviewer",
+      text: "author {r.author} must differ from reviewer",
+      evidence: ["{r.author}", "{r.reviewer}"],
+    }] else [];
+    let rs2: List<Reason> = if r.verdict != "approve" then [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict must be approve, got {r.verdict}",
+      evidence: ["{r.verdict}"],
+    }] else [];
+    let rs3: List<Reason> = if r.reviewed_sha != r.head_sha then [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed sha {r.reviewed_sha} does not match head sha {r.head_sha}",
+      evidence: ["{r.reviewed_sha}", "{r.head_sha}"],
+    }] else [];
+    let rs4: List<Reason> = if not (r.checks_green) then [Reason {
+      clause: "checks-not-green",
+      text: "checks must be green",
+      evidence: [],
+    }] else [];
+    rs1 + rs2 + rs3 + rs4 };
+
+export rule decide(r: Request): Verdict [approval] =
+  { let reasons: List<Reason> = deny_reasons(r);
+    if len(reasons) > 0 then
+      match reasons {
+        _ => Deny { reasons: reasons },
+      }
+    else if any(r.paths, |p| protected_path(p)) then
+      NeedsApproval { reason: Reason {
+        clause: "protected-path",
+        text: "change touches a protected path; the Founder & CEO must approve",
+        evidence: filter(r.paths, |p| protected_path(p)),
+      } }
+    else Allow };

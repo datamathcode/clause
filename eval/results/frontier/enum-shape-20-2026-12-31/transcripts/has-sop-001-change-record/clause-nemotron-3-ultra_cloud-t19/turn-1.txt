@@ -1,0 +1,90 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type RiskClassId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: RiskClassId,
+  approval: Option<Approval>,
+}
+
+const seat_founder_ceo: SeatId = SeatId("founder-ceo");
+const seat_ml_research: SeatId = SeatId("ml-research");
+const seat_cody: SeatId = SeatId("cody");
+const seat_default: SeatId = SeatId("default");
+const seat_lemma: SeatId = SeatId("lemma");
+
+const risk_question: RiskClassId = RiskClassId("question");
+const risk_read_only: RiskClassId = RiskClassId("read_only");
+const risk_change: RiskClassId = RiskClassId("change");
+
+const valid_risk_classes: List<RiskClassId> = [risk_question, risk_read_only, risk_change];
+
+rule risk_class_requires_approval(rc: RiskClassId): Bool =
+  rc == risk_change;
+
+rule risk_class_approver(rc: RiskClassId): SeatId =
+  match rc {
+    risk_change => seat_founder_ceo,
+    _ => seat_founder_ceo,
+  };
+
+rule is_valid_risk_class(rc: RiskClassId): Bool =
+  contains(valid_risk_classes, rc);
+
+rule approval_matches_request(appr: Approval, req: Request): Bool =
+  appr.action == req.action and appr.target == req.target;
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_valid_risk_class(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "invalid-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if not (risk_class_requires_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "needs-approval",
+          text: "change requires approval from {risk_class_approver(r.risk_class)}",
+          evidence: ["{risk_class_approver(r.risk_class)}"],
+        } },
+      Some { value: appr } =>
+        if appr.approver != risk_class_approver(r.risk_class) then
+          Deny { reasons: [Reason {
+            clause: "wrong-approver",
+            text: "approval must come from {risk_class_approver(r.risk_class)}, got {appr.approver}",
+            evidence: ["{appr.approver}", "{risk_class_approver(r.risk_class)}"],
+          }] }
+        else if appr.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "approver-is-requester",
+            text: "approver {appr.approver} cannot be the requester",
+            evidence: ["{appr.approver}"],
+          }] }
+        else if not (approval_matches_request(appr, r)) then
+          Deny { reasons: [Reason {
+            clause: "approval-mismatch",
+            text: "approval action/target must match request action/target",
+            evidence: ["{appr.action}", "{r.action}", "{appr.target}", "{r.target}"],
+          }] }
+        else
+          Allow,
+    };
+```

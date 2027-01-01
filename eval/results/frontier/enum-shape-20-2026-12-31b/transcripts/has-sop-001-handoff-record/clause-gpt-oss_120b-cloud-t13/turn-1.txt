@@ -1,0 +1,74 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+// helper to find a field by name
+rule find_field(name: Text, xs: List<Field>): Option<Field> =
+  find(xs, |f| f.name == name);
+
+// rule 1: handoff id must be declared
+rule rule1_valid_handoff(r: Request): Bool =
+  r.handoff == "H6" or r.handoff == "H3";
+
+// rule 2: from must be allowed sender
+rule rule2_sender_ok(r: Request): Bool =
+  if r.handoff == "H6" then r.from == SeatId("ml-research")
+  else if r.handoff == "H3" then r.from == SeatId("cody")
+  else false;
+
+// rule 3: to must be allowed receiver
+rule rule3_receiver_ok(r: Request): Bool =
+  r.to == SeatId("default");
+
+// rule 4: required fields present with non‑empty value
+rule rule4_fields_ok(r: Request): Bool =
+  let base_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+  let extra_names: List<Text> = if r.handoff == "H3" then ["approval"] else [];
+  let all_names: List<Text> = base_names ++ extra_names;
+  all(all_names, |n|
+    match find_field(n, r.fields) {
+      Some { value } => value != "",
+    }
+  );
+
+export rule decide(r: Request): Verdict =
+  if not rule1_valid_handoff(r) then
+    Deny { reasons: [Reason {
+      clause: "rule1",
+      text: "handful id {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if not rule2_sender_ok(r) then
+    Deny { reasons: [Reason {
+      clause: "rule2",
+      text: "sender {r.from} not allowed for handoff {r.handoff}",
+      evidence: ["{r.from}"],
+    }] }
+  else if not rule3_receiver_ok(r) then
+    Deny { reasons: [Reason {
+      clause: "rule3",
+      text: "receiver {r.to} not allowed for handoff {r.handoff}",
+      evidence: ["{r.to}"],
+    }] }
+  else if not rule4_fields_ok(r) then
+    Deny { reasons: [Reason {
+      clause: "rule4",
+      text: "required fields missing or empty for handoff {r.handoff}",
+      evidence: [],
+    }] }
+  else Allow;
+```

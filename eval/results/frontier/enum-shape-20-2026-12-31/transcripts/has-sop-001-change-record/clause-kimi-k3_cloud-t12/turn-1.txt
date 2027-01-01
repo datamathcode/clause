@@ -1,0 +1,64 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const declared_classes: List<Text> = ["question", "read_only", "change"];
+const no_approval_classes: List<Text> = ["question", "read_only"];
+
+rule class_approver(risk_class: Text): Text =
+  if risk_class == "change" then "founder-ceo" else "";
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (contains(declared_classes, r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "risk-class-undeclared",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if contains(no_approval_classes, r.risk_class) then
+    Allow
+  else match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "approval-required",
+        text: "risk class {r.risk_class} requires approval by {class_approver(r.risk_class)}",
+        evidence: ["{r.risk_class}", "{class_approver(r.risk_class)}"],
+      } },
+    Some { value: approval } =>
+      if not (approval.approver == class_approver(r.risk_class)) then
+        Deny { reasons: [Reason {
+          clause: "approver-mismatch",
+          text: "approver {approval.approver} is not the required approver {class_approver(r.risk_class)}",
+          evidence: ["{approval.approver}", "{class_approver(r.risk_class)}"],
+        }] }
+      else if approval.approver == r.requested_by then
+        Deny { reasons: [Reason {
+          clause: "approver-is-requester",
+          text: "approver {approval.approver} must not be the requester",
+          evidence: ["{approval.approver}"],
+        }] }
+      else if not (approval.action == r.action) or not (approval.target == r.target) then
+        Deny { reasons: [Reason {
+          clause: "approval-scope-mismatch",
+          text: "approval action or target does not match the request",
+          evidence: ["{approval.action}", "{r.action}", "{approval.target}", "{r.target}"],
+        }] }
+      else Allow,
+  };
+```

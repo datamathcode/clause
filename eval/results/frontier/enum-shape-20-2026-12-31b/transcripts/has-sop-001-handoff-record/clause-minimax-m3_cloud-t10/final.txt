@@ -1,0 +1,74 @@
+lang 1
+program has_sop_001_handoff_record
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule base_ok(fields: List<Field>): Bool =
+  has_field(fields, "artifact") and
+  has_field(fields, "check") and
+  has_field(fields, "owner") and
+  has_field(fields, "check_time") and
+  has_field(fields, "risk_class");
+
+rule h6_fields_ok(fields: List<Field>): Bool = base_ok(fields);
+
+rule h3_fields_ok(fields: List<Field>): Bool =
+  base_ok(fields) and has_field(fields, "approval");
+
+export rule decide(r: Request): Verdict =
+  if r.handoff != "H6" and r.handoff != "H3" then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if r.handoff == "H6" and r.from != "ml-research" then
+    Deny { reasons: [Reason {
+      clause: "wrong-sender",
+      text: "handoff H6 cannot be sent by {r.from}",
+      evidence: ["{r.from}"],
+    }] }
+  else if r.handoff == "H6" and r.to != "default" then
+    Deny { reasons: [Reason {
+      clause: "wrong-receiver",
+      text: "handoff H6 cannot be received by {r.to}",
+      evidence: ["{r.to}"],
+    }] }
+  else if r.handoff == "H6" and not h6_fields_ok(r.fields) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "handoff H6 is missing a required field",
+      evidence: [],
+    }] }
+  else if r.handoff == "H3" and r.from != "cody" then
+    Deny { reasons: [Reason {
+      clause: "wrong-sender",
+      text: "handoff H3 cannot be sent by {r.from}",
+      evidence: ["{r.from}"],
+    }] }
+  else if r.handoff == "H3" and r.to != "default" then
+    Deny { reasons: [Reason {
+      clause: "wrong-receiver",
+      text: "handoff H3 cannot be received by {r.to}",
+      evidence: ["{r.to}"],
+    }] }
+  else if r.handoff == "H3" and not h3_fields_ok(r.fields) then
+    Deny { reasons: [Reason {
+      clause: "missing-field",
+      text: "handoff H3 is missing a required field",
+      evidence: [],
+    }] }
+  else Allow;

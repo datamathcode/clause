@@ -1,0 +1,43 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule reason(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.risk_class != "question" and r.risk_class != "read_only" and r.risk_class != "change" then
+    Deny { reasons: [reason("risk-class-undeclared", "risk class {r.risk_class} is not declared", ["{r.risk_class}"])] }
+  else if r.risk_class != "change" then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: reason("approval-required", "change requires approval by founder-ceo", ["founder-ceo"]) },
+      Some { value: a } =>
+        if a.approver != "founder-ceo" then
+          Deny { reasons: [reason("wrong-approver", "approver must be founder-ceo, got {a.approver}", ["{a.approver}"])] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [reason("approver-is-requester", "approver must not be the requester", ["{a.approver}"])] }
+        else if a.action != r.action or a.target != r.target then
+          Deny { reasons: [reason("approval-mismatch", "approval action and target must match the request", ["{a.action}", "{a.target}"])] }
+        else
+          Allow,
+    };
+```

@@ -1,0 +1,117 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+// basic types
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>(nonempty),
+}
+
+// handoff definition
+record HandoffDef {
+  id: Text,
+  froms: List<Text>(nonempty),
+  tos: List<Text>(nonempty),
+  extras: List<Text>, // may be empty
+}
+
+// fixed data
+const handoffs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    froms: [Text("ml-research")],
+    tos: [Text("default")],
+    extras: [],
+  },
+  HandoffDef {
+    id: "H3",
+    froms: [Text("cody")],
+    tos: [List<Text>(nonempty) [Text("default")]],
+    extras: [Text("approval")],
+  },
+]
+
+// base fields required for every handoff
+const base_fields: List<Text> = [
+  Text("artifact"),
+  Text("check"),
+  Text("owner"),
+  Text("check_time"),
+  Text("risk_class"),
+]
+
+// helpers
+rule find_handoff(id: Text): Option<HandoffDef> =
+  find(handoffs, |h| h.id == id)
+
+rule field_value(name: Text, xs: List<Field>): Option<Text> =
+  match find(xs, |f| f.name == name) {
+    Some { value } => Some { value = value },
+    None => None,
+  }
+
+rule nonempty_text(t: Text): Bool = t != ""
+
+export rule decide(r: Request): Verdict =
+  // rule 1: handoff must exist
+  match find_handoff(r.handoff) {
+    None => Deny {
+      reasons: [Reason {
+        clause: "rule1",
+        text: "unknown handoff `{r.handoff}`",
+        evidence: ["{r.handoff}"],
+      }]
+    },
+    Some { froms, tos, extras } =>
+      // rule 2: from must be allowed
+      if not (contains(froms, r.from)) then
+        Deny {
+          reasons: [Reason {
+            clause: "rule2",
+            text: "sender `{r.from}` not permitted for handoff `{r.handoff}`",
+            evidence: ["{r.from}"],
+          }]
+        }
+      else
+        // rule 3: to must be allowed
+        if not (contains(tos, r.to)) then
+          Deny {
+            reasons: [Reason {
+              clause: "rule3",
+              text: "receiver `{r.to}` not permitted for handoff `{r.handoff}`",
+              evidence: ["{r.to}"],
+            }]
+          }
+        else
+          // rule 4: all required fields present with non‑empty values
+          let missing: List<Text> = [
+            // base fields
+            ...filter(base_fields, |n| match field_value(n, r.fields) {
+              Some { value } => not (nonempty_text(value)),
+              None => true,
+            }),
+            // extra fields for this handoff
+            ...filter(extras, |n| match field_value(n, r.fields) {
+              Some { value } => not (nonempty_text(value)),
+              None => true,
+            })
+          ] in
+          if len(missing) > 0 then
+            Deny {
+              reasons: [Reason {
+                clause: "rule4",
+                text: "missing or empty required fields: {missing}",
+                evidence: missing,
+              }]
+            }
+          else Allow,
+  };
+```

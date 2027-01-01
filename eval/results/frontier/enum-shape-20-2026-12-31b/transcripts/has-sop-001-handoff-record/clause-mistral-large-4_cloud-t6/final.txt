@@ -1,0 +1,81 @@
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule has_field(fs: List<Field>, name: Text): Bool =
+  match find(fs, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule deny(reason: Reason): Verdict =
+  Deny { reasons: [reason] };
+
+export rule decide(r: Request): Verdict =
+  if r.handoff != "H6" and r.handoff != "H3" then
+    deny(Reason {
+      clause: "handoff-id",
+      text: "unknown handoff id {r.handoff}",
+      evidence: ["{r.handoff}"],
+    })
+  else if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      deny(Reason {
+        clause: "handoff-from",
+        text: "H6 may not be sent from {r.from}",
+        evidence: ["{r.from}"],
+      })
+    else if r.to != "default" then
+      deny(Reason {
+        clause: "handoff-to",
+        text: "H6 may not be sent to {r.to}",
+        evidence: ["{r.to}"],
+      })
+    else if not (
+      has_field(r.fields, "artifact") and
+      has_field(r.fields, "check") and
+      has_field(r.fields, "owner") and
+      has_field(r.fields, "check_time") and
+      has_field(r.fields, "risk_class")
+    ) then
+      deny(Reason {
+        clause: "handoff-fields",
+        text: "H6 is missing a required non-empty field",
+        evidence: ["artifact", "check", "owner", "check_time", "risk_class"],
+      })
+    else Allow
+  else
+    if r.from != "cody" then
+      deny(Reason {
+        clause: "handoff-from",
+        text: "H3 may not be sent from {r.from}",
+        evidence: ["{r.from}"],
+      })
+    else if r.to != "default" then
+      deny(Reason {
+        clause: "handoff-to",
+        text: "H3 may not be sent to {r.to}",
+        evidence: ["{r.to}"],
+      })
+    else if not (
+      has_field(r.fields, "artifact") and
+      has_field(r.fields, "check") and
+      has_field(r.fields, "owner") and
+      has_field(r.fields, "check_time") and
+      has_field(r.fields, "risk_class") and
+      has_field(r.fields, "approval")
+    ) then
+      deny(Reason {
+        clause: "handoff-fields",
+        text: "H3 is missing a required non-empty field",
+        evidence: ["artifact", "check", "owner", "check_time", "risk_class", "approval"],
+      })
+    else Allow;

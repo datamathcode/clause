@@ -1,0 +1,103 @@
+This program validates handoff requests against two declared handoffs (H6 and H3), checking the handoff id, sender, receiver, and required fields in order, with each denial naming the specific rule that failed.
+
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class",
+];
+
+const h6_extras: List<Text> = [];
+const h3_extras: List<Text> = ["approval"];
+
+rule parse_seat(s: Text): Option<SeatId> = try SeatId(s);
+
+rule sender_is(r: Request, expected: SeatId): Bool =
+  match parse_seat(r.from) {
+    Some { value: s } => s == expected,
+    None => false,
+  };
+
+rule receiver_is(r: Request, expected: SeatId): Bool =
+  match parse_seat(r.to) {
+    Some { value: s } => s == expected,
+    None => false,
+  };
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule has_all_fields(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fields, n));
+
+rule check_h6(r: Request): Verdict =
+  if not sender_is(r, SeatId("ml-research")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "from {r.from} is not a sender of H6",
+      evidence: [r.from],
+    }] }
+  else if not receiver_is(r, SeatId("default")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "to {r.to} is not a receiver of H6",
+      evidence: [r.to],
+    }] }
+  else if not (has_all_fields(r.fields, base_fields) and has_all_fields(r.fields, h6_extras)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "H6 requires all base fields with non-empty values",
+      evidence: [],
+    }] }
+  else
+    Allow;
+
+rule check_h3(r: Request): Verdict =
+  if not sender_is(r, SeatId("cody")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "from {r.from} is not a sender of H3",
+      evidence: [r.from],
+    }] }
+  else if not receiver_is(r, SeatId("default")) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "to {r.to} is not a receiver of H3",
+      evidence: [r.to],
+    }] }
+  else if not (has_all_fields(r.fields, base_fields) and has_all_fields(r.fields, h3_extras)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "H3 requires all base fields and approval with non-empty values",
+      evidence: [],
+    }] }
+  else
+    Allow;
+
+export rule decide(r: Request): Verdict =
+  if r.handoff != "H6" and r.handoff != "H3" then
+    Deny { reasons: [Reason {
+      clause: "handoff-id",
+      text: "handoff {r.handoff} is not declared",
+      evidence: [r.handoff],
+    }] }
+  else if r.handoff == "H6" then
+    check_h6(r)
+  else
+    check_h3(r);
+```

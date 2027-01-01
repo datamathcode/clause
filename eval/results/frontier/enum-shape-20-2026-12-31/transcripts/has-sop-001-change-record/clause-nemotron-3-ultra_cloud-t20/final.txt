@@ -1,0 +1,66 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+record RiskClassInfo {
+  requires_approval: Bool,
+  approver: Option<Text>,
+}
+
+const question_info: RiskClassInfo = RiskClassInfo { requires_approval: false, approver: None };
+const read_only_info: RiskClassInfo = RiskClassInfo { requires_approval: false, approver: None };
+const change_info: RiskClassInfo = RiskClassInfo { requires_approval: true, approver: Some { value: "founder-ceo" } };
+
+rule is_valid_risk_class(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+rule risk_class_info(rc: Text): RiskClassInfo =
+  if rc == "question" then question_info
+  else if rc == "read_only" then read_only_info
+  else if rc == "change" then change_info
+  else question_info;
+
+export rule decide(r: Request): Verdict [approval] = {
+  if not is_valid_risk_class(r.risk_class) then
+    Deny { reasons: [Reason { clause: "invalid-risk-class", text: "risk class {r.risk_class} is not declared", evidence: ["{r.risk_class}"] }] }
+  else {
+    let info: RiskClassInfo = risk_class_info(r.risk_class);
+    if not info.requires_approval then Allow
+    else {
+      let required_approver: Text = match info.approver {
+        Some { value: a } => a,
+        None => "founder-ceo",
+      };
+      match r.approval {
+        None =>
+          NeedsApproval { reason: Reason { clause: "needs-approval", text: "approval required from {required_approver}", evidence: [] } },
+        Some { value: a } => {
+          if a.approver != required_approver then
+            Deny { reasons: [Reason { clause: "wrong-approver", text: "approver must be {required_approver}", evidence: ["{a.approver}"] }] }
+          else if a.approver == r.requested_by then
+            Deny { reasons: [Reason { clause: "approver-is-requester", text: "approver cannot be the requester", evidence: ["{r.requested_by}"] }] }
+          else if a.action != r.action then
+            Deny { reasons: [Reason { clause: "action-mismatch", text: "approval action does not match request action", evidence: ["{a.action}", "{r.action}"] }] }
+          else if a.target != r.target then
+            Deny { reasons: [Reason { clause: "target-mismatch", text: "approval target does not match request target", evidence: ["{a.target}", "{r.target}"] }] }
+          else Allow
+        }
+      }
+    }
+  }
+};

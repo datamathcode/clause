@@ -785,33 +785,37 @@ not overlap: **+24 lines of required output costs 23 points of first-try success
 the rule count held fixed.** The length lever is real on its own, not a proxy for
 "more ideas".
 
-**2. Decomposition: conditional, and it loses in aggregate.** The frontier contract
-split into its three rule sets (87 + 65 + 86 lines). A decomposed deployment only
-succeeds if *all three* contracts are right, so the joint rate is the product:
+**2. Decomposition: conditional, and it loses in aggregate — corrected.**
 
-| model | handoff | change | review | joint | monolith | |
+The first version of this comparison used a one-variant `enum Request` for every
+piece, which the diagnostics later showed models mishandle (`E2002 "Change is already
+declared"`, `E3009 "Request has no fields"`). The table below uses a plain
+`record Request` per piece, one consistent shape, twenty trials a model per piece.
+
+| model | handoff | change | review | joint | monolith | verdict |
 |---|---|---|---|---|---|---|
-| deepseek-v4.1-flash | 1.00 | 1.00 | 1.00 | **1.00** | 0.95 | same |
-| kimi-k3 | 1.00 | 0.75 | 1.00 | 0.75 | 0.80 | same |
-| mistral-large-4 | 1.00 | 1.00 | 1.00 | **1.00** | 0.70 | **wins** |
-| glm-5.3 | 0.40 | 0.25 | 0.45 | **0.05** | 0.55 | **loses badly** |
-| minimax-m3 | 0.95 | 1.00 | 0.95 | **0.90** | 0.45 | **wins** |
-| nemotron-3-ultra | 0.45 | 0.80 | 0.60 | 0.22 | 0.20 | same |
-| gpt-oss:120b | 0.00 | 0.05 | 0.50 | 0.00 | 0.00 | same |
-| **aggregate** | 0.69 | 0.69 | 0.79 | **0.37** | **0.52** | **loses** |
+| deepseek-v4.1-flash | 0.95 | 1.00 | 1.00 | 0.95 | 0.95 | neutral |
+| kimi-k3 | 1.00 | 1.00 | 0.75 | 0.75 | 0.80 | neutral (slightly worse) |
+| mistral-large-4 | 0.90 | 0.95 | 0.95 | **0.81** | 0.70 | **wins** |
+| minimax-m3 | 0.85 | 0.95 | 1.00 | **0.81** | 0.45 | **wins** |
+| nemotron-3-ultra | 0.35 | 0.70 | 1.00 | **0.24** | 0.20 | marginal win |
+| glm-5.3 | 0.45 | 0.65 | 0.60 | 0.18 | 0.55 | **loses** |
+| gpt-oss:120b | 0.00 | 0.00 | 0.50 | 0.00 | 0.00 | moot |
+| **aggregate** | 0.64 | 0.75 | 0.83 | **0.40** | **0.52** | **loses** |
 
-So "scope contracts smaller" is not free advice, and the earlier framing of it as a
-lever needs this qualifier: **decomposition multiplies reliability.** Where each
-piece is near-certain it wins outright (minimax 45% → 90%, mistral 70% → 100%); where
-one piece is weak it destroys the whole (glm 55% → 5%, one failing piece at 25%).
-Aggregate 37% against the monolith's 52%.
+Decomposition is a product, so it beats one contract only when the **geometric mean**
+of the three pieces clears the monolith's rate. That is the rule to carry, and it is
+why the strong models win and the weak ones lose: `minimax` at 0.85–1.00 per piece
+turns 45% into 81%, while `glm` at 0.45–0.65 turns 55% into 18%.
 
-**3. An anomaly worth watching.** `glm` scores *lower on every piece* than on the
-whole (0.40/0.25/0.45 against 0.55). Pieces should be strictly easier than the set
-they belong to, so something else is going on — most likely my three sub-specs are
-hand-written and less clear than the original task text, which would bias the
-decomposition result against the split. Until that is checked, the per-model wins
-above are suggestive and the aggregate comparison is not trustworthy.
+**2a. The request shape is not uniformly better — a correction.** The record shape
+lifted the Change piece (97/140 → 105/140) almost entirely through `kimi` (+5) and
+`glm` (+8), and left the others flat or one trial down. On the Handoff piece it went
+the *other* way: 96/140 (69%) enum against **90/140 (64%)** record, costing
+`mistral`, `minimax` and `nemotron` two trials each. So "record requests are better"
+is false as a general rule; the shape interacts with the piece. What is safe to say
+is narrower: a one-variant enum is a bad shape for a six-rule contract with an
+`Option` field, and glm's apparent anomaly was that shape and nothing else.
 
 **4. The floor is the brand surface, not length.** `gpt-oss` scores **0/20 on handoff
 and 1/20 on change** but **10/20 on review** — and review is the only piece whose

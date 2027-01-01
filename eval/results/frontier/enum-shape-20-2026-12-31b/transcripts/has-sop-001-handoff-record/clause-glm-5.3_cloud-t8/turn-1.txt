@@ -1,0 +1,65 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+record Request { handoff: Text, from: Text, to: Text, fields: List<Field> }
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  field_ok(fields, "artifact")
+    and field_ok(fields, "check")
+    and field_ok(fields, "owner")
+    and field_ok(fields, "check_time")
+    and field_ok(fields, "risk_class");
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if not (r.from == "ml-research") then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "seat {r.from} may not send handoff H6",
+        evidence: ["H6", "{r.from}"],
+      }] }
+    else if not (r.to == "default") then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff H6 may not be sent to seat {r.to}",
+        evidence: ["H6", "{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H6 is missing a required base field or a field value is empty",
+        evidence: ["H6"],
+      }] }
+    else Allow
+  else if r.handoff == "H3" then
+    if not (r.from == "cody") then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "seat {r.from} may not send handoff H3",
+        evidence: ["H3", "{r.from}"],
+      }] }
+    else if not (r.to == "default") then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff H3 may not be sent to seat {r.to}",
+        evidence: ["H3", "{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields) and field_ok(r.fields, "approval")) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H3 is missing a required field (base or approval) or a field value is empty",
+        evidence: ["H3"],
+      }] }
+    else Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "handoff-undeclared",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] };
+```

@@ -1,0 +1,60 @@
+lang 2
+program has_sop_001_review_record
+
+// request shape
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>(nonempty),
+}
+
+// protected paths (exact or prefix)
+const protected: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+// helper to detect protected change
+rule is_protected(p: Text): Bool =
+  any(protected, |prot| p == prot or starts_with(p, prot));
+
+// main decision rule
+export rule decide(r: Request): Verdict [approval] =
+  // 1. author vs reviewer
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "author-reviewer-same",
+      text: "author {r.author} cannot be the reviewer",
+      evidence: ["{r.author}"],
+    }] }
+  // 2. verdict must be "approve"
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict {r.verdict} is not approve",
+      evidence: ["{r.verdict}"],
+    }] }
+  // 3. sha match
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha {r.reviewed_sha} does not match head_sha {r.head_sha}",
+      evidence: ["{r.reviewed_sha}", "{r.head_sha}"],
+    }] }
+  // 4. checks must be green
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-not-green",
+      text: "continuous integration checks are not green",
+      evidence: [],
+    }] }
+  // 5. protected paths need approval
+  else if any(r.paths, |p| is_protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches protected path",
+      evidence: filter(r.paths, |p| is_protected(p)),
+    } }
+  // otherwise allow
+  else Allow;

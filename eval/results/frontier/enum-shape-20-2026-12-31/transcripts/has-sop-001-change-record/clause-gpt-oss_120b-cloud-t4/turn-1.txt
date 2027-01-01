@@ -1,0 +1,85 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+// known seats (just for brand validation)
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// risk class data
+enum RiskClass {
+  Question { requires: Bool = false, approver: Option<SeatId> = None },
+  ReadOnly { requires: Bool = false, approver: Option<SeatId> = None },
+  Change { requires: Bool = true, approver: Option<SeatId> = Some { value: SeatId("founder-ceo") } },
+}
+
+// decode risk class string to enum
+rule parse_risk(s: Text): Option<RiskClass> =
+  if s == "question" then Some { value: Question { requires: false, approver: None } }
+  else if s == "read_only" then Some { value: ReadOnly { requires: false, approver: None } }
+  else if s == "change" then Some { value: Change { requires: true, approver: Some { value: SeatId("founder-ceo") } } }
+  else None;
+
+// helper to build a denial reason
+rule deny_reason(clause: Text, text: Text, evidence: List<Text>) : Verdict =
+  Deny { reasons: [Reason { clause = clause, text = text, evidence = evidence }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  // 1. risk class must be declared
+  match parse_risk(r.risk_class) {
+    None => deny_reason("unknown-risk", "risk class \"{r.risk_class}\" is not recognized", []),
+    Some { value: rc } =>
+      // 2. if class does not require approval: allow
+      if not rc.requires then Allow
+      else
+        // 3. approval null => needs approval
+        match r.approval {
+          None => NeedsApproval { reason: Reason {
+            clause = "approval-required",
+            text = "approval required from {rc.approver.value}",
+            evidence = [rc.approver.value]
+          } },
+          Some { value: appr } =>
+            // 4. approver must match class approver
+            match rc.approver {
+              Some { value: class_approver } =>
+                if appr.approver != class_approver then
+                  deny_reason("approver-mismatch", "approver \"{appr.approver}\" does not match required \"{class_approver}\"", [])
+                else
+                  // 5. approver must not be requester
+                  if appr.approver == r.requested_by then
+                    deny_reason("self-approval", "requester cannot approve their own request", [])
+                  else
+                    // 6. action and target must match
+                    if appr.action != r.action or appr.target != r.target then
+                      deny_reason("approval-mismatch", "approval details do not match request", [])
+                    else Allow,
+              None => // should not happen for classes that require approval
+                deny_reason("no-approver-defined", "risk class requires an approver but none is defined", [])
+            }
+        }
+  };
+```

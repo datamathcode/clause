@@ -1,0 +1,76 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const required_base: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule fields_ok(handoff: Text, fields: List<Field>): Bool =
+  all(required_base, |n| has_field(fields, n))
+  and (if handoff == "H3" then has_field(fields, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      Deny { reasons: [Reason {
+        clause: "bad-sender",
+        text: "H6 may only be sent by ml-research",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "bad-receiver",
+        text: "H6 may only be received by default",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (fields_ok("H6", r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "missing-field",
+        text: "H6 requires all base fields with non-empty values",
+        evidence: [],
+      }] }
+    else Allow
+  else if r.handoff == "H3" then
+    if r.from != "cody" then
+      Deny { reasons: [Reason {
+        clause: "bad-sender",
+        text: "H3 may only be sent by cody",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "bad-receiver",
+        text: "H3 may only be received by default",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (fields_ok("H3", r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "missing-field",
+        text: "H3 requires all base fields plus approval with non-empty values",
+        evidence: [],
+      }] }
+    else Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff id must be H6 or H3",
+      evidence: ["{r.handoff}"],
+    }] };
+```

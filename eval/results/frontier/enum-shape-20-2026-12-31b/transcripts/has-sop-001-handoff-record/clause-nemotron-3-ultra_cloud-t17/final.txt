@@ -1,0 +1,81 @@
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const allowed_seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+rule is_known_handoff(handoff: Text): Bool =
+  handoff == "H6" or handoff == "H3";
+
+rule expected_from(handoff: Text): SeatId =
+  if handoff == "H6" then SeatId("ml-research")
+  else if handoff == "H3" then SeatId("cody")
+  else SeatId("default");
+
+rule expected_to(handoff: Text): SeatId =
+  if handoff == "H6" then SeatId("default")
+  else if handoff == "H3" then SeatId("default")
+  else SeatId("default");
+
+rule extra_fields_for(handoff: Text): List<Text> =
+  if handoff == "H3" then ["approval"]
+  else [];
+
+rule required_fields(handoff: Text): List<Text> =
+  base_fields ++ extra_fields_for(handoff);
+
+rule has_nonempty_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule missing_required_field(fields: List<Field>, required: List<Text>): Option<Text> =
+  find(required, |name| not (has_nonempty_field(fields, name)));
+
+export rule decide(r: Request): Verdict =
+  if not (is_known_handoff(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-id",
+      text: "unknown handoff {r.handoff}",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if r.from != expected_from(r.handoff) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: ["{r.from}"],
+    }] }
+  else if r.to != expected_to(r.handoff) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "handoff {r.handoff} may not be sent to seat {r.to}",
+      evidence: ["{r.to}"],
+    }] }
+  else
+    match missing_required_field(r.fields, required_fields(r.handoff)) {
+      Some { value: missing } =>
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "missing required field {missing} for handoff {r.handoff}",
+          evidence: ["{missing}"],
+        }] },
+      None => Allow,
+    };

@@ -1,0 +1,43 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule deny_one(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule check_approval(r: Request, a: Approval): Verdict =
+  if a.approver != "founder-ceo" then
+    deny_one("wrong-approver", "approval for a change must come from founder-ceo", ["{a.approver}"])
+  else if a.approver == r.requested_by then
+    deny_one("self-approval", "the approver must not be the requester", ["{a.approver}"])
+  else if a.action != r.action or a.target != r.target then
+    deny_one("approval-mismatch", "approval action and target must match the request", [a.action, a.target])
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.risk_class == "question" or r.risk_class == "read_only" then Allow
+  else if r.risk_class == "change" then
+    match r.approval {
+      None => NeedsApproval { reason: Reason {
+        clause: "change-needs-approval",
+        text: "a change requires approval from founder-ceo",
+        evidence: ["founder-ceo"],
+      } },
+      Some { value } => check_approval(r, value),
+    }
+  else deny_one("unknown-risk-class", "risk class is not declared", [r.risk_class]);

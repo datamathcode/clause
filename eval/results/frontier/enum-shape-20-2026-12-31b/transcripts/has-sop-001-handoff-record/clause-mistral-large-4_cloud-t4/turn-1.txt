@@ -1,0 +1,71 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>
+}
+
+rule has_field(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+
+rule base_fields_ok(fs: List<Field>): Bool =
+  has_field(fs, "artifact") and
+  has_field(fs, "check") and
+  has_field(fs, "owner") and
+  has_field(fs, "check_time") and
+  has_field(fs, "risk_class");
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      Deny { reasons: [Reason {
+        clause: "bad-sender",
+        text: "handoff H6 may not be sent by {r.from}",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "bad-receiver",
+        text: "handoff H6 may not go to {r.to}",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "missing-field",
+        text: "H6 requires every base field with a non-empty value",
+        evidence: [],
+      }] }
+    else Allow
+  else if r.handoff == "H3" then
+    if r.from != "cody" then
+      Deny { reasons: [Reason {
+        clause: "bad-sender",
+        text: "handoff H3 may not be sent by {r.from}",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "bad-receiver",
+        text: "handoff H3 may not go to {r.to}",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields) and has_field(r.fields, "approval")) then
+      Deny { reasons: [Reason {
+        clause: "missing-field",
+        text: "H3 requires every base field and approval with non-empty values",
+        evidence: [],
+      }] }
+    else Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "unknown handoff id {r.handoff}",
+      evidence: ["{r.handoff}"],
+    }] };
+```

@@ -1,0 +1,68 @@
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const approver_for_change: SeatId = SeatId("founder-ceo");
+
+rule risk_class_declared(c: Text): Bool =
+  c == "question" or c == "read_only" or c == "change";
+
+rule needs_approval(c: Text): Bool = c == "change";
+
+rule escalate(r: Request): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approval",
+    text: "risk class {r.risk_class} requires approval by {approver_for_change}",
+    evidence: ["risk_class: {r.risk_class}", "requested_by: {r.requested_by}"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (risk_class_declared(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "undeclared-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["risk_class: {r.risk_class}"],
+    }] }
+  else if not (needs_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None => escalate(r),
+      Some { value: a } =>
+        if not (a.approver == approver_for_change) then
+          Deny { reasons: [Reason {
+            clause: "wrong-approver",
+            text: "approver {a.approver} is not the required approver {approver_for_change}",
+            evidence: ["approver: {a.approver}"],
+          }] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "approver {a.approver} may not approve their own request",
+            evidence: ["approver: {a.approver}", "requested_by: {r.requested_by}"],
+          }] }
+        else if not (a.action == r.action and a.target == r.target) then
+          Deny { reasons: [Reason {
+            clause: "approval-mismatch",
+            text: "approval does not match the request",
+            evidence: ["request action: {r.action}", "approval action: {a.action}", "request target: {r.target}", "approval target: {a.target}"],
+          }] }
+        else Allow,
+    };

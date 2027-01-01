@@ -1,0 +1,70 @@
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+record HandoffSpec {
+  id: Text,
+  from: Text,
+  to: Text,
+  required: List<Text>,
+}
+
+const handoffs: List<HandoffSpec> = [
+  HandoffSpec { id: "H6", from: "ml-research", to: "default",
+    required: ["artifact", "check", "owner", "check_time", "risk_class"] },
+  HandoffSpec { id: "H3", from: "cody", to: "default",
+    required: ["artifact", "check", "owner", "check_time", "risk_class", "approval"] },
+];
+
+rule find_handoff(id: Text): Option<HandoffSpec> =
+  find(handoffs, |h| h.id == id);
+
+rule field_value(fs: List<Field>, name: Text): Option<Text> =
+  find(fs, |f| f.name == name);
+
+rule field_missing(fs: List<Field>, name: Text): Bool =
+  match field_value(fs, name) {
+    None => true,
+    Some { value } => value == "",
+  };
+
+rule all_fields_present(fs: List<Field>, required: List<Text>): Bool =
+  all(required, |name| not (field_missing(fs, name)));
+
+export rule decide(r: Request): Verdict =
+  match find_handoff(r.handoff) {
+    None =>
+      Deny { reasons: [Reason {
+        clause: "handoff-undeclared",
+        text: "handoff {r.handoff} is not declared",
+        evidence: ["{r.handoff}"],
+      }] },
+    Some { value: spec } =>
+      if r.from != spec.from then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {r.from} may not send handoff {spec.id}",
+          evidence: ["{r.from}"],
+        }] }
+      else if r.to != spec.to then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {spec.id} may not be sent to {r.to}",
+          evidence: ["{r.to}"],
+        }] }
+      else if not (all_fields_present(r.fields, spec.required)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {spec.id} is missing required fields or has empty values",
+          evidence: ["{spec.id}"],
+        }] }
+      else Allow,
+  };

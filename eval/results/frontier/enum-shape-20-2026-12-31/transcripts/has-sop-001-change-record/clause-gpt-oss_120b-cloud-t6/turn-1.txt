@@ -1,0 +1,79 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+// helper to check if a risk class is known
+rule known_risk(rc: Text): Bool =
+  rc == "question" or rc == "read_only" or rc == "change";
+
+// the required approver for a class that needs approval
+const change_approver: SeatId = SeatId("founder-ceo");
+
+// construct a generic deny reason
+rule deny_reason(clause: Text, text: Text, evidence: List<Text>): Reason =
+  Reason { clause = clause, text = text, evidence = evidence };
+
+export rule decide(r: Request): Verdict [approval] =
+  // 1. unknown risk class
+  if not (known_risk(r.risk_class)) then
+    Deny { reasons: [deny_reason(
+      "unknown-risk",
+      "risk class `{r.risk_class}` is not recognized",
+      ["{r.risk_class}"]
+    )] }
+  // 2. class does not require approval
+  else if r.risk_class != "change" then
+    Allow
+  // 3. approval is missing
+  else match r.approval {
+    None => NeedsApproval { reason: Reason {
+      clause = "needs-approval",
+      text = "approval required from {change_approver}",
+      evidence = ["{change_approver}"],
+    } },
+    // 4-6. approval present, validate it
+    Some { value: a } => {
+      // 4. approver must match required approver
+      if a.approver != change_approver then
+        Deny { reasons: [deny_reason(
+          "approver-mismatch",
+          "approver `{a.approver}` does not match required `{change_approver}`",
+          ["{a.approver}", "{change_approver}"]
+        )] }
+      // 5. approver must not be requester
+      else if a.approver == r.requested_by then
+        Deny { reasons: [deny_reason(
+          "self-approval",
+          "requester `{r.requested_by}` cannot approve their own request",
+          ["{r.requested_by}"]
+        )] }
+      // 6. action and target must match request
+      else if a.action != r.action or a.target != r.target then
+        Deny { reasons: [deny_reason(
+          "approval-mismatch",
+          "approval details do not match request",
+          ["{a.action}", "{r.action}", "{a.target}", "{r.target}"]
+        )] }
+      else
+        Allow
+    }
+  };
+```

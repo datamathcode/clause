@@ -1,0 +1,38 @@
+lang 2
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+record Request { handoff: Text, from: Text, to: Text, fields: List<Field> }
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| (f.name == name) and (len(f.value) > 0));
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  field_present(fields, "artifact")
+  and field_present(fields, "check")
+  and field_present(fields, "owner")
+  and field_present(fields, "check_time")
+  and field_present(fields, "risk_class");
+
+rule h3_fields_ok(fields: List<Field>): Bool =
+  base_fields_ok(fields) and field_present(fields, "approval");
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      Deny { reasons: [Reason { clause: "handoff-from", text: "rule 2: handoff {r.handoff} sender {r.from} is not allowed", evidence: [r.from] }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason { clause: "handoff-to", text: "rule 3: handoff {r.handoff} receiver {r.to} is not allowed", evidence: [r.to] }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason { clause: "handoff-fields", text: "rule 4: handoff {r.handoff} is missing a required non-empty field", evidence: ["fields"] }] }
+    else Allow
+  else if r.handoff == "H3" then
+    if r.from != "cody" then
+      Deny { reasons: [Reason { clause: "handoff-from", text: "rule 2: handoff {r.handoff} sender {r.from} is not allowed", evidence: [r.from] }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason { clause: "handoff-to", text: "rule 3: handoff {r.handoff} receiver {r.to} is not allowed", evidence: [r.to] }] }
+    else if not (h3_fields_ok(r.fields)) then
+      Deny { reasons: [Reason { clause: "handoff-fields", text: "rule 4: handoff {r.handoff} is missing a required non-empty field", evidence: ["fields"] }] }
+    else Allow
+  else
+    Deny { reasons: [Reason { clause: "unknown-handoff", text: "rule 1: handoff {r.handoff} is not declared", evidence: [r.handoff] }] };

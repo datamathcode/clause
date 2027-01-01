@@ -1,0 +1,58 @@
+The program checks each rule in order, returning Deny for the first four violations and NeedsApproval when any path matches a protected prefix.
+
+```clause
+lang 2
+program has_sop_001_review_record
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+rule is_protected(path: Text): Bool =
+  starts_with(path, "AGENTS.md")
+  or starts_with(path, ".gitea/")
+  or starts_with(path, "scripts/");
+
+rule escalate(r: Request): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "protected-path",
+    text: "change touches a protected path; Founder & CEO approval required",
+    evidence: r.paths,
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "author-equals-reviewer",
+      text: "author and reviewer must differ",
+      evidence: ["{r.author}"],
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict must be approve",
+      evidence: ["{r.verdict}"],
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha must equal head_sha",
+      evidence: ["{r.reviewed_sha}"],
+    }] }
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-not-green",
+      text: "checks must be green",
+      evidence: [],
+    }] }
+  else if any(r.paths, |p| is_protected(p)) then
+    escalate(r)
+  else
+    Allow;
+```

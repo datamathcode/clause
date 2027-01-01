@@ -1,0 +1,47 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value } => value.value != "",
+    None => false,
+  };
+
+rule has_all(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fields, n));
+
+rule deny_one(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      deny_one("handoff-from", "H6 must come from ml-research, not {r.from}", ["{r.from}"])
+    else if r.to != "default" then
+      deny_one("handoff-to", "H6 must go to default, not {r.to}", ["{r.to}"])
+    else if not (has_all(r.fields, base_fields)) then
+      deny_one("handoff-fields", "H6 is missing a required base field or one is empty", [])
+    else Allow
+  else if r.handoff == "H3" then
+    if r.from != "cody" then
+      deny_one("handoff-from", "H3 must come from cody, not {r.from}", ["{r.from}"])
+    else if r.to != "default" then
+      deny_one("handoff-to", "H3 must go to default, not {r.to}", ["{r.to}"])
+    else if not (has_all(r.fields, ["artifact", "check", "owner", "check_time", "risk_class", "approval"])) then
+      deny_one("handoff-fields", "H3 is missing a required field (base or approval) or one is empty", [])
+    else Allow
+  else
+    deny_one("handoff-id", "unknown handoff {r.handoff}", ["{r.handoff}"]);
+```

@@ -1,0 +1,65 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule change_verdict(r: Request): Verdict [approval] =
+  match r.approval {
+    None =>
+      NeedsApproval { reason: Reason {
+        clause: "approval-required",
+        text: "change requires approval from founder-ceo",
+        evidence: ["founder-ceo"],
+      } },
+    Some { value: approval } =>
+      if approval.approver != SeatId("founder-ceo") then
+        Deny { reasons: [Reason {
+          clause: "approval-approver",
+          text: "approval must come from founder-ceo",
+          evidence: ["{approval.approver}"],
+        }] }
+      else if approval.approver == r.requested_by then
+        Deny { reasons: [Reason {
+          clause: "approval-self",
+          text: "approver {approval.approver} may not approve their own request",
+          evidence: ["{approval.approver}"],
+        }] }
+      else if approval.action != r.action or approval.target != r.target then
+        Deny { reasons: [Reason {
+          clause: "approval-mismatch",
+          text: "approval does not match the requested action and target",
+          evidence: [approval.action, approval.target],
+        }] }
+      else
+        Allow,
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.risk_class == "question" or r.risk_class == "read_only" then
+    Allow
+  else if r.risk_class == "change" then
+    change_verdict(r)
+  else
+    Deny { reasons: [Reason {
+      clause: "risk-class-unknown",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: [r.risk_class],
+    }] };
+```

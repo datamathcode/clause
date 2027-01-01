@@ -1,0 +1,74 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  field_present(fields, "artifact")
+  and field_present(fields, "check")
+  and field_present(fields, "owner")
+  and field_present(fields, "check_time")
+  and field_present(fields, "risk_class");
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if not (r.from == "ml-research") then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "handoff {r.handoff} may not be sent from seat {r.from}",
+        evidence: ["{r.handoff}", "{r.from}"],
+      }] }
+    else if not (r.to == "default") then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff {r.handoff} may not be sent to seat {r.to}",
+        evidence: ["{r.handoff}", "{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff {r.handoff} is missing required base fields or has an empty value",
+        evidence: ["{r.handoff}"],
+      }] }
+    else Allow
+  else if r.handoff == "H3" then
+    if not (r.from == "cody") then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "handoff {r.handoff} may not be sent from seat {r.from}",
+        evidence: ["{r.handoff}", "{r.from}"],
+      }] }
+    else if not (r.to == "default") then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff {r.handoff} may not be sent to seat {r.to}",
+        evidence: ["{r.handoff}", "{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields) and field_present(r.fields, "approval")) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff {r.handoff} is missing required fields or has an empty value",
+        evidence: ["{r.handoff}"],
+      }] }
+    else Allow
+  else
+    Deny { reasons: [Reason {
+      clause: "handoff-id",
+      text: "handoff id {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] };
+```

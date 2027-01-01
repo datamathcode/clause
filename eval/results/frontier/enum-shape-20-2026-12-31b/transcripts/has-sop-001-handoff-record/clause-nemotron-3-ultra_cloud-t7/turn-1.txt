@@ -1,0 +1,126 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const seat_founder_ceo: SeatId = SeatId("founder-ceo");
+const seat_ml_research: SeatId = SeatId("ml-research");
+const seat_cody: SeatId = SeatId("cody");
+const seat_default: SeatId = SeatId("default");
+const seat_lemma: SeatId = SeatId("lemma");
+
+const handoff_h6: Text = "H6";
+const handoff_h3: Text = "H3";
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+const h3_extra_fields: List<Text> = ["approval"];
+
+rule is_valid_handoff(handoff: Text): Bool =
+  handoff == handoff_h6 or handoff == handoff_h3;
+
+rule check_handoff_id(r: Request): Verdict =
+  if is_valid_handoff(r.handoff) then Allow
+  else Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "handoff {r.handoff} is not declared",
+    evidence: ["{r.handoff}"],
+  }] };
+
+rule check_from(r: Request): Verdict =
+  match r.handoff {
+    handoff_h6 =>
+      if r.from == seat_ml_research then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "seat {r.from} may not send handoff H6",
+        evidence: ["{r.from}"],
+      }] },
+    handoff_h3 =>
+      if r.from == seat_cody then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "seat {r.from} may not send handoff H3",
+        evidence: ["{r.from}"],
+      }] },
+    _ => Allow,
+  };
+
+rule check_to(r: Request): Verdict =
+  match r.handoff {
+    handoff_h6 =>
+      if r.to == seat_default then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "seat {r.to} may not receive handoff H6",
+        evidence: ["{r.to}"],
+      }] },
+    handoff_h3 =>
+      if r.to == seat_default then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "seat {r.to} may not receive handoff H3",
+        evidence: ["{r.to}"],
+      }] },
+    _ => Allow,
+  };
+
+rule field_exists(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_fields_present(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |name| field_exists(fields, name));
+
+rule check_fields(r: Request): Verdict =
+  match r.handoff {
+    handoff_h6 =>
+      if all_fields_present(r.fields, base_fields) then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H6 missing required fields",
+        evidence: [],
+      }] },
+    handoff_h3 =>
+      if all_fields_present(r.fields, base_fields) and all_fields_present(r.fields, h3_extra_fields) then Allow
+      else Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H3 missing required fields",
+        evidence: [],
+      }] },
+    _ => Allow,
+  };
+
+export rule decide(r: Request): Verdict =
+  match check_handoff_id(r) {
+    Allow => match check_from(r) {
+      Allow => match check_to(r) {
+        Allow => match check_fields(r) {
+          Allow => Allow,
+          Deny { reasons } => Deny { reasons: reasons },
+        },
+        Deny { reasons } => Deny { reasons: reasons },
+      },
+      Deny { reasons } => Deny { reasons: reasons },
+    },
+    Deny { reasons } => Deny { reasons: reasons },
+  };
+```

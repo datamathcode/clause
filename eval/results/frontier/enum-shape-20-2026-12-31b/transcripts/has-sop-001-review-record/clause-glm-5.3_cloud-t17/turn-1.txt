@@ -1,0 +1,39 @@
+```clause
+lang 2
+program has_sop_001_review_record
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule path_protected(p: Text): Bool =
+  any(protected_paths, |base| p == base or starts_with(p, base));
+
+rule deny_one(clause_name: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_name, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    deny_one("author-is-reviewer", "author and reviewer must differ", ["{r.author}"])
+  else if r.verdict != "approve" then
+    deny_one("verdict-not-approve", "review verdict must be approve", ["{r.verdict}"])
+  else if r.reviewed_sha != r.head_sha then
+    deny_one("sha-mismatch", "reviewed sha must equal head sha", ["{r.reviewed_sha}", "{r.head_sha}"])
+  else if not r.checks_green then
+    deny_one("checks-not-green", "checks must be green", [])
+  else if any(r.paths, |p| path_protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "a protected path changed; the Founder & CEO must approve",
+      evidence: filter(r.paths, |p| path_protected(p)),
+    } }
+  else Allow;
+```

@@ -1,0 +1,42 @@
+lang 2
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_present(r: Request, name: Text): Bool =
+  any(r.fields, |f| f.name == name and len(f.value) > 0);
+
+rule all_present(r: Request, names: List<Text>): Bool =
+  all(names, |n| field_present(r, n));
+
+rule deny_one(clause_name: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_name, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if not (r.from == "ml-research") then
+      deny_one("handoff-from", "sender {r.from} is not a declared sender for handoff {r.handoff}", ["{r.from}"])
+    else if not (r.to == "default") then
+      deny_one("handoff-to", "receiver {r.to} is not a declared receiver for handoff {r.handoff}", ["{r.to}"])
+    else if not (all_present(r, base_fields)) then
+      deny_one("handoff-fields", "handoff {r.handoff} is missing required base fields or has empty values", ["{r.handoff}"])
+    else Allow
+  else if r.handoff == "H3" then
+    if not (r.from == "cody") then
+      deny_one("handoff-from", "sender {r.from} is not a declared sender for handoff {r.handoff}", ["{r.from}"])
+    else if not (r.to == "default") then
+      deny_one("handoff-to", "receiver {r.to} is not a declared receiver for handoff {r.handoff}", ["{r.to}"])
+    else if not (all_present(r, base_fields) and field_present(r, "approval")) then
+      deny_one("handoff-fields", "handoff {r.handoff} is missing required fields or has empty values", ["{r.handoff}"])
+    else Allow
+  else
+    deny_one("handoff-unknown", "handoff {r.handoff} is not declared", ["{r.handoff}"]);

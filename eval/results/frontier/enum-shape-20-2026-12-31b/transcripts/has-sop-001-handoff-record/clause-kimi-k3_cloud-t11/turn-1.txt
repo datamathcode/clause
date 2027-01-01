@@ -1,0 +1,53 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fields, n));
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else base_fields;
+
+export rule decide(r: Request): Verdict =
+  if not (r.handoff == "H6" or r.handoff == "H3") then
+    Deny { reasons: [Reason {
+      clause: "handoff-id",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if not (if r.handoff == "H6" then r.from == "ml-research" else r.from == "cody") then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: ["{r.from}", "{r.handoff}"],
+    }] }
+  else if not (r.to == "default") then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: ["{r.to}", "{r.handoff}"],
+    }] }
+  else if not (all_present(r.fields, required_fields(r.handoff))) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff {r.handoff} is missing a required field or has an empty value",
+      evidence: ["{r.handoff}"],
+    }] }
+  else Allow;
+```

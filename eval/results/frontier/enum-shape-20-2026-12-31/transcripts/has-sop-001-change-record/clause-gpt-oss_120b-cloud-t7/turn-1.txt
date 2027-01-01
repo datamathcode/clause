@@ -1,0 +1,104 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+// Brands for seats
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Fixed seats
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// Risk class data
+enum Risk {
+  Question { requires_approval: Bool = false, approver: Option<SeatId> = None },
+  ReadOnly { requires_approval: Bool = false, approver: Option<SeatId> = None },
+  Change { requires_approval: Bool = true, approver: Option<SeatId> = Some { value: SeatId("founder-ceo") } },
+}
+
+// Request shape
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+// Helper to map risk_class string to enum
+rule risk_of(rc: Text): Option<Risk> =
+  if rc == "question" then Some { value: Question { requires_approval = false, approver = None } }
+  else if rc == "read_only" then Some { value: ReadOnly { requires_approval = false, approver = None } }
+  else if rc == "change" then Some { value: Change { requires_approval = true, approver = Some { value: SeatId("founder-ceo") } } }
+  else None;
+
+// Helper to build a deny reason
+rule deny_reason(cl: Text, txt: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause = cl, text = txt, evidence = ev }] };
+
+// Main decision rule
+export rule decide(r: Request): Verdict [approval] =
+  match risk_of(r.risk_class) {
+    None => deny_reason(
+      "unknown-risk",
+      "risk class `{r.risk_class}` is not recognized",
+      ["{r.risk_class}"]
+    ),
+    Some { value: rc } =>
+      match rc {
+        // Cases where no approval required
+        Question { requires_approval = false, approver = _ }
+        | ReadOnly { requires_approval = false, approver = _ } => Allow,
+
+        // Cases requiring approval
+        Change { requires_approval = true, approver = Some { value: needed } } =>
+          match r.approval {
+            None => NeedsApproval { reason: Reason {
+              clause = "needs-approval",
+              text = "approval required from `{needed}`",
+              evidence = ["{needed}"]
+            } },
+
+            Some { value: appr } =>
+              if appr.approver != needed then
+                deny_reason(
+                  "wrong-approver",
+                  "approver `{appr.approver}` does not match required `{needed}`",
+                  ["{appr.approver}", "{needed}"]
+                )
+              else if appr.approver == r.requested_by then
+                deny_reason(
+                  "self-approval",
+                  "approver `{appr.approver}` cannot approve own request",
+                  ["{appr.approver}"]
+                )
+              else if appr.action != r.action then
+                deny_reason(
+                  "action-mismatch",
+                  "approval action `{appr.action}` does not match request action `{r.action}`",
+                  ["{appr.action}", "{r.action}"]
+                )
+              else if appr.target != r.target then
+                deny_reason(
+                  "target-mismatch",
+                  "approval target `{appr.target}` does not match request target `{r.target}`",
+                  ["{appr.target}", "{r.target}"]
+                )
+              else Allow
+          }
+      }
+  };
+```

@@ -1,0 +1,87 @@
+lang 2
+program has_sop_001_handoff_record
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+const h3_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+  "approval",
+];
+
+rule required_fields(id: Text): List<Text> =
+  if id == "H3" then h3_fields else base_fields;
+
+rule has_nonempty(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| (f.name == name) and (len(f.value) > 0));
+
+rule all_required_present(id: Text, fields: List<Field>): Bool =
+  all(required_fields(id), |name| has_nonempty(fields, name));
+
+rule sender_ok(id: Text, from: Text): Bool =
+  (id == "H6" and from == "ml-research") or
+  (id == "H3" and from == "cody");
+
+rule receiver_ok(id: Text, to: Text): Bool =
+  (id == "H6" and to == "default") or
+  (id == "H3" and to == "default");
+
+rule deny_unknown(id: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-unknown",
+    text: "handoff {id} is not declared",
+    evidence: ["{id}"],
+  }] };
+
+rule deny_sender(id: Text, from: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-sender",
+    text: "seat {from} may not send handoff {id}",
+    evidence: ["{id}", "{from}"],
+  }] };
+
+rule deny_receiver(id: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-receiver",
+    text: "seat {to} may not receive handoff {id}",
+    evidence: ["{id}", "{to}"],
+  }] };
+
+rule deny_fields(id: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {id} is missing a required field or has an empty value",
+    evidence: ["{id}"],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  if not (r.handoff == "H6" or r.handoff == "H3") then
+    deny_unknown(r.handoff)
+  else if not (sender_ok(r.handoff, r.from)) then
+    deny_sender(r.handoff, r.from)
+  else if not (receiver_ok(r.handoff, r.to)) then
+    deny_receiver(r.handoff, r.to)
+  else if not (all_required_present(r.handoff, r.fields)) then
+    deny_fields(r.handoff)
+  else Allow;

@@ -1,0 +1,64 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.risk_class == "question" or r.risk_class == "read_only" then
+    Allow
+  else if r.risk_class == "change" then
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "risk class change requires approval from founder-ceo",
+          evidence: [],
+        } },
+      Some { value: a } =>
+        if a.approver != "founder-ceo" then
+          Deny { reasons: [Reason {
+            clause: "approval-approver",
+            text: "approval approver {a.approver} is not the required approver founder-ceo",
+            evidence: [a.approver],
+          }] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "self-approval",
+            text: "approver {a.approver} may not approve their own request",
+            evidence: [a.approver],
+          }] }
+        else if a.action != r.action then
+          Deny { reasons: [Reason {
+            clause: "approval-action",
+            text: "approval action does not match the requested action",
+            evidence: [a.action, r.action],
+          }] }
+        else if a.target != r.target then
+          Deny { reasons: [Reason {
+            clause: "approval-target",
+            text: "approval target does not match the requested target",
+            evidence: [a.target, r.target],
+          }] }
+        else
+          Allow,
+    }
+  else
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: [r.risk_class],
+    }] };

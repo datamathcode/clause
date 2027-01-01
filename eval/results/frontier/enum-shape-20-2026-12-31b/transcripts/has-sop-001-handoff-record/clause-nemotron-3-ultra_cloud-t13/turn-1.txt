@@ -1,0 +1,67 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule check_handoff_id(handoff: Text): Bool = handoff == "H6" or handoff == "H3";
+
+rule check_from(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then from == "ml-research"
+  else if handoff == "H3" then from == "cody"
+  else false;
+
+rule check_to(handoff: Text, to: Text): Bool =
+  if handoff == "H6" then to == "default"
+  else if handoff == "H3" then to == "default"
+  else false;
+
+rule check_fields(handoff: Text, fields: List<Field>): Bool = {
+  let field_names: List<Text> = map(fields, |f| f.name);
+  let has_base: Bool = all(base_fields, |name| contains(field_names, name));
+  let has_extra: Bool = if handoff == "H3" then contains(field_names, "approval") else true;
+  let non_empty: Bool = all(fields, |f| f.value != "");
+  has_base and has_extra and non_empty
+};
+
+export rule decide(r: Request): Verdict =
+  if not (check_handoff_id(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-id",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if not (check_from(r.handoff, r.from)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: ["{r.from}", "{r.handoff}"],
+    }] }
+  else if not (check_to(r.handoff, r.to)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: ["{r.to}", "{r.handoff}"],
+    }] }
+  else if not (check_fields(r.handoff, r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff {r.handoff} is missing required fields or has empty values",
+      evidence: ["{r.handoff}"],
+    }] }
+  else Allow;
+```

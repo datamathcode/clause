@@ -1,0 +1,35 @@
+lang 2
+program has_sop_001_review_record
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+rule protected_path(p: Text): Bool =
+  starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+rule deny_with(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: [] }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    deny_with("author-reviewer", "author must differ from reviewer")
+  else if r.verdict != "approve" then
+    deny_with("verdict-approve", "verdict must be approve")
+  else if r.reviewed_sha != r.head_sha then
+    deny_with("reviewed-sha", "reviewed_sha must equal head_sha")
+  else if not r.checks_green then
+    deny_with("checks-green", "checks must be green")
+  else if any(r.paths, |p| protected_path(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches a protected path; the Founder & CEO must approve",
+      evidence: filter(r.paths, |p| protected_path(p)),
+    } }
+  else Allow;

@@ -1,0 +1,72 @@
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+rule is_h6(h: Text): Bool = h == "H6";
+rule is_h3(h: Text): Bool = h == "H3";
+
+rule h6_sender(from: Text): Bool = from == "ml-research";
+rule h6_receiver(to: Text): Bool = to == "default";
+
+rule h3_sender(from: Text): Bool = from == "cody";
+rule h3_receiver(to: Text): Bool = to == "default";
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule h6_missing(fields: List<Field>): List<Text> =
+  filter(["artifact", "check", "owner", "check_time", "risk_class"], |n| not has_field(fields, n));
+
+rule h3_missing(fields: List<Field>): List<Text> =
+  filter(["artifact", "check", "owner", "check_time", "risk_class", "approval"], |n| not has_field(fields, n));
+
+export rule decide(r: Request): Verdict =
+  if not (is_h6(r.handoff) or is_h3(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff {r.handoff} is not declared",
+      evidence: [r.handoff],
+    }] }
+  else if is_h6(r.handoff) and not h6_sender(r.from) then
+    Deny { reasons: [Reason {
+      clause: "wrong-sender",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: [r.from],
+    }] }
+  else if is_h6(r.handoff) and not h6_receiver(r.to) then
+    Deny { reasons: [Reason {
+      clause: "wrong-receiver",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: [r.to],
+    }] }
+  else if is_h3(r.handoff) and not h3_sender(r.from) then
+    Deny { reasons: [Reason {
+      clause: "wrong-sender",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: [r.from],
+    }] }
+  else if is_h3(r.handoff) and not h3_receiver(r.to) then
+    Deny { reasons: [Reason {
+      clause: "wrong-receiver",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: [r.to],
+    }] }
+  else {
+    let missing: List<Text> =
+      if is_h6(r.handoff) then h6_missing(r.fields) else h3_missing(r.fields);
+    if len(missing) > 0 then
+      Deny { reasons: [Reason {
+        clause: "missing-fields",
+        text: "handoff {r.handoff} is missing required fields",
+        evidence: missing,
+      }] }
+    else Allow
+  };

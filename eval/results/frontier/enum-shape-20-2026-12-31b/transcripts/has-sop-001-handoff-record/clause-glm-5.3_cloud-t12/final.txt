@@ -1,0 +1,57 @@
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+
+record Field { name: Text, value: Text }
+record Request { handoff: HandoffId, from: SeatId, to: SeatId, fields: List<Field> }
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule declared(h: HandoffId): Bool =
+  h == HandoffId("H6") or h == HandoffId("H3");
+
+rule sender_ok(h: HandoffId, from: SeatId): Bool =
+  if h == HandoffId("H6") then from == SeatId("ml-research")
+  else from == SeatId("cody");
+
+rule receiver_ok(h: HandoffId, to: SeatId): Bool =
+  to == SeatId("default");
+
+rule required_fields(h: HandoffId): List<Text> =
+  if h == HandoffId("H3") then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule fields_ok(h: HandoffId, fields: List<Field>): Bool =
+  all(required_fields(h), |name| field_ok(fields, name));
+
+export rule decide(r: Request): Verdict =
+  if not (declared(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-undeclared",
+      text: "handoff {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if not (sender_ok(r.handoff, r.from)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: ["{r.from}"],
+    }] }
+  else if not (receiver_ok(r.handoff, r.to)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: ["{r.to}"],
+    }] }
+  else if not (fields_ok(r.handoff, r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff {r.handoff} is missing required fields",
+      evidence: ["{r.handoff}"],
+    }] }
+  else Allow;

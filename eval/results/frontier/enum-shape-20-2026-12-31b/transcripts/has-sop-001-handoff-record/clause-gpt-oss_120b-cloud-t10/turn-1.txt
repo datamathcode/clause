@@ -1,0 +1,97 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,          // handoff id, e.g., "H6"
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>(nonempty),
+}
+
+// Helper to find a field value
+rule find_field(name: Text, xs: List<Field>): Option<Text> =
+  find(xs, |f| f.name == name);
+
+// Rule 1: handoff must be known
+rule known_handoff(id: Text): Bool =
+  id == "H6" or id == "H3";
+
+rule rule1(r: Request): Bool =
+  known_handoff(r.handoff);
+
+// Rule 2: sender must be allowed for the handoff
+rule allowed_senders(id: Text): List<SeatId> =
+  if id == "H6" then [SeatId("ml-research")]
+  else if id == "H3" then [SeatId("cody")]
+  else [];
+
+rule rule2(r: Request): Bool =
+  contains(allowed_senders(r.handoff), r.from);
+
+// Rule 3: receiver must be allowed for the handoff
+rule allowed_receivers(id: Text): List<SeatId> =
+  if id == "H6" then [SeatId("default")]
+  else if id == "H3" then [SeatId("default")]
+  else [];
+
+rule rule3(r: Request): Bool =
+  contains(allowed_receivers(r.handoff), r.to);
+
+// Rule 4: all required fields must be present with non‑empty values
+rule base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+];
+
+rule extra_fields(id: Text): List<Text> =
+  if id == "H6" then []
+  else if id == "H3" then ["approval"]
+  else [];
+
+rule all_required_present(r: Request): Bool =
+  let required = base_fields ++ extra_fields(r.handoff);
+  all(required, |n|
+    match find_field(n, r.fields) {
+      Some { value } => value != ""
+    }
+  );
+
+rule rule4(r: Request): Bool = all_required_present(r);
+
+// Main decision
+export rule decide(r: Request): Verdict =
+  if not rule1(r) then
+    Deny { reasons: [Reason {
+      clause: "rule1",
+      text: "unknown handoff `{r.handoff}`",
+      evidence: ["{r.handoff}"]
+    }] }
+  else if not rule2(r) then
+    Deny { reasons: [Reason {
+      clause: "rule2",
+      text: "sender `{r.from}` not allowed for handoff `{r.handoff}`",
+      evidence: ["{r.from}"]
+    }] }
+  else if not rule3(r) then
+    Deny { reasons: [Reason {
+      clause: "rule3",
+      text: "receiver `{r.to}` not allowed for handoff `{r.handoff}`",
+      evidence: ["{r.to}"]
+    }] }
+  else if not rule4(r) then
+    Deny { reasons: [Reason {
+      clause: "rule4",
+      text: "required fields missing or empty for handoff `{r.handoff}`",
+      evidence: []
+    }] }
+  else Allow;
+```

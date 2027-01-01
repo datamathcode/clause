@@ -1,0 +1,42 @@
+```clause
+lang 1
+program has_sop_001_handoff_record
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule deny(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else base_fields;
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule fields_ok(handoff: Text, fields: List<Field>): Bool =
+  all(required_fields(handoff), |name| has_field(fields, name));
+
+export rule decide(r: Request): Verdict =
+  if r.handoff != "H6" and r.handoff != "H3" then
+    deny("unknown-handoff", "handoff id {r.handoff} is not declared", ["{r.handoff}"])
+  else if r.handoff == "H6" and r.from != "ml-research" then
+    deny("handoff-from", "seat {r.from} may not send handoff {r.handoff}", ["{r.from}"])
+  else if r.handoff == "H3" and r.from != "cody" then
+    deny("handoff-from", "seat {r.from} may not send handoff {r.handoff}", ["{r.from}"])
+  else if r.to != "default" then
+    deny("handoff-to", "seat {r.to} may not receive handoff {r.handoff}", ["{r.to}"])
+  else if not (fields_ok(r.handoff, r.fields)) then
+    deny("missing-field", "handoff {r.handoff} is missing a required non-empty field", ["{r.handoff}"])
+  else Allow;
+```

@@ -1,0 +1,70 @@
+```clause
+lang 2
+program has_sop_001_review_record
+
+// request fields
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>(nonempty),
+}
+
+// protected paths
+const protected_paths: List<Text> = [
+  "AGENTS.md",
+  ".gitea/",
+  "scripts/",
+]
+
+// helper to detect protected change
+rule has_protected(paths: List<Text>): Bool =
+  any(paths, |p|
+    any(protected_paths, |prot|
+      p == prot or starts_with(p, prot)
+    )
+  );
+
+// main decision rule
+export rule decide(r: Request): Verdict [approval] =
+  // 1. author must differ from reviewer
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "author-reviewer-same",
+      text: "author {author} cannot be the reviewer",
+      evidence: ["{author}"],
+    }] }
+  // 2. verdict must be "approve"
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict must be \"approve\", got \"{verdict}\"",
+      evidence: ["{verdict}"],
+    }] }
+  // 3. reviewed_sha must equal head_sha
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha {reviewed_sha} does not match head_sha {head_sha}",
+      evidence: ["{reviewed_sha}", "{head_sha}"],
+    }] }
+  // 4. checks_green must be true
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-not-green",
+      text: "checks_green is false",
+      evidence: [],
+    }] }
+  // 5. protected paths need approval
+  else if has_protected(r.paths) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches protected path",
+      evidence: r.paths,
+    } }
+  // otherwise allow
+  else Allow;
+```

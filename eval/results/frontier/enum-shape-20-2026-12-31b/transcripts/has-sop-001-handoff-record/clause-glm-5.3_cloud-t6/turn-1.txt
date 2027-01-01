@@ -1,0 +1,77 @@
+```clause
+lang 2
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma"),
+];
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule seat_ok(s: SeatId): Bool = contains(seats, s);
+
+rule handoff_declared(id: Text): Bool = id == "H6" or id == "H3";
+
+rule from_ok(id: Text, from: SeatId): Bool =
+  match id {
+    _ => false,
+  } or (if id == "H6" then from == SeatId("ml-research")
+        else if id == "H3" then from == SeatId("cody")
+        else false);
+
+rule to_ok(id: Text, to: SeatId): Bool =
+  if id == "H6" then to == SeatId("default")
+  else if id == "H3" then to == SeatId("default")
+  else false;
+
+rule required_fields(id: Text): List<Text> =
+  if id == "H6" then base_fields
+  else if id == "H3" then ["approval"] + base_fields
+  else [];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule all_fields_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+rule deny_one(clause_name: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause_name, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  if not (handoff_declared(r.handoff)) then
+    deny_one("handoff-undeclared",
+      "handoff {r.handoff} is not declared",
+      ["{r.handoff}"])
+  else if not (seat_ok(r.from)) or not (from_ok(r.handoff, r.from)) then
+    deny_one("handoff-from",
+      "seat {r.from} may not send handoff {r.handoff}",
+      ["{r.from}", "{r.handoff}"])
+  else if not (seat_ok(r.to)) or not (to_ok(r.handoff, r.to)) then
+    deny_one("handoff-to",
+      "seat {r.to} may not receive handoff {r.handoff}",
+      ["{r.to}", "{r.handoff}"])
+  else if not (all_fields_present(r.fields, required_fields(r.handoff))) then
+    deny_one("handoff-fields",
+      "handoff {r.handoff} is missing required fields",
+      ["{r.handoff}"])
+  else Allow;
+```

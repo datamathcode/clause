@@ -1,0 +1,68 @@
+lang 1
+program has_sop_001_handoff_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule check_handoff_id(handoff: Text): Option<Reason> =
+  if handoff == "H6" or handoff == "H3" then None
+  else Some { value: Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: [handoff] } };
+
+rule check_from(handoff: Text, from: SeatId): Option<Reason> =
+  if handoff == "H6" then
+    if from == SeatId("ml-research") then None else Some { value: Reason { clause: "handoff-from", text: "seat {from} may not send handoff H6", evidence: ["{from}"] } }
+  else if handoff == "H3" then
+    if from == SeatId("cody") then None else Some { value: Reason { clause: "handoff-from", text: "seat {from} may not send handoff H3", evidence: ["{from}"] } }
+  else
+    Some { value: Reason { clause: "handoff-from", text: "unknown handoff {handoff}", evidence: [handoff] } };
+
+rule check_to(handoff: Text, to: SeatId): Option<Reason> =
+  if handoff == "H6" then
+    if to == SeatId("default") then None else Some { value: Reason { clause: "handoff-to", text: "handoff H6 may not go to seat {to}", evidence: ["{to}"] } }
+  else if handoff == "H3" then
+    if to == SeatId("default") then None else Some { value: Reason { clause: "handoff-to", text: "handoff H3 may not go to seat {to}", evidence: ["{to}"] } }
+  else
+    Some { value: Reason { clause: "handoff-to", text: "unknown handoff {handoff}", evidence: [handoff] } };
+
+rule check_fields(handoff: Text, fields: List<Field>): Option<Reason> =
+  { let missing_base: List<Text> = filter(base_fields, |fname| not (any(fields, |f| f.name == fname and f.value != "")));
+    if len(missing_base) > 0 then
+      Some { value: Reason { clause: "handoff-fields", text: "missing required base fields", evidence: missing_base } }
+    else if handoff == "H6" then
+      None
+    else if handoff == "H3" then
+      if any(fields, |f| f.name == "approval" and f.value != "") then None else Some { value: Reason { clause: "handoff-fields", text: "missing required extra field: approval", evidence: ["approval"] } }
+    else
+      Some { value: Reason { clause: "handoff-fields", text: "unknown handoff", evidence: [handoff] } }
+  };
+
+export rule decide(r: Request): Verdict =
+  match check_handoff_id(r.handoff) {
+    Some { value: reason } => Deny { reasons: [reason] },
+    None =>
+      match check_from(r.handoff, r.from) {
+        Some { value: reason } => Deny { reasons: [reason] },
+        None =>
+          match check_to(r.handoff, r.to) {
+            Some { value: reason } => Deny { reasons: [reason] },
+            None =>
+              match check_fields(r.handoff, r.fields) {
+                Some { value: reason } => Deny { reasons: [reason] },
+                None => Allow,
+              },
+          },
+      },
+  };

@@ -1,0 +1,65 @@
+lang 2
+program has_sop_001_change_record
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+rule is_declared(class: Text): Bool =
+  class == "question" or class == "read_only" or class == "change";
+
+rule requires_approval(class: Text): Bool = class == "change";
+
+rule class_approver(class: Text): Text =
+  if class == "change" then "founder-ceo" else "";
+
+rule deny_reason(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Reason =
+  Reason { clause: clause, text: text, evidence: evidence };
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_declared(r.risk_class)) then
+    Deny { reasons: [deny_reason(
+      "risk-class-undeclared",
+      "risk class {r.risk_class} is not declared",
+      ["{r.risk_class}"])] }
+  else if not (requires_approval(r.risk_class)) then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "approval-required",
+          text: "risk class {r.risk_class} requires approval by {class_approver(r.risk_class)}",
+          evidence: ["{class_approver(r.risk_class)}"],
+        } },
+      Some { value: a } =>
+        if a.approver != class_approver(r.risk_class) then
+          Deny { reasons: [deny_reason(
+            "approver-mismatch",
+            "approver {a.approver} is not the required approver {class_approver(r.risk_class)}",
+            ["{a.approver}", "{class_approver(r.risk_class)}"])] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [deny_reason(
+            "approver-is-requester",
+            "approver {a.approver} must not be the requester",
+            ["{a.approver}"])] }
+        else if a.action != r.action or a.target != r.target then
+          Deny { reasons: [deny_reason(
+            "approval-scope-mismatch",
+            "approval action or target does not match the request",
+            ["{a.action}", "{r.action}", "{a.target}", "{r.target}"])] }
+        else
+          Allow,
+    };

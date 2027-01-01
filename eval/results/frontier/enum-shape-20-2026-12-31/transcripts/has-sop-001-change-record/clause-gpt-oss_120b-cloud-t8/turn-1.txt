@@ -1,0 +1,53 @@
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const change_approver: SeatId = SeatId("founder-ceo");
+
+rule deny_reason(clause: Text, text: Text): Verdict =
+  Deny { reasons: [Reason { clause = clause, text = text, evidence = [] }] };
+
+export rule decide(r: Request): Verdict [approval] =
+  match r.risk_class {
+    "question" => Allow,
+    "read_only" => Allow,
+    "change" =>
+      match r.approval {
+        None =>
+          NeedsApproval { reason: Reason {
+            clause = "approval-required",
+            text = "approval required from {change_approver}",
+            evidence = []
+          } },
+        Some { approver, action, target, rollback } =>
+          if approver != change_approver then
+            deny_reason("invalid-approver", "approver {approver} is not authorized")
+          else if approver == r.requested_by then
+            deny_reason("self-approval", "approver {approver} cannot approve own request")
+          else if action != r.action then
+            deny_reason("action-mismatch", "approval action does not match request")
+          else if target != r.target then
+            deny_reason("target-mismatch", "approval target does not match request")
+          else Allow,
+      },
+    _ => deny_reason("unknown-risk", "risk class {r.risk_class} is not recognized"),
+  };
+```

@@ -1,0 +1,84 @@
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^(founder-ceo|ml-research|cody|default|lemma)$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const valid_risk_classes: List<Text> = ["question", "read_only", "change"];
+
+rule is_valid_risk_class(rc: Text): Bool = contains(valid_risk_classes, rc);
+
+rule risk_class_requires_approval(rc: Text): Bool = rc == "change";
+
+rule risk_class_approver(rc: Text): Option<SeatId> =
+  if rc == "change" then Some { value: SeatId("founder-ceo") } else None;
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_valid_risk_class(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "invalid-risk-class",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if not (risk_class_requires_approval(r.risk_class)) then
+    Allow
+  else
+    match risk_class_approver(r.risk_class) {
+      None =>
+        Deny { reasons: [Reason {
+          clause: "missing-approver",
+          text: "no approver defined for risk class {r.risk_class}",
+          evidence: ["{r.risk_class}"],
+        }] },
+      Some { value: required_approver } =>
+        match r.approval {
+          None =>
+            NeedsApproval { reason: Reason {
+              clause: "approval-required",
+              text: "approval required from {required_approver}",
+              evidence: ["{required_approver}"],
+            } },
+          Some { value: approval } =>
+            if approval.approver != required_approver then
+              Deny { reasons: [Reason {
+                clause: "wrong-approver",
+                text: "approver {approval.approver} does not match required approver {required_approver} for risk class {r.risk_class}",
+                evidence: ["{approval.approver}", "{required_approver}", "{r.risk_class}"],
+              }] }
+            else if approval.approver == r.requested_by then
+              Deny { reasons: [Reason {
+                clause: "approver-is-requester",
+                text: "approver {approval.approver} may not be the requester",
+                evidence: ["{approval.approver}"],
+              }] }
+            else if approval.action != r.action then
+              Deny { reasons: [Reason {
+                clause: "action-mismatch",
+                text: "approval action {approval.action} does not match request action {r.action}",
+                evidence: ["{approval.action}", "{r.action}"],
+              }] }
+            else if approval.target != r.target then
+              Deny { reasons: [Reason {
+                clause: "target-mismatch",
+                text: "approval target {approval.target} does not match request target {r.target}",
+                evidence: ["{approval.target}", "{r.target}"],
+              }] }
+            else
+              Allow,
+        },
+    };

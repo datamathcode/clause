@@ -1,0 +1,94 @@
+The contract checks the risk class, then for `change` requests validates the approval object against the request fields in the specified order.
+
+```clause
+lang 2
+program has_sop_001_change_record
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+const risk_question: Text = "question";
+const risk_read_only: Text = "read_only";
+const risk_change: Text = "change";
+
+const approver_change: SeatId = SeatId("founder-ceo");
+
+rule is_known_risk(rc: Text): Bool =
+  rc == risk_question or rc == risk_read_only or rc == risk_change;
+
+rule requires_approval(rc: Text): Bool =
+  rc == risk_change;
+
+rule approver_for(rc: Text): SeatId =
+  approver_change;
+
+rule deny_unknown_risk(rc: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "unknown-risk-class",
+    text: "risk class {rc} is not declared",
+    evidence: ["{rc}"],
+  }] };
+
+rule deny_wrong_approver(expected: SeatId, actual: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "wrong-approver",
+    text: "approver {actual} is not the required approver {expected}",
+    evidence: ["{actual}"],
+  }] };
+
+rule deny_self_approval(approver: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "self-approval",
+    text: "approver {approver} is the requester",
+    evidence: ["{approver}"],
+  }] };
+
+rule deny_action_mismatch(req_action: Text, app_action: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "action-mismatch",
+    text: "approval action {app_action} does not match request action {req_action}",
+    evidence: ["{app_action}"],
+  }] };
+
+rule deny_target_mismatch(req_target: Text, app_target: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "target-mismatch",
+    text: "approval target {app_target} does not match request target {req_target}",
+    evidence: ["{app_target}"],
+  }] };
+
+rule needs_approval_msg(approver: SeatId): Verdict [approval] =
+  NeedsApproval { reason: Reason {
+    clause: "needs-approval",
+    text: "this change requires approval from {approver}",
+    evidence: ["{approver}"],
+  } };
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (is_known_risk(r.risk_class)) then deny_unknown_risk(r.risk_class)
+  else if not (requires_approval(r.risk_class)) then Allow
+  else match r.approval {
+    None => needs_approval_msg(approver_for(r.risk_class)),
+    Some { value: a } =>
+      if a.approver != approver_for(r.risk_class) then deny_wrong_approver(approver_for(r.risk_class), a.approver)
+      else if a.approver == r.requested_by then deny_self_approval(a.approver)
+      else if a.action != r.action then deny_action_mismatch(r.action, a.action)
+      else if a.target != r.target then deny_target_mismatch(r.target, a.target)
+      else Allow,
+  };
+```
