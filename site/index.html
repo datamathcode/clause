@@ -438,16 +438,16 @@
         <div class="section-head">
           <h2>Eval</h2>
           <p>
-            The repo measures the design's claims in the open: repair turns and
-            tokens for <code>clause</code> versus Python on the same contract,
-            and how many injected semantic defects <code>clause check</code>
-            rejects before any fixture runs.
+            The repo measures the design's claims in the open: first-try success
+            for <code>clause</code> versus Python on the same contract, repair
+            turns and tokens, and how many injected semantic defects
+            <code>clause check</code> rejects before any fixture runs.
           </p>
         </div>
         <div class="stat-row">
           <div class="stat">
-            <span class="num">52% / 83%</span>
-            <span class="label">first-try, clause against Python, on the 199-line frontier contract · 20 trials a model</span>
+            <span class="num">52% / 81–86%</span>
+            <span class="label">first-try, clause against Python, on the same 199-line frontier contract</span>
           </div>
           <div class="stat">
             <span class="num">69%</span>
@@ -461,8 +461,9 @@
         <div class="callout">
           <span>
             <strong>The honest result.</strong> Authoring success depends on contract
-            size far more than on syntax. On a 199-line contract, twenty trials a
-            model, clause's aggregate first-try success is 52% against Python's 83%.
+            size far more than on syntax. On the 199-line contract, twenty trials a
+            model, clause's aggregate first-try success is 52%; Python's is 81–86% on
+            the same contract, at three trials a model.
             Halve the same contract to 86 lines and clause reaches 69%; add
             twenty-four lines of required output to the same rules and it drops
             twenty-three points. Capable models already write the small contracts,
