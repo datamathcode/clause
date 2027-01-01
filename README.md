@@ -9,44 +9,64 @@
 # clause
 
 [![CI](https://github.com/datamathcode/clause/actions/workflows/ci.yml/badge.svg)](https://github.com/datamathcode/clause/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/clause-lang?label=clause-lang)](https://pypi.org/project/clause-lang/)
+[![Docs](https://img.shields.io/badge/docs-clause.datamathcode.dev%2Fdocs-blue.svg)](https://clause.datamathcode.dev/docs/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/datamathcode/clause/blob/main/LICENSE)
 [![Website: clause.datamathcode.dev](https://img.shields.io/badge/website-clause.datamathcode.dev-blue.svg)](https://clause.datamathcode.dev)
 
-> A small, total, deterministic language for contracts that decide — built for AI agents to write.
+> A small, total, deterministic language for contracts that decide, built for AI agents to write.
 
-`clause` programs encode a governance rule as a decision procedure: a typed
-`Request` goes in, a `Verdict` comes out — `allow`, `needs_approval` or `deny` —
-with the clause that fired. There are no loops, no recursion, no effects, no
-`null`, and no way to fail at run time: evaluation is total by construction, so
-the same request and the same program always give the same verdict. `clause` is
-MIT-licensed, and the grant places no restriction on use of the source as
-training data.
+A `clause` program encodes a governance rule as a decision procedure: a typed
+`Request` goes in, and a `Verdict` comes out naming the clause that fired:
+`allow`, `needs_approval` or `deny`. Evaluation is total. Rules cannot call
+themselves, every `match` is exhaustive, there is no `null`, and nothing reads
+a clock, the environment, a file or the network, so the same program and the
+same request always give the same verdict. `clause` is MIT-licensed, and the
+grant places no restriction on use of the source as training data.
 
-## The gaps this fills
+> [!TIP]
+> Start with the [docs](https://clause.datamathcode.dev/docs/), or jump to
+> [Quick start](#quick-start).
 
-The December-2026 survey of the agentic-language class
-([§6](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/REPORT.md))
-found four things that no entry in it ships. `clause` is built to fill them, and
-each is a claim with evidence rather than a paragraph — the register, with the
-measurement behind each claim and what would falsify it, is
-[`GAPS.md`](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/GAPS.md).
+## Features
 
-| gap | status |
-|---|---|
-| **A verdict as a proof object** | filled — `verdict/v1` carries the reasons and a `proof` block (contract + request hashes) |
-| **A defect-detection score** | filled and published — 3/16 injected defects rejected by the checker alone, 12/16 by fixtures, 1 caught by nothing |
-| **Self-description in the decision's own vocabulary** | half — the registry is emitted from the compiler; compile diagnostic ids are still `E`/`D` codes |
-| **Evidence under perturbation** | open — `clause diff` exists, no contract-edit benchmark yet |
+- **Total by construction.** Every program returns a verdict: rules cannot call
+  themselves, `match` is exhaustive, and nothing reads a clock, the environment,
+  a file or the network.
+- **Repair-shaped diagnostics.** Every defect is localised to one span and,
+  where the fix is mechanical, carries a byte-span replacement an agent can
+  apply without inventing syntax.
+- **A verdict as a proof object.** `verdict/v1` names the clause that fired
+  with its reasons and evidence, and a `proof` block pins the contract and the
+  request by SHA-256.
+- **A closed, typed core.** Nominal records and enums, branded `opaque type`
+  values, refinements from a closed catalogue (`pat`, `min`, `max`, `nonempty`),
+  exhaustive `match`, no shadowing.
+- **Self-describing, MCP-ready.** `clause reference --json` emits the language
+  from the compiler, and `clause mcp` serves every CLI verb over stdio.
 
-## The idea
+## Install
 
-Three readers, and what the language owes each one:
+```sh
+pip install clause-lang
+```
 
-| reader | what they do | what the language owes them |
-|---|---|---|
-| agent | writes the program, then reads an error and edits | every defect localised to one span, with a machine-applicable fix |
-| evaluator | runs it with no model, no clock, no network | totality and determinism as type-level properties |
-| auditor | reads what was decided | one canonical form, a verdict that names the clause that fired, and a proof of what it was decided against |
+That installs the `clause` and `clause-mcp` commands. Python 3.11+, stdlib
+only. From a checkout: `python3 -m venv .venv && .venv/bin/pip install -e .`.
+
+## Quick start
+
+```sh
+git clone https://github.com/datamathcode/clause
+cd clause
+clause check examples/has-sop-001.clause examples/request-allow.json
+# {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
+#   "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}
+clause check examples/has-sop-001.clause examples/request-deny.json
+# {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}
+```
+
+Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error.
 
 ## A program
 
@@ -115,21 +135,8 @@ enum Verdict {
 }
 ```
 
-`Deny`'s payload is a non-empty list by refinement, so "a deny must name a
-clause" is a compile error when violated, not a convention.
-
-## Quick start
-
-```
-python3 -m venv .venv && .venv/bin/pip install -e .
-.venv/bin/clause check examples/has-sop-001.clause examples/request-allow.json
-# {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
-#   "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.0"}}
-.venv/bin/clause check examples/has-sop-001.clause examples/request-deny.json
-# {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}
-```
-
-Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error.
+`Deny` carries a non-empty list by refinement: a denial with no clause fails to
+compile.
 
 ## The CLI
 
@@ -138,7 +145,7 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 | `clause check FILE [REQUEST.json] [--format json\|text] [--fix [--dry-run]]` | check a program, and decide a request against it |
 | `clause fmt FILE [--check] [--in-place]` | print the canonical form; `--check` exits 1 if not canonical |
 | `clause diff FILE1 FILE2` | Added / Removed / Changed declarations, compared by canonical form |
-| `clause reference [--json]` | the language reference — prelude, builtins, refinements, errors, exit codes |
+| `clause reference [--json]` | the language reference: prelude, builtins, refinements, errors, exit codes |
 | `clause errors [--json]` | the diagnostic-code registry, with which codes carry a `fix` |
 | `clause holes FILE [--json]` | list typed holes (`_`) and the type each one must have |
 | `clause fill FILE HOLE EXPR` | put an expression in a hole, re-check, write the file |
@@ -148,32 +155,33 @@ Exit codes: `0` allow, `1` needs_approval, `2` deny, `3` compile or decode error
 
 `clause fmt` is idempotent, and `clause diff` compares canonical forms, so
 reformatting is never a semantic change. `clause check --fix` applies the
-byte-span `fix` each diagnostic carries, re-checks, and repeats until the program
-is clean or no fix is left (`--dry-run` prints the `fix/v1` plan and writes
-nothing).
+byte-span `fix` each diagnostic carries, re-checks, and repeats until the
+program is clean or no fix is left (`--dry-run` prints the `fix/v1` plan and
+writes nothing).
 
-Canonical form is semantic-only — it drops `//` comments — so the readable
-examples keep theirs, and `examples/canonical/` holds comment-free canonical
-copies that CI's `fmt-check` job gates on.
+Canonical form drops `//` comments, so the readable examples keep theirs and
+`examples/canonical/` holds comment-free copies that CI's `fmt-check` job gates
+on.
 
 ## MCP server
 
 `clause mcp` (also installed as `clause-mcp`) serves the same CLI verbs as MCP
-tools over stdio — newline-delimited JSON-RPC 2.0, stdlib only:
+tools over stdio: newline-delimited JSON-RPC 2.0, stdlib only.
 
 | tool | arguments |
 |---|---|
 | `clause_check` | `file`, `request?`, `fix?`, `dry_run?`, `format?` |
 | `clause_fmt` | `file`, `check?`, `in_place?` |
 | `clause_diff` | `old`, `new` |
-| `clause_reference` | — |
-| `clause_errors` | — |
+| `clause_reference` | none |
+| `clause_errors` | none |
 | `clause_holes` | `file` |
 | `clause_fill` | `file`, `hole`, `expr` |
 | `clause_migrate` | `file`, `to?` |
 
-Each returns `{exit_code, stdout, stderr}` as the text content: the same JSON the
-CLI prints (`verdict/v1`, `diag/v1`, `fix/v1`, `holes/v1`, `reference/v1`).
+Each returns `{exit_code, stdout, stderr}` as the text content: the same JSON
+the CLI prints (`verdict/v1`, `diags/v1`, `diag/v1`, `fix/v1`, `holes/v1`,
+`reference/v1`).
 
 ```json
 {"mcpServers": {"clause": {"command": "clause-mcp"}}}
@@ -185,25 +193,28 @@ The whole language is available as data, emitted from the compiler so it cannot
 drift from it:
 
 ```
-clause reference --json    # reference/v1: prelude, builtins, refinements, 39 diagnostic codes, ~5.2 KB
+clause reference --json    # reference/v1: prelude, builtins, refinements, 40 diagnostic codes, ~5.2 KB
 clause errors --json       # errors/v1: id, kind, text, fix
 clause holes FILE --json   # holes/v1: every `_` hole, its id, goal type and span
 ```
 
 `_` in expression position is a typed hole: it is checked against the type its
 context expects (the goal), and a program with holes type-checks but cannot be
-evaluated. `clause holes` lists the goals; `clause fill` puts an expression in one
-and re-checks.
+evaluated. `clause holes` lists the goals; `clause fill` puts an expression in
+one and re-checks.
 
-`lang 2` adds **effect rows**: `rule f(x: T): R [approval] = …` declares the only
-effect, `approval` — the right to return `NeedsApproval`, a capability and not an
-operation. A rule without it may not return `NeedsApproval`, and calling a rule
-carries the effect. `clause migrate FILE --to 2` rewrites the header and adds the
+`lang 2` adds **effect rows**: `rule f(x: T): R [approval] = …` declares the
+only effect, `approval`, the right to return `NeedsApproval`. A rule without
+the row cannot return `NeedsApproval`, and a call carries the effects of the
+rule it calls. `clause migrate FILE --to 2` rewrites the header and adds the
 row where it is needed.
 
-Diagnostics are `diag/v1` objects on stderr. Structured fields (`id`, `span`,
-`found`, `expected`, `fix`) are the API; `text` is not. A `fix` is a byte-span
-replacement, so an agent can apply it without inventing syntax.
+Diagnostics go to stderr as a `diags/v1` envelope —
+`{"schema": "diags/v1", "total": N, "truncated": bool, "diagnostics": [...]}` —
+capped at 10 per file and 50 per run, where each entry is a `diag/v1` object.
+Structured fields (`id`, `span`, `found`, `expected`, `fix`) are the API; `text`
+is not. A `fix` is a byte-span replacement, so an agent can apply it without
+inventing syntax.
 
 ```json
 {"schema": "diag/v1", "id": "E2041", "severity": "error",
@@ -214,14 +225,14 @@ replacement, so an agent can apply it without inventing syntax.
  "fix": {"start_byte": 1121, "end_byte": 1131, "text": "risk_class"}}
 ```
 
-A verdict is `verdict/v1`: the `reasons` say why, and the `proof` block says what
-it was decided against —
+A verdict is `verdict/v1`: the `reasons` say why, and the `proof` block says
+what it was decided against.
 
 ```json
 {"verdict": "deny",
  "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}],
  "proof": {"contract": "has_sop_001", "lang": 1,
-           "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.0"}}
+           "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}
 ```
 
 > [!NOTE]
@@ -243,65 +254,85 @@ it was decided against —
 | T8 | refinements come from a closed catalogue: `pat`, `min`, `max`, `nonempty` |
 | T9 | constraints that matter are types (`List<Reason>(nonempty)`) |
 
+## Eval
+
+`eval/` measures the two claims behind the design: how many repair turns and
+tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus
+in Python, on the same 25 fixtures and with the same checker loop; and how many
+injected semantic defects `clause check` rejects before any fixture runs. See
+[`eval/README.md`](https://github.com/datamathcode/clause/blob/main/eval/README.md)
+and [`eval/RESULTS.md`](https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md).
+The numbers are rendered by
+[`eval/dashboard.py`](https://github.com/datamathcode/clause/blob/main/eval/dashboard.py)
+into
+[`eval/results/dashboard.html`](https://github.com/datamathcode/clause/blob/main/eval/results/dashboard.html);
+every figure comes from the JSON and CI fails if the page is stale. The tiered
+multi-task suite (`eval/tasks/`: 8 tasks across smoke, core, stretch and
+frontier, run by `eval/suite.py`) is the solved-rate benchmark, and
+`eval/suite.py --selftest` validates it in CI.
+
+## Use cases
+
+[`use-cases/`](https://github.com/datamathcode/clause/tree/main/use-cases) holds
+three decision procedures rebuilt from recorded agent failures: a tool call
+outside its grant, a destructive action during a code freeze, and a high-risk
+decision finalized without real oversight. Each has fixtures, an
+expected-verdict manifest and tests.
+[`use-cases/EVIDENCE.md`](https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md)
+cites the source behind every number, marks which are vendor surveys, and
+states what would falsify each case. Two more cases (agent spend authority,
+deployment change gates) are mapped but deferred.
+
+## The gaps this fills
+
+The December-2026 survey of the agentic-language class
+([§6](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/REPORT.md))
+lists four things no entry in it ships. `clause` is built to fill them; each
+claim, the measurement behind it and what would falsify it are in
+[`GAPS.md`](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/GAPS.md).
+
+| gap | status |
+|---|---|
+| **A verdict as a proof object** | filled: `verdict/v1` carries the reasons and a `proof` block (contract and request hashes) |
+| **A defect-detection score** | filled and published: 3/16 injected defects rejected by the checker alone, 12/16 by fixtures, 1 caught by nothing |
+| **Self-description in the decision's own vocabulary** | half: the registry is emitted from the compiler; compile diagnostic ids are still `E`/`D` codes |
+| **Evidence under perturbation** | open: `clause diff` exists, no contract-edit benchmark yet |
+
+## Documentation
+
+- [Docs](https://clause.datamathcode.dev/docs/): install, language, CLI, MCP, diagnostics, eval
+- [Design spec](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md) (v1.0.0): grammar, type rules, `diag/v1`; [spec changelog](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/CHANGELOG.md)
+- [Changelog](https://github.com/datamathcode/clause/blob/main/CHANGELOG.md)
+- [Eval README](https://github.com/datamathcode/clause/blob/main/eval/README.md) and [results](https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md)
+- [Research report](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/REPORT.md) and [gap register](https://github.com/datamathcode/clause/blob/main/research/agentic-programming-languages/GAPS.md)
+- [v0.1 build plan](https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md)
+
 ## Project layout
 
 ```
 src/clause/   lexer, parser, checker, decoder, evaluator, printer, reference tables, CLI
 assets/       the light/dark clause logo SVGs used in the README header
+site/         the static site at clause.datamathcode.dev, including /docs/ (scripts/build_docs.py)
 docs/         the design spec (grammar, type rules, diag/v1) and the v0.1 plan
 examples/     the HAS-SOP-001 program and its request fixtures; change-approval.clause (lang 2, effect rows)
 examples/canonical/  comment-free canonical copies, gated by CI `fmt-check`
 eval/         the authoring eval (clause vs Python), the defect-detection benchmark, the multi-task suite (tasks/)
-use-cases/    three decision contracts built from recorded agent failures — tool grants, destructive actions, oversight
+use-cases/    three decision contracts built from recorded agent failures: tool grants, destructive actions, oversight
 research/     the frontier survey and the gap register this design is measured against
 tests/        stdlib unittest
 ```
 
-## Eval
-
-`eval/` measures the two claims behind the design: how many repair turns and
-tokens a model needs to get the HAS-SOP-001 contract right in `clause` versus in
-Python, on the same 25 fixtures, with the same checker loop; and how many
-injected semantic defects `clause check` rejects before any fixture runs. See
-[`eval/README.md`](https://github.com/datamathcode/clause/blob/main/eval/README.md) and [`eval/RESULTS.md`](https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md). The
-numbers are rendered by [`eval/dashboard.py`](https://github.com/datamathcode/clause/blob/main/eval/dashboard.py) into
-[`eval/results/dashboard.html`](https://github.com/datamathcode/clause/blob/main/eval/results/dashboard.html); every figure comes
-from the JSON and CI fails if the page is stale. The tiered multi-task suite
-(`eval/tasks/` — 8 tasks across smoke, core, stretch and frontier; `eval/suite.py`)
-is the solved-rate benchmark; `eval/suite.py --selftest` validates it in CI.
-
-## Use cases
-
-[`use-cases/`](https://github.com/datamathcode/clause/tree/main/use-cases) holds three decision procedures rebuilt from recorded
-agent failures — a tool call outside its grant, a destructive action during a
-code freeze, a high-risk decision finalized without real oversight — each with
-fixtures, an expected-verdict manifest and tests. [`use-cases/EVIDENCE.md`](https://github.com/datamathcode/clause/blob/main/use-cases/EVIDENCE.md)
-cites the source behind every number, marks which are vendor surveys, and states
-what would falsify each case. Two more cases (agent spend authority, deployment
-change gates) are mapped but deferred.
-
-## Status
-
-v0.1.0 — lexer, parser, checker, JSON boundary decoder, evaluator, CLI (`check`,
-`fmt`, `diff`, `reference`, `errors`, `holes`, `fill`, `migrate`, `version`,
-`mcp`) plus the `clause-mcp` MCP stdio server;
-`lang 2` adds effect rows. Deferred: doc-comment export and the shared `diag/v1`
-emitter.
-
-## Develop
+## Development
 
 ```
 python3 -m unittest discover -s tests -v
 ```
 
-Stdlib only, Python 3.11+. CI runs 3.11–3.13.
+Stdlib only, Python 3.11+. CI runs 3.11–3.13 on every push.
 
-## Design
+## Status
 
-- [`docs/superpowers/specs/2026-12-28-clause-design.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md) — syntax, type system, `diag/v1`
-- [`docs/superpowers/plans/2026-12-28-clause-plan.md`](https://github.com/datamathcode/clause/blob/main/docs/superpowers/plans/2026-12-28-clause-plan.md) — v0.1 build plan
-
-## Community
-
-- [Code of Conduct](https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
-- [Security policy](https://github.com/datamathcode/clause/blob/main/SECURITY.md) — how to report a vulnerability privately
+v0.1.1 is the latest release. On `main` since: the spec at v1.0.0 with its own
+changelog, `E2008` for identifier naming, the `diags/v1` envelope, and the
+docs site at `/docs/`. Deferred: doc-comment export and the shared `diag/v1`
+emitter.

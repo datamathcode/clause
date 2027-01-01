@@ -8,6 +8,7 @@ T9 (nonempty reasons).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,6 +38,11 @@ enum Verdict {
 # lang 2: the closed set of effects a rule may declare. `approval` is the right
 # to return NeedsApproval — a capability, never an operation.
 KNOWN_EFFECTS = {"approval"}
+
+# §5.1: identifiers are ASCII; values, functions and fields are lower_snake and
+# types and constructors are UpperCamel. A leading `_` may mark an unused value.
+LOWER_SNAKE = re.compile(r"^_?[a-z][a-z0-9_]*$")
+UPPER_CAMEL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 
 
 class _ErrType:
@@ -210,10 +216,19 @@ class Checker:
         return {"start_byte": span.start, "end_byte": span.end,
                 "text": self.src.text[span.cs:span.ce] + " [approval]"}
 
+    def check_name(self, name: str, span: Span, *, upper_camel: bool) -> None:
+        """E2008: an identifier must follow §5.1's naming rule."""
+        if name == "_" or (UPPER_CAMEL if upper_camel else LOWER_SNAKE).match(name):
+            return
+        style = "UpperCamel" if upper_camel else "lower_snake"
+        self.error("E2008", f"`{name}` is not {style}", span,
+                   found={"name": name}, expected={"naming": style})
+
     # -- entry --------------------------------------------------------------
 
     def run(self, program: ast.Program) -> Checked:
         self.program = program
+        self.check_name(program.name, program.name_span or program.span, upper_camel=False)
         self.decls: dict[str, Any] = {}
         self.variants: dict[str, VariantInfo] = {}
         self.rules: dict[str, RuleInfo] = {}
@@ -286,6 +301,10 @@ class Checker:
     def register(self, decls: list[Any]) -> None:
         for d in decls:
             name = d.name
+            if isinstance(d, (ast.TypeDecl, ast.RecordDecl, ast.EnumDecl)):
+                self.check_name(name, d.span, upper_camel=True)
+            elif isinstance(d, (ast.RuleDecl, ast.ConstDecl)):
+                self.check_name(name, d.span, upper_camel=False)
             if name in self.RESERVED:
                 self.error("E2006", f"`{name}` is a built-in type name", d.span)
                 continue
@@ -341,6 +360,7 @@ class Checker:
                 fields = []
                 seen = set()
                 for f in d.fields:
+                    self.check_name(f.name, f.span, upper_camel=False)
                     if f.name in seen:
                         self.error("E2004", f"duplicate field `{f.name}` in `{d.name}`", f.span)
                         continue
@@ -353,12 +373,14 @@ class Checker:
             elif isinstance(d, ast.EnumDecl):
                 vs = []
                 for v in d.variants:
+                    self.check_name(v.name, v.span, upper_camel=True)
                     if v.name in self.variants or v.name in self.decls or v.name in self.rules:
                         self.error("E2002", f"`{v.name}` is already declared", v.span)
                         continue
                     fields = []
                     seen = set()
                     for f in v.fields:
+                        self.check_name(f.name, f.span, upper_camel=False)
                         if f.name in seen:
                             self.error("E2004", f"duplicate field `{f.name}` in `{v.name}`", f.span)
                             continue
@@ -375,6 +397,7 @@ class Checker:
                 params = []
                 seen = set()
                 for p in d.params:
+                    self.check_name(p.name, p.span, upper_camel=False)
                     if p.name in seen:
                         self.error("E2004", f"duplicate parameter `{p.name}`", p.span)
                         continue
@@ -606,6 +629,7 @@ class Checker:
     # -- scope helpers ------------------------------------------------------
 
     def declare(self, scope: Scope, name: str, t: Any, span: Span, warn: bool = True) -> Binding | None:
+        self.check_name(name, span, upper_camel=False)
         if name in self.variants:
             self.error("E2006", f"`{name}` is a constructor name and cannot be bound", span)
             return None

@@ -1,7 +1,8 @@
 """MCP (Model Context Protocol) server for clause, over stdio.
 
 A thin adapter: every tool is the CLI verb, unchanged, returning the same JSON
-the CLI already prints (diag/v1, verdict/v1, fix/v1, holes/v1, reference/v1).
+the CLI already prints (diags/v1, diag/v1, verdict/v1, fix/v1, holes/v1,
+reference/v1).
 Stdlib only — newline-delimited JSON-RPC 2.0 on stdin/stdout.
 """
 
@@ -23,7 +24,7 @@ TOOLS = [
         "name": "clause_check",
         "description": "Check a clause program and, given a request JSON, decide it. "
                        "Returns {exit_code, stdout, stderr}: exit 0 allow, 1 needs_approval, "
-                       "2 deny, 3 diagnostics (diag/v1 JSON on stderr).",
+                       "2 deny, 3 diagnostics (a diags/v1 JSON envelope of diag/v1 objects on stderr).",
         "inputSchema": {
             "type": "object",
             "properties": {

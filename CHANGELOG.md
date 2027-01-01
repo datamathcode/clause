@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/superpowers/specs/CHANGELOG.md` and a `Version:` header on the design
+  spec (now 1.0.0), pinned together by `tests/test_spec_version.py`.
+- `E2008` for identifier naming (`lower_snake` for programs, rules, constants,
+  fields, parameters and bindings; `UpperCamel` for types and enum variants);
+  identifiers are ASCII-only in the lexer.
+- A docs site at `/docs/` (seven pages, a search index and `llms.txt`) built by
+  `scripts/build_docs.py` from `site/docs/*.md`, with the builtin and
+  diagnostic tables emitted from `clause.reference`.
+- `use-cases/agent-tool-authorization/SPEC.md`, the agent tool authorization
+  product spec, with its fixtures.
+- AGENTS.md: working-in-parallel-sessions rules, and the copywriting,
+  create-readme and github-release skills recorded for future copy, README and
+  release work.
+
+### Changed
+
+- Diagnostics on stderr are a `diags/v1` envelope (`schema`, `total`,
+  `truncated`, `diagnostics`), capped at 10 per file and 50 per run, and
+  `clause check --format text` says how many were not shown.
+- `fix/v1` `remaining` lists every remaining diagnostic, not the capped stream.
+- `E3013` (`lang` header migration) is marked fixable.
+- `site/index.html` links the docs and the PyPI package; the README and the
+  landing page copy were rewritten to the house standards.
+
+### Removed
+
+- `site/use-cases.html` and its nav fanout from `main` (kept on the
+  `site/use-cases` branch for rework).
+
 ## [0.1.1] - 2026-12-31
 
 Patch release: the 0.1.0 artifacts are already on PyPI and cannot be re-uploaded,

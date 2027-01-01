@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install and first contract — clause docs</title>
+  <meta name="description" content="Install clause from PyPI or the repo, check the worked example, and read the exit codes.">
+  <link rel="canonical" href="https://clause.datamathcode.dev/docs/install/">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="clause">
+  <meta property="og:title" content="Install and first contract — clause docs">
+  <meta property="og:description" content="Install clause from PyPI or the repo, check the worked example, and read the exit codes.">
+  <meta property="og:url" content="https://clause.datamathcode.dev/docs/install/">
+  <meta property="og:image" content="https://clause.datamathcode.dev/assets/brand/clause-social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="clause — home"><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/brand/clause-logo-dark.svg"><img src="/assets/brand/clause-logo-light.svg" alt="clause" height="30" width="90"></picture></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/docs/eval/">Eval</a>
+        <a class="nav-gh" href="https://github.com/datamathcode/clause">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-side">
+      <label class="docs-search-label" for="docs-search">Search docs</label>
+      <input class="docs-search" id="docs-search" type="search" placeholder="Search" autocomplete="off">
+      <ul class="docs-hits" id="docs-hits" hidden></ul>
+      <nav class="docs-nav" aria-label="Documentation"><p class="docs-group">Getting started</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/install/" aria-current="page">Install</a></li></ul><p class="docs-group">Language</p><ul><li><a href="/docs/language/">Language guide</a></li></ul><p class="docs-group">Tools</p><ul><li><a href="/docs/cli/">CLI</a></li><li><a href="/docs/mcp/">MCP server</a></li></ul><p class="docs-group">Reference</p><ul><li><a href="/docs/diagnostics/">Diagnostics</a></li><li><a href="/docs/eval/">Evaluation</a></li></ul></nav>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="install-and-first-contract">Install and first contract</h1>
+<h2 id="install">Install</h2>
+<p>From PyPI:</p>
+<pre><code class="language-sh"><span class="tok-f">pip</span> install clause-lang</code></pre>
+<p>From the repository (Python 3.11 or newer, standard library only):</p>
+<pre><code class="language-sh"><span class="tok-f">git</span> clone https://github.com/datamathcode/clause
+<span class="tok-f">cd</span> clause
+<span class="tok-f">python3</span> <span class="tok-k">-m</span> venv .venv <span class="tok-o">&amp;&amp;</span> <span class="tok-f">.venv/bin/pip</span> install <span class="tok-k">-e</span> .</code></pre>
+<p>Both ways install the <code>clause</code> command (and <code>clause-mcp</code>, the MCP stdio server). <code>clause version</code> prints the checker version.</p>
+<h2 id="your-first-check">Your first check</h2>
+<p>The repository ships a worked contract, <code>examples/has-sop-001.clause</code>: the HAS-SOP-001 handoff rules as a decision procedure, with request fixtures that exercise every verdict.</p>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-allow.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"allow"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span><span class="tok-t">"contract"</span><span class="tok-p">:</span> <span class="tok-s">"has_sop_001"</span><span class="tok-p">,</span> <span class="tok-t">"lang"</span><span class="tok-p">:</span> <span class="tok-n">1</span><span class="tok-p">,</span>
+ <span class="tok-t">"contract_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"request_sha256"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">,</span> <span class="tok-t">"checker"</span><span class="tok-p">:</span> <span class="tok-s">"0.1.1"</span><span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-approval.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"needs_approval"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"change-approval"</span><span class="tok-p">,</span> <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"risk class change needs the named approver"</span><span class="tok-p">,</span> <span class="tok-t">"evidence"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-s">"cody"</span><span class="tok-p">,</span> <span class="tok-s">"rotate the deploy key"</span><span class="tok-p">,</span> <span class="tok-s">"scripts/deploy.sh"</span><span class="tok-p">]</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span>…<span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-deny.json</code></pre>
+<pre><code class="language-json"><span class="tok-p">{</span><span class="tok-t">"verdict"</span><span class="tok-p">:</span> <span class="tok-s">"deny"</span><span class="tok-p">,</span> <span class="tok-t">"reasons"</span><span class="tok-p">:</span> <span class="tok-p">[</span><span class="tok-p">{</span><span class="tok-t">"clause"</span><span class="tok-p">:</span> <span class="tok-s">"handoff-from"</span><span class="tok-p">,</span> <span class="tok-t">"text"</span><span class="tok-p">:</span> <span class="tok-s">"…"</span><span class="tok-p">}</span><span class="tok-p">]</span><span class="tok-p">,</span> <span class="tok-t">"proof"</span><span class="tok-p">:</span> <span class="tok-p">{</span>…<span class="tok-p">}</span><span class="tok-p">}</span></code></pre>
+<p>A request that does not match the contract's <code>Request</code> type never reaches a rule. The boundary decoder refuses it with exit code <code>3</code> and a <code>D1xxx</code> diagnostic on stderr:</p>
+<pre><code class="language-sh"><span class="tok-f">clause</span> check examples/has-sop-001.clause examples/request-unknown-field.json</code></pre>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">exit code</th><th scope="col">meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>allow</code>: the request passes</td></tr><tr><td><code>1</code></td><td><code>needs_approval</code>: a person must look before it stands</td></tr><tr><td><code>2</code></td><td><code>deny</code>: the request is refused</td></tr><tr><td><code>3</code></td><td>compile or decode error; diagnostics on stderr</td></tr></tbody></table></div>
+<h2 id="what-a-verdict-carries">What a verdict carries</h2>
+<p>A verdict is <code>verdict/v1</code>:</p>
+<ul><li><code>verdict</code>: <code>allow</code>, <code>needs_approval</code> or <code>deny</code>;</li><li><code>reasons</code>, for <code>needs_approval</code> and <code>deny</code>: the <code>clause</code> that fired, a readable</li></ul>
+<p><code>text</code>, and the <code>evidence</code> it was decided on;</p>
+<ul><li><code>proof</code>: the contract name and <code>lang</code>, the SHA-256 of the contract and of the</li></ul>
+<p>request, and the <code>checker</code> version.</p>
+<p>Hashes cover the file as given. Run <code>clause fmt</code> before hashing and two semantically identical contracts hash the same.</p>
+<h2 id="next">Next</h2>
+<ul><li><a href="/docs/language/">The language</a>: syntax, types, rules, effects.</li><li><a href="/docs/cli/">CLI reference</a>: every command.</li></ul>
+        <p class="docs-edit">
+          <a href="https://github.com/datamathcode/clause/blob/main/site/docs/install.md">Markdown</a>
+          <span>·</span>
+          <a href="https://github.com/datamathcode/clause/edit/main/site/docs/install.md">Edit on GitHub</a>
+        </p>
+      </article>
+      <nav class="docs-pager" aria-label="Previous and next"><a class="pager-prev" href="/docs/">← Overview</a><a class="pager-next" href="/docs/language/">Language guide →</a></nav>
+    </main>
+    <aside class="docs-toc" aria-label="On this page"><p class="docs-toc-title">On this page</p><ul><li class="toc-h2"><a href="#install">Install</a></li><li class="toc-h2"><a href="#your-first-check">Your first check</a></li><li class="toc-h2"><a href="#exit-codes">Exit codes</a></li><li class="toc-h2"><a href="#what-a-verdict-carries">What a verdict carries</a></li><li class="toc-h2"><a href="#next">Next</a></li></ul></aside>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>
+        <a href="https://github.com/datamathcode/clause">clause</a> —
+        MIT licensed · built by DMC Labs
+      </span>
+      <nav aria-label="Project links">
+        <a href="https://github.com/datamathcode/clause">GitHub</a>
+        <a href="https://pypi.org/project/clause-lang/">PyPI</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Spec</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Eval</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/datamathcode/clause/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/docs/docs.js" defer></script>
+</body>
+</html>

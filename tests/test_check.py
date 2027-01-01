@@ -339,5 +339,46 @@ class TestBuiltins(unittest.TestCase):
         self.assertEqual(ids_of(text), [])
 
 
+class TestNaming(unittest.TestCase):
+    def test_lowercase_type_name_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="record thing { a: Int }")))
+
+    def test_lowercase_variant_name_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="enum Thing { one }")))
+
+    def test_upper_camel_field_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="record Thing { BadField: Int }")))
+
+    def test_upper_camel_const_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="const Foo: Int = 1;")))
+
+    def test_upper_camel_rule_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="rule Make(x: Int): Int = x;")))
+
+    def test_upper_camel_parameter_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(extra="rule f(X: Int): Int = X;")))
+
+    def test_upper_camel_let_is_E2008(self):
+        self.assertIn("E2008", ids_of(base(body="{ let Foo: Int = 1; Allow }")))
+
+    def test_camel_case_pattern_binding_is_E2008(self):
+        text = ("lang 1\nprogram t\n"
+                "enum Req { One { n: Int }, Two }\n"
+                "export rule decide(r: Req): Verdict =\n"
+                "  match r { One { n: badName } => Allow, Two => Allow };\n")
+        self.assertIn("E2008", ids_of(text))
+
+    def test_underscore_prefixed_binding_is_allowed(self):
+        self.assertEqual(ids_of(base(body="{ let _tmp: Int = 1; Allow }")), [])
+
+    def test_non_ascii_identifier_is_a_lexical_error(self):
+        self.assertIn("E1001", ids_of(base(extra="const é: Int = 1;")))
+
+    def test_upper_camel_program_name_is_E2008(self):
+        text = ("lang 1\nprogram Bad\n\n"
+                "export rule decide(r: Int): Verdict = Allow;\n")
+        self.assertIn("E2008", ids_of(text))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,12 @@
 # clause — design
 
 Date: 2026-12-28
+Version: 1.0.0
 Status: approved direction (David, 2026-12-28: "Write the spec file and create a repo
 under datamathcode on GitHub, public. We'll develop in public. Then proceed with building it.")
 Origin: the step-2 design deferred by `dmc-contracts` §3 ("A programming language, a
 grammar, or a parser" was a non-goal of v0.1).
+Version history: `docs/superpowers/specs/CHANGELOG.md`.
 
 ## 1. Intent
 
@@ -26,8 +28,9 @@ Every rule below is justified by one of those rows, not by taste.
 1. A syntax with no optional-meaning punctuation and no indentation significance.
 2. A type system that is decidable without a solver, local in its errors, and
    structurally incapable of expressing a nondeterministic or partial program.
-3. One diagnostic object (`diag/v1`) shared by compile errors, boundary-decode
-   errors and adjudication reasons.
+3. One diagnostic object (`diag/v1`) for compile errors and boundary-decode errors,
+   and one reason shape for adjudication reasons — the prelude's `Reason` record
+   (`clause`, `text`, `evidence`).
 4. A reference implementation that is stdlib-only Python: lexer, parser, checker,
    JSON boundary decoder, evaluator, CLI.
 5. An example program that encodes the `dmc-contracts` handoff rules and returns
@@ -72,8 +75,10 @@ Every rule below is justified by one of those rows, not by taste.
 6. **`//` only; no block comments.** `///` attaches to the declaration below it and
    is reserved for export into the audit document.
 
-Identifiers are ASCII: `lower_snake` for values, functions and fields;
-`UpperCamel` for types and constructors.
+Identifiers are ASCII: `lower_snake` for values, functions and fields; `UpperCamel`
+for types and constructors; a leading `_` marks a value that is deliberately unused.
+A name that breaks the rule is `E2008`; a non-ASCII character is a lexical error
+(`E1001`).
 
 ### 5.2 File structure
 
@@ -332,7 +337,9 @@ verdict on every seat. `proof` is absent when no request was supplied
 
 ## 8. Error format — `diag/v1`
 
-One object for compile errors, decode errors and adjudication reasons.
+One object for compile errors and decode errors. Adjudication reasons are not
+`diag/v1` objects: a verdict's `reasons` are the prelude's `Reason` record
+(`clause`, `text`, `evidence`).
 
 ```json
 {
@@ -359,7 +366,9 @@ Rules:
 - **R3 `fix` is present iff the repair is unambiguous**, and is a byte-span
   replacement — never an instruction in prose.
 - **R4 deterministic order** (file, then start byte), capped at 10 per file and 50 per
-  run, with `"truncated": true` and `total`.
+  run. The JSON stream is a `diags/v1` envelope:
+  `{"schema": "diags/v1", "total": <count before capping>, "truncated": <bool>, "diagnostics": [diag/v1, …]}`.
+  A truncated text rendering names the number of diagnostics it did not show.
 - **R5 byte offsets are authoritative**; line and col are derived, 1-based.
 - **R6 both renderings come from the one object.** `--format json` is the default
   (the agent is the first reader); `--format text` is the human rendering.
@@ -370,16 +379,17 @@ Code map (append-only; a code is never reused):
 
 | range | meaning |
 |---|---|
-| `E1xxx` | syntax: `E1001` unexpected token, `E1002` unsupported `lang` version, `E1003` bad literal, `E1004` chained comparison |
-| `E2xxx` | names: `E2001` unknown name, `E2002` duplicate declaration, `E2003` unknown type, `E2004` duplicate field, `E2005` missing field, `E2006` reserved name, `E2007` unknown variant, `E2041` unknown field |
-| `E3xxx` | types: `E3001` mismatch, `E3002` arity, `E3004` empty list needs an expected type, `E3005` refinement rejected, `E3006` brand constructor needs a literal, `E3007` empty where `nonempty` required, `E3008` bad `decide` signature, `E3009` field access on non-record, `E3010` `try` on a non-brand |
+| `E1xxx` | syntax: `E1001` unexpected token, `E1002` unsupported `lang` version, `E1003` bad literal, `E1004` chained comparison, `E1005` an effect row needs `lang 2` |
+| `E2xxx` | names: `E2001` unknown name, `E2002` duplicate declaration, `E2003` unknown type, `E2004` duplicate field, `E2005` missing field, `E2006` reserved name, `E2007` unknown variant, `E2008` bad identifier name, `E2041` unknown field |
+| `E3xxx` | types: `E3001` mismatch, `E3002` arity, `E3004` empty list needs an expected type, `E3005` refinement rejected, `E3006` brand constructor needs a literal, `E3007` empty where `nonempty` required, `E3008` bad `decide` signature, `E3009` field access on non-record, `E3010` `try` on a non-brand, `E3011` hole needs an expected type, `E3012` cannot evaluate a program with holes, `E3013` an effect is required and not declared, `E3014` unknown effect |
 | `E4xxx` | `E4001` non-exhaustive match, `E4002` match on a type that cannot be matched, `W4002` unreachable arm, `W2001` unused binding |
 | `E5xxx` | `E5001` type cycle, `E5002` rule recursion |
 | `D1xxx` | decode: `D1000` malformed JSON, `D1001` missing field, `D1002` wrong JSON type, `D1003` unknown field, `D1004` refinement rejected, `D1005` unknown variant, `D1006` type is not decodable |
 
 `fix` is populated for: unknown field (`E2041`), unknown name (`E2001`), unknown type
-(`E2003`), unknown variant (`E2007`), and a brand constructor that needs `try`
-(`E3006`, as `try ` wrapped around the call).
+(`E2003`), unknown variant (`E2007`), a brand constructor that needs `try`
+(`E3006`, as `try ` wrapped around the call), and a missing effect (`E3013`, as
+` [approval]` appended to the enclosing rule's return type).
 
 ## 9. Versioning
 
@@ -391,6 +401,13 @@ runs the fix loop, so a `lang 1` contract that returns `NeedsApproval` gets the
 `[approval]` row its rules need. Diagnostic codes are append-only across grammar
 versions.
 
+This document carries its own semantic version (`Version:` at the top), recorded in
+`docs/superpowers/specs/CHANGELOG.md`: MAJOR when a rule is removed or redefined so
+that a program or tool compliant before the change is compliant no longer; MINOR when
+a rule, section, grammar construct, builtin, effect or diagnostic code is added; PATCH
+for wording, examples or links that change no obligation. The `lang` header is
+separate: it versions the grammar a program declares.
+
 ## 10. Deferred to v0.2
 
 doc-comment export into the
@@ -401,8 +418,8 @@ print the same diagnostics.
 ## 11. Open questions
 
 - Should `diag/v1` be adopted by the `dmc-contracts` JSON Schema validator too? (§10)
-- Is the `clause` name settled for a public repository, or a working title? The PyPI
-  distribution name is `clause-lang`; the import name and CLI are `clause`.
-- The claim that lower grammar ambiguity reduces agent repair turns is unmeasured.
-  The test: N models write the ten `dmc-contracts` §5.4 rules; count compile errors,
-  repair turns and tokens-to-green.
+- The grammar-ambiguity claim is measured in `eval/RESULTS.md` and
+  `research/agentic-programming-languages/FIRST-TRY-GAP.md`. Open: whether a second
+  large contract changes the reading.
+- Distribution naming: the repository, import name and CLI are `clause`; the PyPI
+  distribution is `clause-lang`.

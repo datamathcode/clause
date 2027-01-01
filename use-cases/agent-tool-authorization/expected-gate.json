@@ -1,0 +1,38 @@
+{
+  "contract": "gate-contract.clause",
+  "cases": {
+    "gate-requests/allow-staging-read.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "gate-requests/allow-prod-write.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "gate-requests/approve-prod-delete.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "prod-destructive"
+    },
+    "gate-requests/deny-unknown-agent.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "agent-unknown"
+    },
+    "gate-requests/deny-tool.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "tool-not-granted"
+    },
+    "gate-requests/deny-scope.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "scope-not-granted"
+    },
+    "gate-requests/deny-data-class.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "data-class-exceeded"
+    }
+  }
+}

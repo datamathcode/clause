@@ -417,6 +417,11 @@ h2 code {
   gap: 16px;
 }
 
+.grid-2 > *,
+.grid-3 > * {
+  min-width: 0;
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -504,6 +509,7 @@ td code {
 
 .code {
   position: relative;
+  max-width: 100%;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid #1c2c47;

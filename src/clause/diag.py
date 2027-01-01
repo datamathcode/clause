@@ -102,22 +102,40 @@ class DiagError(Exception):
         self.diagnostics = diagnostics
 
 
+def _sort_key(d: Diagnostic):
+    s = d.span
+    return (s.file if s else "", s.start if s else 0, d.id)
+
+
+def sorted_diags(diags: list[Diagnostic]) -> list[Diagnostic]:
+    """Deterministic order without the R4 caps (plan payloads carry them all)."""
+    return sorted(diags, key=_sort_key)
+
+
+def cap(diags: list[Diagnostic]) -> tuple[list[Diagnostic], int, bool]:
+    """Sort, then cap (R4): 10 per file, 50 per run.
+
+    Returns (kept, total, truncated); `total` is the count before capping and
+    `truncated` is True when the caps dropped anything.
+    """
+
+    ordered = sorted_diags(diags)
+    per_file: dict[str, int] = {}
+    kept: list[Diagnostic] = []
+    for d in ordered:
+        if len(kept) >= MAX_RUN:
+            break
+        f = d.span.file if d.span else ""
+        if per_file.get(f, 0) >= MAX_PER_FILE:
+            continue
+        per_file[f] = per_file.get(f, 0) + 1
+        kept.append(d)
+    return kept, len(ordered), len(kept) < len(ordered)
+
+
 def order(diags: list[Diagnostic]) -> list[Diagnostic]:
     """Deterministic order: file, then start byte, then id. Capped (R4)."""
-
-    def key(d: Diagnostic):
-        s = d.span
-        return (s.file if s else "", s.start if s else 0, d.id)
-
-    out = sorted(diags, key=key)
-    return out[:MAX_RUN]
-
-
-def cap(diags: list[Diagnostic]) -> tuple[list[Diagnostic], bool]:
-    out = order(diags)
-    if len(out) != len(diags):
-        return out, True
-    return out, False
+    return cap(diags)[0]
 
 
 def render_text(diags: list[Diagnostic], sources: dict[str, Source]) -> str:

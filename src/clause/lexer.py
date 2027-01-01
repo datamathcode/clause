@@ -56,13 +56,14 @@ class Lexer:
             if ch == '"':
                 out.append(self._string())
                 continue
-            if ch.isdigit():
+            if ch.isdigit() and ch.isascii():
                 out.append(self._number())
                 continue
-            if ch.isalpha() or ch == "_":
+            if ch.isascii() and (ch.isalpha() or ch == "_"):
                 start = self.i
                 self.i += 1
-                while self.i < n and (text[self.i].isalnum() or text[self.i] == "_"):
+                while self.i < n and text[self.i].isascii() and (
+                        text[self.i].isalnum() or text[self.i] == "_"):
                     self.i += 1
                 word = text[start:self.i]
                 kind = "kw" if word in KEYWORDS else "ident"
@@ -84,9 +85,10 @@ class Lexer:
     def _number(self) -> Token:
         start = self.i
         text = self.text
-        while self.i < len(text) and text[self.i].isdigit():
+        while self.i < len(text) and text[self.i].isdigit() and text[self.i].isascii():
             self.i += 1
-        if self.i < len(text) and (text[self.i].isalpha() or text[self.i] == "_"):
+        if (self.i < len(text) and text[self.i].isascii()
+                and (text[self.i].isalpha() or text[self.i] == "_")):
             raise self._err(start, "E1003", f"invalid number literal starting {text[start:self.i + 1]!r}")
         return Token("int", text[start:self.i], start, self.i)
 

@@ -1,0 +1,273 @@
+{
+ "pages": [
+  {
+   "description": "What clause is, the three verdicts, and how these docs are organised.",
+   "headings": [
+    {
+     "id": "the-three-verdicts",
+     "level": 2,
+     "text": "The three verdicts"
+    },
+    {
+     "id": "how-these-docs-are-organised",
+     "level": 2,
+     "text": "How these docs are organised"
+    },
+    {
+     "id": "get-the-code",
+     "level": 2,
+     "text": "Get the code"
+    }
+   ],
+   "title": "Documentation",
+   "url": "/docs/"
+  },
+  {
+   "description": "Install clause from PyPI or the repo, check the worked example, and read the exit codes.",
+   "headings": [
+    {
+     "id": "install",
+     "level": 2,
+     "text": "Install"
+    },
+    {
+     "id": "your-first-check",
+     "level": 2,
+     "text": "Your first check"
+    },
+    {
+     "id": "exit-codes",
+     "level": 2,
+     "text": "Exit codes"
+    },
+    {
+     "id": "what-a-verdict-carries",
+     "level": 2,
+     "text": "What a verdict carries"
+    },
+    {
+     "id": "next",
+     "level": 2,
+     "text": "Next"
+    }
+   ],
+   "title": "Install and first contract",
+   "url": "/docs/install/"
+  },
+  {
+   "description": "Programs, types and brands, rules and match, the closed builtin catalogue, and effect rows.",
+   "headings": [
+    {
+     "id": "a-complete-program",
+     "level": 2,
+     "text": "A complete program"
+    },
+    {
+     "id": "identifiers-and-layout",
+     "level": 2,
+     "text": "Identifiers and layout"
+    },
+    {
+     "id": "declarations",
+     "level": 2,
+     "text": "Declarations"
+    },
+    {
+     "id": "types",
+     "level": 2,
+     "text": "Types"
+    },
+    {
+     "id": "refinements",
+     "level": 3,
+     "text": "Refinements"
+    },
+    {
+     "id": "brands",
+     "level": 3,
+     "text": "Brands"
+    },
+    {
+     "id": "expressions",
+     "level": 2,
+     "text": "Expressions"
+    },
+    {
+     "id": "builtins",
+     "level": 2,
+     "text": "Builtins"
+    },
+    {
+     "id": "effect-rows-lang-2",
+     "level": 2,
+     "text": "Effect rows (lang 2)"
+    },
+    {
+     "id": "totality-and-determinism",
+     "level": 2,
+     "text": "Totality and determinism"
+    },
+    {
+     "id": "the-prelude",
+     "level": 2,
+     "text": "The prelude"
+    }
+   ],
+   "title": "The language",
+   "url": "/docs/language/"
+  },
+  {
+   "description": "Every clause command: check, fmt, diff, holes, fill, migrate, reference, errors, version, mcp.",
+   "headings": [
+    {
+     "id": "exit-codes",
+     "level": 2,
+     "text": "Exit codes"
+    },
+    {
+     "id": "diagnostics-on-stderr",
+     "level": 2,
+     "text": "Diagnostics on stderr"
+    },
+    {
+     "id": "commands",
+     "level": 2,
+     "text": "Commands"
+    },
+    {
+     "id": "clause-check-file-requestjson",
+     "level": 3,
+     "text": "clause check FILE [REQUEST.json]"
+    },
+    {
+     "id": "clause-fmt-file---check---in-place",
+     "level": 3,
+     "text": "clause fmt FILE [--check] [--in-place]"
+    },
+    {
+     "id": "clause-diff-file1-file2",
+     "level": 3,
+     "text": "clause diff FILE1 FILE2"
+    },
+    {
+     "id": "clause-holes-file---json",
+     "level": 3,
+     "text": "clause holes FILE [--json]"
+    },
+    {
+     "id": "clause-fill-file-hole-expr",
+     "level": 3,
+     "text": "clause fill FILE HOLE EXPR"
+    },
+    {
+     "id": "clause-migrate-file---to-2",
+     "level": 3,
+     "text": "clause migrate FILE [--to 2]"
+    },
+    {
+     "id": "clause-reference---json",
+     "level": 3,
+     "text": "clause reference [--json]"
+    },
+    {
+     "id": "clause-errors---json",
+     "level": 3,
+     "text": "clause errors [--json]"
+    },
+    {
+     "id": "clause-mcp",
+     "level": 3,
+     "text": "clause mcp"
+    },
+    {
+     "id": "clause-version",
+     "level": 3,
+     "text": "clause version"
+    },
+    {
+     "id": "data-emitted-for-agents",
+     "level": 2,
+     "text": "Data emitted for agents"
+    }
+   ],
+   "title": "CLI reference",
+   "url": "/docs/cli/"
+  },
+  {
+   "description": "The clause MCP stdio server and its tools.",
+   "headings": [
+    {
+     "id": "tools",
+     "level": 2,
+     "text": "Tools"
+    },
+    {
+     "id": "example-session",
+     "level": 2,
+     "text": "Example session"
+    },
+    {
+     "id": "from-a-shell-instead",
+     "level": 2,
+     "text": "From a shell instead"
+    }
+   ],
+   "title": "MCP server",
+   "url": "/docs/mcp/"
+  },
+  {
+   "description": "The diags/v1 and diag/v1 shapes, the forty diagnostic codes, and the fixable set.",
+   "headings": [
+    {
+     "id": "diagsv1-the-stream",
+     "level": 2,
+     "text": "diags/v1: the stream"
+    },
+    {
+     "id": "diagv1-the-object",
+     "level": 2,
+     "text": "diag/v1: the object"
+    },
+    {
+     "id": "codes-by-range",
+     "level": 2,
+     "text": "Codes by range"
+    },
+    {
+     "id": "the-fixable-set",
+     "level": 2,
+     "text": "The fixable set"
+    },
+    {
+     "id": "the-registry",
+     "level": 2,
+     "text": "The registry"
+    }
+   ],
+   "title": "Diagnostics",
+   "url": "/docs/diagnostics/"
+  },
+  {
+   "description": "What the eval measures and where the numbers live.",
+   "headings": [
+    {
+     "id": "what-is-measured",
+     "level": 2,
+     "text": "What is measured"
+    },
+    {
+     "id": "where-the-numbers-live",
+     "level": 2,
+     "text": "Where the numbers live"
+    },
+    {
+     "id": "reading-the-result",
+     "level": 2,
+     "text": "Reading the result"
+    }
+   ],
+   "title": "Evaluation",
+   "url": "/docs/eval/"
+  }
+ ]
+}
