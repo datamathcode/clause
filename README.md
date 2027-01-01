@@ -61,7 +61,7 @@ git clone https://github.com/datamathcode/clause
 cd clause
 clause check examples/has-sop-001.clause examples/request-allow.json
 # {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
-#   "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}
+#   "contract_sha256": "…", "request_sha256": "…", "checker": "0.2.0"}}
 clause check examples/has-sop-001.clause examples/request-deny.json
 # {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}
 ```
@@ -232,7 +232,7 @@ what it was decided against.
 {"verdict": "deny",
  "reasons": [{"clause": "handoff-from", "text": "…", "evidence": ["…"]}],
  "proof": {"contract": "has_sop_001", "lang": 1,
-           "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}
+           "contract_sha256": "…", "request_sha256": "…", "checker": "0.2.0"}}
 ```
 
 > [!NOTE]
@@ -332,7 +332,6 @@ Stdlib only, Python 3.11+. CI runs 3.11–3.13 on every push.
 
 ## Status
 
-v0.1.1 is the latest release. On `main` since: the spec at v1.0.0 with its own
-changelog, `E2008` for identifier naming, the `diags/v1` envelope, and the
-docs site at `/docs/`. Deferred: doc-comment export and the shared `diag/v1`
-emitter.
+v0.2.0 is the latest release: the spec at v1.0.0 with its own changelog,
+`E2008` for identifier naming, the `diags/v1` envelope, and the docs site at
+`/docs/`. Deferred: doc-comment export and the shared `diag/v1` emitter.
