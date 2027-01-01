@@ -873,6 +873,39 @@ establish is worth keeping in mind for the spec: the language has ~17 distinct w
 model can slip on a single contract, and teaching four of them changes which slip
 happens rather than whether one does.
 
+### Testing our own bias: the spec's type-shape hint
+
+Every task here was written by the person who wrote the language, and the spec for the
+199-line contract told the model the exact shape of its request type: *"In clause the
+request type is an `enum Request` with one variant per `kind` … an enum is decoded from
+an object whose `kind` names the variant"*. That is a structural hint no author would
+get from the domain. `has-sop-001-neutral` removes that one sentence and says only that
+the fields following `kind` depend on which of the three it is.
+
+An audit of the other tasks found no comparable leak: the clause-shaped token share is
+5–8% and almost all of it is backticked JSON field names (`kind`, `approval`), which
+belong to the domain.
+
+| model | hinted spec | neutralised spec | Fisher p |
+|---|---|---|---|
+| deepseek-v4.1-flash | 19/20 | 20/20 | 1.000 |
+| glm-5.3 | 11/20 | 8/20 | 0.527 |
+| nemotron-3-ultra | 4/20 | 1/20 | 0.342 |
+| gpt-oss:120b | 0/20 | 0/20 | 1.000 |
+| **aggregate** | **34/80 (42.5%)** | **29/80 (36.3%)** | — |
+
+The direction is the expected one — removing a hint cannot help, and it hurts the two
+mid-tier models most — but **nothing here reaches significance**, and the aggregate
+moves six points on eighty trials. So the honest statement is: the bias exists, points
+the way contamination should, and is too small to measure at this sample size. The
+headline numbers are not inflated by the hint in any way this experiment can detect.
+
+One consequence worth recording: the repo's own validator *enforced* the hint —
+`task.md` had to contain `record Request` or `enum Request`. Testing this required
+relaxing it to accept a spec that states the request *shape* (the discriminating `kind`)
+instead of naming the type. A self-check that mandates one encoding quietly forbids the
+control that would question it.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

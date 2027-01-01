@@ -87,8 +87,13 @@ def validate() -> list[str]:
         md_path = d / "task.md"
         if md_path.is_file():
             md = md_path.read_text(encoding="utf-8")
-            if "record Request" not in md and "enum Request" not in md:
-                problems.append(f"{tid}: task.md does not state the Request type")
+            # Self-contained means the spec identifies the request: either by naming the
+            # type, or by stating the `kind` that discriminates it. Requiring the former
+            # would forbid a neutralised spec from testing whether the type-shape hint
+            # was doing the work.
+            if ("record Request" not in md and "enum Request" not in md
+                    and '"kind"' not in md):
+                problems.append(f"{tid}: task.md does not state the request shape")
             ident = tid.replace("-", "_")
             if f"`{ident}`" not in md:
                 problems.append(f"{tid}: task.md does not name the program `{ident}`")

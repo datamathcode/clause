@@ -133,6 +133,13 @@ supplies.
 
 Seven models from one provider over one afternoon; one domain family (an SOP handoff /
 change / review contract); `pass@1` as the metric, which understates what a deployment
-with repair achieves; cloud manifests that may not track the served weights; and a
-task set authored by the same person who wrote the language. The numbers describe this
-language and these models, not "agentic programming languages" as a class.
+with repair achieves; and cloud manifests that may not track the served weights. The
+numbers describe this language and these models, not "agentic programming languages" as
+a class.
+
+One bias was tested rather than merely conceded: the task set was written by the person
+who wrote the language, and the frontier spec named the exact shape of the request type.
+Removing that sentence costs 5 points of aggregate first-try success (42.5% → 36.3% over
+eighty trials) — the right direction, no significance, and largest on the two mid-tier
+models. The hint is therefore **not** what the headline numbers rest on, which is worth
+knowing and cannot be shown more strongly at this sample size.

@@ -85,6 +85,11 @@
    "id": "has-sop-001-review-record",
    "tier": "frontier",
    "title": "Review half, record request (enum-shape control)"
+  },
+  {
+   "id": "has-sop-001-neutral",
+   "tier": "frontier",
+   "title": "HAS-SOP-001, spec with no type-shape hints"
   }
  ]
 }
