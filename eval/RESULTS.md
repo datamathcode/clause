@@ -865,8 +865,13 @@ first diagnostics on the same contract, missing `;` went 4 → 0, block comments
 does not stop slipping; it reallocates its slips. Its first-try failure on a contract
 this size is therefore not a documentation problem and cannot be fixed by one.
 
-The paragraph is kept, because it is accurate about the language and cheap; it is
-not claimed to raise any score.
+The paragraph was **reverted**. It was accurate and harmless, but a prompt that buys
+nothing measurable is still weight in every request, and the lean reference is one of
+the few advantages this language actually claims. The measurement above is the record
+of what it did, not an argument for keeping it. What the construct-level result does
+establish is worth keeping in mind for the spec: the language has ~17 distinct ways a
+model can slip on a single contract, and teaching four of them changes which slip
+happens rather than whether one does.
 
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
