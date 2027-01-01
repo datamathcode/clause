@@ -106,6 +106,29 @@ believing any prompt intervention; paired designs when comparing protocols; reco
 model fingerprints. Three of the four findings above that failed were caught by those
 rules after they had already been reported as wins.
 
+## Why the verdict object matters, now
+
+Everything here measures a producer with no reader. Authoring a contract is worth
+something only if the decision it emits is consumed, and the consumer that makes the
+verdict worth pinning is a **decision-bound witness**: a layer outside the model that
+records what an agent did, bound to the deterministic decision artifacts it acted
+under, so completeness can be proved rather than reported.
+
+That layer is being built separately, in
+[`datamathcode/agent-guarantees`](https://github.com/datamathcode/agent-guarantees),
+which takes clause's `verdict/v1` shape as its first wire format — the rule that fired,
+the evidence, and the contract and request hashes. It is deliberately not an enforcer:
+it records and proves, and it never blocks. That is the same line this repo holds, and
+the reason the two projects are separate.
+
+Two consequences for this document. First, the `proof` object is not decoration; it is
+the join key between a decision and an action, and `contract_sha256` plus
+`request_sha256` are what let a third party re-check a decision months later. Second,
+the measurement above should be read as an authoring result for a contract that
+*someone else consumes* — which is also why `pass@1` and `solved` are reported
+separately: the first is what a witness needs, the second is what a repair loop
+supplies.
+
 ## Limitations
 
 Seven models from one provider over one afternoon; one domain family (an SOP handoff /
