@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
 
 - `docs/superpowers/specs/CHANGELOG.md` and a `Version:` header on the design
@@ -22,9 +24,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AGENTS.md: working-in-parallel-sessions rules, and the copywriting,
   create-readme and github-release skills recorded for future copy, README and
   release work.
+- The authoring harness: `eval/suite.py` runs a task set in a `clause` arm and
+  a Python arm and grades by executing each program against fixtures;
+  `eval/repair.py` holds the repair protocol (one unified-diff attempt, then
+  full rewrites); `eval/models.json` fingerprints every model. 18 tasks in
+  `eval/tasks/manifest.json` (3 smoke, 2 core, 3 stretch, 10 frontier),
+  including slices of `has-sop-001`.
+- `use-cases/spend-approval/` (P4, the escalation-payload case) and the
+  research notes `research/agentic-programming-languages/AUTHORING.md` and
+  `ESCALATION.md`.
 
 ### Changed
 
+- The nearest-name suggestion for an unknown field now uses edit distance
+  (within two edits, and strictly closer than every other candidate) instead of
+  a length-biased similarity ratio; `tests/test_fix.py` covers it.
+- `eval/suite.py` defaults: `--repair full` and `--max-tokens 32000`.
+- `eval/RESULTS.md` is rewritten around the six measurements (the 199-line
+  per-model gradient, the length lever, decomposition, the paired repair
+  protocol, the compact-instruction refutation and the fingerprint check);
+  five earlier claims are withdrawn there with the numbers that retired them.
 - Diagnostics on stderr are a `diags/v1` envelope (`schema`, `total`,
   `truncated`, `diagnostics`), capped at 10 per file and 50 per run, and
   `clause check --format text` says how many were not shown.
@@ -131,4 +150,5 @@ First public release.
 - CI: GitHub Actions running the 180-test unittest suite on Python 3.11, 3.12
   and 3.13, plus a `fmt-check` job over the canonical example copies.
 
+[0.2.0]: https://github.com/datamathcode/clause/compare/v0.1.1...v0.2.0
 [0.1.0]: https://github.com/datamathcode/clause/releases/tag/v0.1.0
