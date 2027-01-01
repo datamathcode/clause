@@ -1,0 +1,307 @@
+{
+  "fixtures": [
+    {
+      "id": "r-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 1, "patch": 1},
+        "last_released": {"major": 0, "minor": 1, "patch": 0},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-requester-unknown",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "mallory"
+      }
+    },
+    {
+      "id": "r-version-equal",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 1, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 0},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-version-older",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 0, "patch": 9},
+        "last_released": {"major": 0, "minor": 1, "patch": 0},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-changelog-missing",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": false,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-check-missing",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-check-red",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": false}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-approval-ineligible",
+      "expect": "deny",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["mallory"],
+        "touches_github_dir": false,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-github-dir-needs-two",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": true,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-github-dir-two-ok",
+      "expect": "allow",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot", "DMCBots"],
+        "touches_github_dir": true,
+        "window_open": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "r-window-closed",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Release",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "last_released": {"major": 0, "minor": 1, "patch": 1},
+        "changelog_section": true,
+        "checks": [
+          {"name": "test-3.11", "green": true},
+          {"name": "test-3.12", "green": true},
+          {"name": "test-3.13", "green": true},
+          {"name": "fmt-check", "green": true}
+        ],
+        "approvals": ["Blancbot"],
+        "touches_github_dir": false,
+        "window_open": false,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "p-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Publish",
+        "version": {"major": 0, "minor": 1, "patch": 1},
+        "on_registry": [{"major": 0, "minor": 1, "patch": 0}],
+        "environment_approved": true,
+        "release_merged": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "p-immutable",
+      "expect": "deny",
+      "request": {
+        "kind": "Publish",
+        "version": {"major": 0, "minor": 1, "patch": 0},
+        "on_registry": [
+          {"major": 0, "minor": 1, "patch": 0},
+          {"major": 0, "minor": 0, "patch": 9}
+        ],
+        "environment_approved": true,
+        "release_merged": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "p-unmerged",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Publish",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "on_registry": [{"major": 0, "minor": 1, "patch": 1}],
+        "environment_approved": true,
+        "release_merged": false,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "p-environment-gate",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Publish",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "on_registry": [{"major": 0, "minor": 1, "patch": 1}],
+        "environment_approved": false,
+        "release_merged": true,
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "b-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Rollback",
+        "version": {"major": 0, "minor": 1, "patch": 1},
+        "merged": true,
+        "reason": "the wheel published without schemas",
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "b-no-reason",
+      "expect": "deny",
+      "request": {
+        "kind": "Rollback",
+        "version": {"major": 0, "minor": 1, "patch": 1},
+        "merged": true,
+        "reason": "",
+        "requested_by": "cody"
+      }
+    },
+    {
+      "id": "b-unmerged",
+      "expect": "deny",
+      "request": {
+        "kind": "Rollback",
+        "version": {"major": 0, "minor": 2, "patch": 0},
+        "merged": false,
+        "reason": "the deploy never went out",
+        "requested_by": "cody"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+--- a/t.clause
++++ b/t.clause
+@@ -56,7 +56,7 @@ enum Request {
+   Review {
+     author: SeatId,
+     reviewer: SeatId,
+     verdict: Text,
+     head_sha: Text,
+     reviewed_sha: Text,
+     checks_green: Bool,
+     paths: List<Text>,
+   },
+ }
+ 
+-const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
++const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+ 
+ const handoffs: List<HandoffSpec> = [

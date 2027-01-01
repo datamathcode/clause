@@ -1,0 +1,260 @@
+{
+ "fixtures": [
+  {
+   "id": "h-allow",
+   "expect": "allow",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H6",
+    "from": "ml-research",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-unknown-handoff",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H9",
+    "from": "ml-research",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-wrong-from",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H6",
+    "from": "cody",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-wrong-to",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H6",
+    "from": "ml-research",
+    "to": "cody",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-missing-field",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H6",
+    "from": "ml-research",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-blank-field",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H6",
+    "from": "ml-research",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": ""
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-extra-required-missing",
+   "expect": "deny",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H3",
+    "from": "cody",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-extra-required-present",
+   "expect": "allow",
+   "request": {
+    "kind": "Handoff",
+    "handoff": "H3",
+    "from": "cody",
+    "to": "default",
+    "fields": [
+     {
+      "name": "artifact",
+      "value": "the contract draft"
+     },
+     {
+      "name": "check",
+      "value": "pytest"
+     },
+     {
+      "name": "owner",
+      "value": "ml-research"
+     },
+     {
+      "name": "check_time",
+      "value": "2026-12-28T05:00:00Z"
+     },
+     {
+      "name": "risk_class",
+      "value": "question"
+     },
+     {
+      "name": "approval",
+      "value": "approved by founder-ceo"
+     }
+    ]
+   }
+  }
+ ]
+}

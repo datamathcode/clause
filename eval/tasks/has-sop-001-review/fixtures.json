@@ -1,0 +1,132 @@
+{
+ "fixtures": [
+  {
+   "id": "r-allow",
+   "expect": "allow",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "r-self-review",
+   "expect": "deny",
+   "request": {
+    "kind": "Review",
+    "author": "lemma",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "r-not-approved",
+   "expect": "deny",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "comment",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "r-stale-sha",
+   "expect": "deny",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "1111111",
+    "checks_green": true,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "r-red-checks",
+   "expect": "deny",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": false,
+    "paths": [
+     "src/clause/lexer.py"
+    ]
+   }
+  },
+  {
+   "id": "r-protected-prefix",
+   "expect": "needs_approval",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     "scripts/deploy.sh"
+    ]
+   }
+  },
+  {
+   "id": "r-protected-exact",
+   "expect": "needs_approval",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     "AGENTS.md"
+    ]
+   }
+  },
+  {
+   "id": "r-protected-dir",
+   "expect": "needs_approval",
+   "request": {
+    "kind": "Review",
+    "author": "cody",
+    "reviewer": "lemma",
+    "verdict": "approve",
+    "head_sha": "9a1c4f2",
+    "reviewed_sha": "9a1c4f2",
+    "checks_green": true,
+    "paths": [
+     ".gitea/workflows/ci.yml"
+    ]
+   }
+  }
+ ]
+}

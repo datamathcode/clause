@@ -102,6 +102,37 @@ class TestFix(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def test_no_fix_for_a_field_that_is_a_different_word(self):
+        # R3: `action` is six edits from `action_taken` — a different field, not a
+        # typo. A similarity ratio used to score this 0.67 and offer the rename.
+        text = ("lang 1\nprogram t\nrecord R { action_taken: Text }\n"
+                "rule mk(a: Text): R = R { action: a };\n"
+                "export rule decide(r: R): Verdict = Allow;\n")
+        path = self._write(text)
+        try:
+            code, _, err = run("check", path, "--fix")
+            self.assertEqual(code, 3)
+            self.assertIn("E2041", err)
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), text)
+        finally:
+            os.unlink(path)
+
+    def test_no_fix_when_two_candidates_are_equally_close(self):
+        # `x` is one edit from both `a` and `b`: the repair is not unambiguous.
+        text = ("lang 1\nprogram t\nrecord R { a: Text, b: Text }\n"
+                "rule mk(v: Text): R = R { x: v };\n"
+                "export rule decide(r: R): Verdict = Allow;\n")
+        path = self._write(text)
+        try:
+            code, _, err = run("check", path, "--fix")
+            self.assertEqual(code, 3)
+            self.assertIn("E2041", err)
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), text)
+        finally:
+            os.unlink(path)
+
     def test_fix_leaves_an_unfixable_error_alone(self):
         text = ("lang 1\nprogram t\nrecord R { name: Text, other: Text }\n"
                 "rule mk(a: Text): R = R { name: a };\n"

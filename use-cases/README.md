@@ -6,16 +6,17 @@ reconstructed from failure modes that were actually recorded in production:
 agents deleting databases, tools called outside their grant, high-risk
 decisions finalized without a real review.
 
-Three cases are built in full — a contract, fixtures, a manifest, and tests that
-run them. Two more are mapped but deferred, because they need a wider decision
-shape than this folder is ready to hold honestly.
+Four cases are built in full — a contract, fixtures, a manifest, and tests that
+run them. One more is mapped but deferred. P4 carries a contract-defined
+escalation payload; what that payload can and cannot carry across the boundary is
+measured in [`../research/agentic-programming-languages/ESCALATION.md`](../research/agentic-programming-languages/ESCALATION.md).
 
 | # | pain point | evidence | status | folder |
 |---|---|---|---|---|
 | P1 | an agent calls a tool outside its grant; nothing between the agent and the credential | E1, E2, E5 | **built** | [`agent-tool-authorization/`](agent-tool-authorization/) |
 | P2 | a destructive action reaches production during a freeze, approved in chat, with no usable record | E2, E4, E9 | **built** | [`destructive-action-gate/`](destructive-action-gate/) |
 | P3 | a high-risk decision is finalized with "a human approved" that is not oversight | E3, E6, E7, E8 | **built** | [`human-oversight/`](human-oversight/) |
-| P4 | an agent moves money within limits nobody can reconstruct afterwards | E10 | deferred | — |
+| P4 | an agent moves money within limits nobody can reconstruct afterwards | E10 | **built** | [`spend-approval/`](spend-approval/) |
 | P5 | an agent's change lands in production without a gate that could block it | E3, E9 | deferred | — |
 
 The sources, what each actually says, and what would falsify the case built on

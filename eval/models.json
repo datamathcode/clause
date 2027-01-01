@@ -1,0 +1,75 @@
+{
+  "api": "http://192.168.0.185:30068",
+  "models": {
+    "deepseek-v4.1-flash:cloud": {
+      "remote_model": "deepseek-v4.1-flash",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "e04da138d31e0c9468e982e1ae9503d06cb7e170caa16a90c17d931c4aa140f8",
+      "modified_at": "2026-10-02T04:35:41.906219145Z",
+      "parameter_size": "763B",
+      "quantization": "FP8",
+      "context_length": 1048576,
+      "architecture": "deepseek_v41"
+    },
+    "glm-5.3:cloud": {
+      "remote_model": "glm-5.3",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "8477dab3e25bb0f93c468af220186f55394262ee5e9f39262af4b60b54a8c4ba",
+      "modified_at": "2026-10-02T04:35:42.062222298Z",
+      "parameter_size": "753B",
+      "quantization": "FP8",
+      "context_length": 1048576,
+      "architecture": "glm_dsa_moe"
+    },
+    "kimi-k3:cloud": {
+      "remote_model": "kimi-k3",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "630e737485bd19f7244fa91f135be116780a25e942ceed0d2aceabaccbd5bf99",
+      "modified_at": "2026-10-26T15:23:53.070100533Z",
+      "parameter_size": "2.81T",
+      "quantization": "MXFP4",
+      "context_length": 1048576,
+      "architecture": "kimi-k3"
+    },
+    "mistral-large-4:cloud": {
+      "remote_model": "mistral-large-4",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "45a25dbe7227b9a82da1ae76181138b2d7b24a69c21f788c17b40755086887de",
+      "modified_at": "2026-10-26T15:22:56.85732971Z",
+      "parameter_size": "1.05T",
+      "quantization": "",
+      "context_length": 1048576,
+      "architecture": "mistral4"
+    },
+    "gpt-oss:120b-cloud": {
+      "remote_model": "gpt-oss:120b",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "ac7f7a1e778577c4418f6a25e46e0b45dced6746c75422d4b343aa1495a022ed",
+      "modified_at": "2026-10-26T15:24:10.670341878Z",
+      "parameter_size": "117B",
+      "quantization": "MXFP4",
+      "context_length": 131072,
+      "architecture": "gptoss"
+    },
+    "minimax-m3:cloud": {
+      "remote_model": "minimax-m3",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "6f927c9f5b085dba16863af475db4a6b34497be28b074b59d8906f91b38582db",
+      "modified_at": "2026-10-26T15:22:36.721053589Z",
+      "parameter_size": "0",
+      "quantization": "",
+      "context_length": 512000,
+      "architecture": "minimax-m3"
+    },
+    "nemotron-3-ultra:cloud": {
+      "remote_model": "nemotron-3-ultra",
+      "remote_host": "https://ollama.com",
+      "manifest_digest": "fc1664751465a5e51617ff404f0f9be8fd89aef8d8ce9dc32599a26e239dc100",
+      "modified_at": "2026-10-26T15:23:33.733835383Z",
+      "parameter_size": "550B",
+      "quantization": "",
+      "context_length": 262144,
+      "architecture": ""
+    }
+  }
+}
