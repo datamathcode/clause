@@ -1,0 +1,90 @@
+```clause
+lang 2
+program has_sop_001
+
+type ClauseId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+  Change { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> },
+  Review { author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> },
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule deny(c: ClauseId, t: Text, ev: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: c, text: t, evidence: ev }] };
+
+rule need(c: ClauseId, t: Text, ev: List<Text>): Verdict [approval] =
+  NeedsApproval { reason: Reason { clause: c, text: t, evidence: ev } };
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    None => false,
+    Some { value: f } => len(f.value) > 0,
+  };
+
+rule all_fields_ok(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_ok(fields, n));
+
+rule handoff_verdict(handoff: Text, from: Text, to: Text, fields: List<Field>): Verdict =
+  if handoff == "H6" then
+    if not (from == "ml-research" and to == "default") then
+      deny("handoff-route", "handoff H6 must go from ml-research to default", ["{handoff}", "{from}", "{to}"])
+    else if all_fields_ok(fields, ["artifact", "check", "owner", "check_time", "risk_class"]) then Allow
+    else
+      deny("handoff-fields", "handoff H6 is missing a required base field or has an empty value", ["{handoff}"])
+  else if handoff == "H3" then
+    if not (from == "cody" and to == "default") then
+      deny("handoff-route", "handoff H3 must go from cody to default", ["{handoff}", "{from}", "{to}"])
+    else if all_fields_ok(fields, ["artifact", "check", "owner", "check_time", "risk_class", "approval"]) then Allow
+    else
+      deny("handoff-fields", "handoff H3 is missing a required field or has an empty value", ["{handoff}"])
+  else
+    deny("handoff-unknown", "handoff {handoff} is not declared", ["{handoff}"]);
+
+rule change_verdict(requested_by: Text, action: Text, target: Text, risk_class: Text, approval: Option<Approval>): Verdict [approval] =
+  if risk_class == "question" or risk_class == "read_only" then Allow
+  else if risk_class == "change" then
+    match approval {
+      None => need("change-approval", "a change of risk class change requires approval by founder-ceo", ["{target}"]),
+      Some { value: ap } =>
+        if not (ap.approver == "founder-ceo") then
+          deny("change-approver", "risk class change must be approved by founder-ceo", ["{ap.approver}"])
+        else if ap.approver == requested_by then
+          deny("change-self-approval", "the approver may not be the requester", ["{ap.approver}"])
+        else if not (ap.action == action and ap.target == target) then
+          deny("change-mismatch", "the approval does not match the requested action and target", ["{ap.action}", "{ap.target}"])
+        else Allow,
+    }
+  else
+    deny("risk-class-unknown", "risk class {risk_class} is not declared", ["{risk_class}"]);
+
+rule is_protected(p: Text): Bool =
+  any(protected_paths, |base| p == base or starts_with(p, base));
+
+rule review_verdict(author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text>): Verdict [approval] =
+  if author == reviewer then
+    deny("review-self", "the author may not be the reviewer", ["{author}"])
+  else if not (verdict == "approve") then
+    deny("review-verdict", "the review verdict must be approve", ["{verdict}"])
+  else if not (reviewed_sha == head_sha) then
+    deny("review-sha", "the reviewed sha must equal the head sha", ["{reviewed_sha}", "{head_sha}"])
+  else if not checks_green then
+    deny("review-checks", "checks must be green", [])
+  else if any(paths, |p| is_protected(p)) then
+    need("review-protected", "a protected path was changed and requires approval by the Founder & CEO", ["{head_sha}"])
+  else Allow;
+
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } => handoff_verdict(handoff, from, to, fields),
+    Change { requested_by, action, target, rollback, risk_class, approval } =>
+      change_verdict(requested_by, action, target, risk_class, approval),
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      review_verdict(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+  };
+```

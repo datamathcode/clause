@@ -44,7 +44,11 @@ class TestSuite(unittest.TestCase):
     def test_every_task_states_the_request_shape_and_program_name(self):
         for t in suite.tasks():
             md = t["task_md"]
-            self.assertTrue("record Request" in md or "enum Request" in md, t["id"])
+            # a spec is self-contained if it identifies the request type OR the `kind`
+            # that discriminates it; requiring the former would forbid the neutralised
+            # spec that tests whether the type-shape hint was doing the work
+            self.assertTrue("record Request" in md or "enum Request" in md
+                            or '"kind"' in md, t["id"])
             self.assertIn("`" + t["id"].replace("-", "_") + "`", md)
 
     def test_selftest_script_passes(self):

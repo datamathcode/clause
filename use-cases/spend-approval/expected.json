@@ -1,0 +1,34 @@
+{
+  "contract": "contract.clause",
+  "cases": {
+    "requests/allow-small.json": {
+      "verdict": "allow",
+      "exit": 0
+    },
+    "requests/approve-medium.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "spend-approval"
+    },
+    "requests/approve-at-cap.json": {
+      "verdict": "needs_approval",
+      "exit": 1,
+      "clause": "spend-approval"
+    },
+    "requests/deny-over-cap.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "over-cap"
+    },
+    "requests/deny-nonpositive.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "amount-not-positive"
+    },
+    "requests/deny-currency.json": {
+      "verdict": "deny",
+      "exit": 2,
+      "clause": "currency-unsupported"
+    }
+  }
+}

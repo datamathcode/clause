@@ -1,0 +1,183 @@
+lang 1
+program release_gate
+
+// The release gate: may this release merge, may this build publish, and may
+// this change be rolled back?  Each rule below exists because its absence cost
+// us something — most of all `publish-immutable`, which PyPI taught us.
+
+record Version {
+  major: Int,
+  minor: Int,
+  patch: Int,
+}
+
+record Check {
+  name: Text,
+  green: Bool,
+}
+
+enum Request {
+  Release {
+    version: Version,
+    last_released: Version,
+    changelog_section: Bool,
+    checks: List<Check>,
+    approvals: List<Text>,
+    touches_github_dir: Bool,
+    window_open: Bool,
+    requested_by: Text,
+  },
+  Publish {
+    version: Version,
+    on_registry: List<Version>,
+    environment_approved: Bool,
+    release_merged: Bool,
+    requested_by: Text,
+  },
+  Rollback {
+    version: Version,
+    merged: Bool,
+    reason: Text,
+    requested_by: Text,
+  },
+}
+
+const required_checks: List<Text> = [
+  "test-3.11",
+  "test-3.12",
+  "test-3.13",
+  "fmt-check",
+];
+
+const reviewers: List<Text> = ["Blancbot", "naranjobot", "DMCBots"];
+
+const seats: List<Text> = ["founder-ceo", "ml-research", "cody", "default", "lemma"];
+
+// A version is newer when major, then minor, then patch is greater.
+rule newer(a: Version, b: Version): Bool =
+  if a.major != b.major then
+    a.major > b.major
+  else if a.minor != b.minor then
+    a.minor > b.minor
+  else
+    a.patch > b.patch;
+
+rule same(a: Version, b: Version): Bool =
+  a.major == b.major and a.minor == b.minor and a.patch == b.patch;
+
+// A check that is absent is not green.
+rule is_green(checks: List<Check>, name: Text): Bool =
+  match find(checks, |c| c.name == name) {
+    None => false,
+    Some { value: c } => c.green,
+  };
+
+rule all_green(checks: List<Check>): Bool =
+  all(required_checks, |n| is_green(checks, n));
+
+rule approvals_eligible(approvals: List<Text>): Bool =
+  all(approvals, |a| contains(reviewers, a));
+
+rule needed_approvals(touches_github_dir: Bool): Int =
+  if touches_github_dir then 2 else 1;
+
+rule on_registry_already(on_registry: List<Version>, version: Version): Bool =
+  any(on_registry, |v| same(version, v));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Release { version, last_released, changelog_section, checks, approvals, touches_github_dir, window_open, requested_by } =>
+      if not contains(seats, requested_by) then
+        Deny { reasons: [Reason {
+          clause: "requester-unknown",
+          text: "the requester is not a seat in this contract",
+          evidence: [requested_by],
+        }] }
+      else if not newer(version, last_released) then
+        Deny { reasons: [Reason {
+          clause: "version-not-newer",
+          text: "the version is not newer than the last release",
+          evidence: [requested_by],
+        }] }
+      else if not changelog_section then
+        Deny { reasons: [Reason {
+          clause: "changelog-missing",
+          text: "the release has no changelog section",
+          evidence: [requested_by],
+        }] }
+      else if not all_green(checks) then
+        Deny { reasons: [Reason {
+          clause: "checks-not-green",
+          text: "a required check is missing or not green",
+          evidence: required_checks,
+        }] }
+      else if not approvals_eligible(approvals) then
+        Deny { reasons: [Reason {
+          clause: "approval-ineligible",
+          text: "an approving account holds no gate authority",
+          evidence: approvals,
+        }] }
+      else if len(approvals) < needed_approvals(touches_github_dir) then
+        NeedsApproval { reason: Reason {
+          clause: "release-approvals",
+          text: "the release does not have enough approvals",
+          evidence: approvals,
+        } }
+      else if not window_open then
+        NeedsApproval { reason: Reason {
+          clause: "release-window",
+          text: "merging outside the nightly window needs the Founder and CEO",
+          evidence: [requested_by],
+        } }
+      else
+        Allow,
+    Publish { version, on_registry, environment_approved, release_merged, requested_by } =>
+      if not contains(seats, requested_by) then
+        Deny { reasons: [Reason {
+          clause: "requester-unknown",
+          text: "the requester is not a seat in this contract",
+          evidence: [requested_by],
+        }] }
+      else if on_registry_already(on_registry, version) then
+        Deny { reasons: [Reason {
+          clause: "publish-immutable",
+          text: "this version is already on the registry and cannot be uploaded twice",
+          evidence: [requested_by],
+        }] }
+      else if not release_merged then
+        NeedsApproval { reason: Reason {
+          clause: "publish-unmerged",
+          text: "the release is not on the main branch yet",
+          evidence: [requested_by],
+        } }
+      else if not environment_approved then
+        NeedsApproval { reason: Reason {
+          clause: "publish-environment-gate",
+          text: "the registry environment gate has not been approved",
+          evidence: [requested_by],
+        } }
+      else
+        Allow,
+    Rollback { version, merged, reason, requested_by } =>
+      if not contains(seats, requested_by) then
+        Deny { reasons: [Reason {
+          clause: "requester-unknown",
+          text: "the requester is not a seat in this contract",
+          evidence: [requested_by],
+        }] }
+      else if len(reason) == 0 then
+        Deny { reasons: [Reason {
+          clause: "rollback-no-reason",
+          text: "a rollback must say what it is withdrawing and why",
+          evidence: [requested_by],
+        }] }
+      else if not merged then
+        Deny { reasons: [Reason {
+          clause: "rollback-unmerged",
+          text: "there is nothing published to withdraw",
+          evidence: [requested_by],
+        }] }
+      else
+        Allow,
+  }
+;
