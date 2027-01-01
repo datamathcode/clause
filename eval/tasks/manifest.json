@@ -75,6 +75,16 @@
    "id": "has-sop-001-change-record",
    "tier": "frontier",
    "title": "Change half, record request (enum-shape control)"
+  },
+  {
+   "id": "has-sop-001-handoff-record",
+   "tier": "frontier",
+   "title": "Handoff half, record request (enum-shape control)"
+  },
+  {
+   "id": "has-sop-001-review-record",
+   "tier": "frontier",
+   "title": "Review half, record request (enum-shape control)"
   }
  ]
 }
