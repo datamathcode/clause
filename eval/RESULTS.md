@@ -823,6 +823,51 @@ request has no branded types (`author` and `reviewer` are plain `Text`, not `Sea
 That is consistent with every earlier observation of this model and points at one
 construct rather than at size.
 
+### Brand construction was the wrong target — and the reference teaches without moving the score
+
+The hypothesis going in was that `gpt-oss` fails at brand construction, because it
+scores 50% on the one piece (`Review`) whose request has no branded types. The
+transcripts refute it: across **eighty** gpt-oss failures there is not one diagnostic
+about a brand. The distribution of first diagnostics is:
+
+| first diagnostic | count |
+|---|---|
+| a literal is not a pattern | 11 |
+| `expected `;`, found `rule`` (missing declaration separator) | 10 |
+| `expected `:`, found `=`` (assignment used to build a value) | 9 |
+| `let` is only inside a block | 9 |
+| `expected `(`, found `:`` / `Option` has no fields / `Reason` reserved | 4 / 3 / 3 |
+| block comment `/* */`, tuple type, `?`, list `++`, default field value | 2 each |
+
+The Review piece is easy for a different reason: it is a flat if-chain with no enum,
+no `Option` and one rule — not because it lacks brands.
+
+**A structural point that reframes every one-turn run.** With `--max-turns 1` the
+diagnostic is never shown to the model, so parser messages cannot help. The only
+lever in a one-turn run is the reference the model reads before writing. That is why
+"prevention" rounds measured with repair look effective and then do nothing here.
+
+**The intervention, and its result.** Six anti-patterns were missing from the
+reference's "Not in the language" paragraph: `=` used to build a value, the missing
+`;` between declarations, `/* */`, tuple types, `++`, `?`. They were added (+422
+bytes) and measured on the 199-line contract, twenty trials a model:
+
+| model | before | after |
+|---|---|---|
+| gpt-oss:120b | 0/20 | **0/20** |
+| deepseek-v4.1-flash | 19/20 | 18/20 |
+| glm-5.3 | 11/20 | 6/20 (Fisher p = 0.20) |
+| nemotron-3-ultra | 4/20 | 4/20 |
+
+No gain, no significant harm. **The text did work at the construct level** — comparing
+first diagnostics on the same contract, missing `;` went 4 → 0, block comments 2 → 0,
+`?` 2 → 0, tuple types 1 → 0 — while `Request.Handoff`-as-a-type went 1 → 3. The model
+does not stop slipping; it reallocates its slips. Its first-try failure on a contract
+this size is therefore not a documentation problem and cannot be fixed by one.
+
+The paragraph is kept, because it is accurate about the language and cheap; it is
+not claimed to raise any score.
+
 ## Multi-task suite — first run (`results/suite-2026-12-28/`)
 
 The tiered suite in `eval/tasks/` (8 tasks: 3 smoke, 2 core, 2 stretch, 1

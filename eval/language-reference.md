@@ -120,6 +120,14 @@ and a lambda parameter takes no type (`|x| expr`). A brand is not its base: a
 `Text` value cannot be used where `SeatId` is expected — write the brand at a
 literal (`SeatId("ml-research")`) or use `try SeatId(e)`.
 
+Assignment does not build a value: a construction names its fields with a
+colon, `Pair { a: 1 }`, and `=` appears only in `let` and `const`. Every
+declaration ends with `;`, the last one in the file included — a missing one
+before the next `rule` is `E1001`. Comments are `//` to the end of the line;
+there are no `/* */` comments. There are no tuple types: a type is one declared
+name, so two values travel in a `record`. There is no list concatenation
+operator, no `++`, and no `?`.
+
 Patterns: `_` (anything), a lower_snake name (a binding), `true` / `false`, or
 `Variant { field, other: sub }` — naming the variant's fields, with punning
 (`Handoff { from, to }` binds `from` and `to`). A unit variant is written bare.
