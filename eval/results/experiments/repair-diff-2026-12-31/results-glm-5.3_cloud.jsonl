@@ -1,0 +1,6 @@
+{"condition": "full", "trial": 1, "turns": 2, "tokens_completion": 3385, "turns_to_green": 2, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": false, "ok": false}, {"turn": 2, "compiles": true, "ok": true}], "seconds": 16.2}
+{"condition": "full", "trial": 2, "turns": 1, "tokens_completion": 1829, "turns_to_green": 1, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": true, "ok": true}], "seconds": 12.2}
+{"condition": "full", "trial": 3, "turns": 2, "tokens_completion": 3304, "turns_to_green": 2, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": false, "ok": false}, {"turn": 2, "compiles": true, "ok": true}], "seconds": 15.4}
+{"condition": "full", "trial": 4, "turns": 1, "tokens_completion": 2614, "turns_to_green": 1, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": true, "ok": true}], "seconds": 15.4}
+{"condition": "diff", "trial": 1, "turns": 1, "tokens_completion": 1883, "turns_to_green": 1, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": true, "ok": true}], "seconds": 11.7}
+{"condition": "diff", "trial": 2, "turns": 1, "tokens_completion": 1617, "turns_to_green": 1, "passed": true, "patch_failures": 0, "log": [{"turn": 1, "compiles": true, "ok": true}], "seconds": 11.3}

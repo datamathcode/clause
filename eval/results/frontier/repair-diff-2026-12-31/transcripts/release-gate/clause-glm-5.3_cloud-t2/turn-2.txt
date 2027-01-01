@@ -1,7 +1,0 @@
-```diff
---- a/contract.clause
-+++ b/contract.clause
-@@ -18,1 +18,1 @@
--rule deny1(clause: Text, text: Text, evidence: List<Text>): Verdict =
-+rule deny1(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text, evidence: List<Text>): Verdict =
-```

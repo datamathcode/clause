@@ -1,7 +1,0 @@
-```diff
---- a/contract.clause
-+++ b/contract.clause
-@@
-- rule needs_approval(reason_clause: Text, reason_text: Text, ev: List<Text]): Verdict [approval] =
-+ rule needs_approval(reason_clause: Text, reason_text: Text, ev: List<Text>) : Verdict [approval] =
-```

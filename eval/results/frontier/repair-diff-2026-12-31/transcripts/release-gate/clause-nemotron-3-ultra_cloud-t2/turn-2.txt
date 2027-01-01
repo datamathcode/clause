@@ -1,9 +1,0 @@
-```diff
---- a/contract.clause
-+++ b/contract.clause
-@@ -62,4 +62,3 @@
- rule approval_count_ok(approvals: List<Text>, touches_github_dir: Bool): Bool =
--  let needed: Int = if touches_github_dir then 2 else 1;
--  len(approvals) >= needed;
-+  { let needed: Int = if touches_github_dir then 2 else 1; len(approvals) >= needed }
-```
