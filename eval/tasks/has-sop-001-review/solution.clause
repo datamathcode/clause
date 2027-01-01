@@ -1,0 +1,65 @@
+lang 1
+program has_sop_001_review
+
+// has-sop-001 restricted to its Review variant: same domain, same style,
+// fewer rules — one of three pieces in the decomposition comparison.
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum Request {
+  Review {
+    author: SeatId,
+    reviewer: SeatId,
+    verdict: Text,
+    head_sha: Text,
+    reviewed_sha: Text,
+    checks_green: Bool,
+    paths: List<Text>,
+  }
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule is_protected(path: Text): Bool =
+  any(protected_paths, |root| path == root or starts_with(path, root));
+
+
+rule decide_review(author: SeatId, reviewer: SeatId, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text>): Verdict =
+  if author == reviewer then
+    Deny { reasons: [Reason {
+      clause: "review-self",
+      text: "seat {author} may not review its own work",
+      evidence: ["{author}"],
+    }] }
+  else if verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "review-verdict",
+      text: "the review verdict is {verdict}, not approve",
+      evidence: [verdict],
+    }] }
+  else if reviewed_sha != head_sha then
+    Deny { reasons: [Reason {
+      clause: "review-stale",
+      text: "the review covers {reviewed_sha}, but the head is {head_sha}",
+      evidence: [reviewed_sha, head_sha],
+    }] }
+  else if not checks_green then
+    Deny { reasons: [Reason {
+      clause: "review-checks",
+      text: "the required checks are not green",
+      evidence: ["{checks_green}"],
+    }] }
+  else if any(paths, |p| is_protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected",
+      text: "a changed path is protected; the Founder & CEO must approve",
+      evidence: ["{reviewer}"],
+    } }
+  else Allow;
+
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+      decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+  };

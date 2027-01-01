@@ -1,0 +1,10 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -50,7 +50,7 @@
+-rule change_ok(r: Request): Verdict =
++rule change_ok(r: Request): Verdict [approval] =
+   match r {
+     Change { requested_by, action, target, rollback, risk_class, approval } =>
+       if risk_class == "question" or risk_class == "read_only" then Allow
+```

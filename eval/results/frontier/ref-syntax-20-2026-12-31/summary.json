@@ -1,0 +1,212 @@
+{
+ "schema": "suite-summary/v1",
+ "trials": 80,
+ "reference_sha256": "a6773c064a99ba3f0c3f595977efe8e3549c6bb8227df197337fbfee8238d998",
+ "reference_bytes": 9882,
+ "tasks": [
+  {
+   "id": "seat-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "spend-limit",
+   "tier": "smoke"
+  },
+  {
+   "id": "merge-gate",
+   "tier": "smoke"
+  },
+  {
+   "id": "deploy-window",
+   "tier": "core"
+  },
+  {
+   "id": "review-gate",
+   "tier": "core"
+  },
+  {
+   "id": "approval-threshold",
+   "tier": "stretch"
+  },
+  {
+   "id": "ticket-router",
+   "tier": "stretch"
+  },
+  {
+   "id": "has-sop-001",
+   "tier": "frontier"
+  },
+  {
+   "id": "release-gate",
+   "tier": "frontier"
+  },
+  {
+   "id": "retention-gate",
+   "tier": "stretch"
+  },
+  {
+   "id": "has-sop-001-handoff",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-change",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-review",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-handoff-verbose",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-change-record",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-handoff-record",
+   "tier": "frontier"
+  },
+  {
+   "id": "has-sop-001-review-record",
+   "tier": "frontier"
+  }
+ ],
+ "groups": [
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 20,
+   "passed": 18,
+   "pass_rate": 0.9,
+   "first_try_passes": 18,
+   "first_try_rate": 0.9,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 16495.5,
+   "median_diagnostics_initial": 1.0,
+   "empty_replies": 0
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 20,
+   "passed": 6,
+   "pass_rate": 0.3,
+   "first_try_passes": 6,
+   "first_try_rate": 0.3,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 6376.5,
+   "median_diagnostics_initial": 2.0,
+   "empty_replies": 0
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 20,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "median_diagnostics_initial": 1.0,
+   "empty_replies": 0
+  },
+  {
+   "task": "has-sop-001",
+   "tier": "frontier",
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 20,
+   "passed": 4,
+   "pass_rate": 0.2,
+   "first_try_passes": 4,
+   "first_try_rate": 0.2,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 9432.5,
+   "median_diagnostics_initial": 1.0,
+   "empty_replies": 0
+  }
+ ],
+ "overall": [
+  {
+   "arm": "clause",
+   "model": "deepseek-v4.1-flash:cloud",
+   "trials": 20,
+   "passed": 18,
+   "pass_rate": 0.9,
+   "first_try_passes": 18,
+   "first_try_rate": 0.9,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 16495.5,
+   "empty_replies": 0,
+   "by_tier": {
+    "frontier": {
+     "passed": 18,
+     "trials": 20
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "glm-5.3:cloud",
+   "trials": 20,
+   "passed": 6,
+   "pass_rate": 0.3,
+   "first_try_passes": 6,
+   "first_try_rate": 0.3,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 6376.5,
+   "empty_replies": 0,
+   "by_tier": {
+    "frontier": {
+     "passed": 6,
+     "trials": 20
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "gpt-oss:120b-cloud",
+   "trials": 20,
+   "passed": 0,
+   "pass_rate": 0.0,
+   "first_try_passes": 0,
+   "first_try_rate": 0.0,
+   "median_turns_to_green": null,
+   "median_tokens_to_green": null,
+   "empty_replies": 0,
+   "by_tier": {
+    "frontier": {
+     "passed": 0,
+     "trials": 20
+    }
+   }
+  },
+  {
+   "arm": "clause",
+   "model": "nemotron-3-ultra:cloud",
+   "trials": 20,
+   "passed": 4,
+   "pass_rate": 0.2,
+   "first_try_passes": 4,
+   "first_try_rate": 0.2,
+   "median_turns_to_green": 1.0,
+   "median_tokens_to_green": 9432.5,
+   "empty_replies": 0,
+   "by_tier": {
+    "frontier": {
+     "passed": 4,
+     "trials": 20
+    }
+   }
+  }
+ ]
+}

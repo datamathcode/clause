@@ -1,0 +1,126 @@
+lang 1
+program has_sop_001_handoff_verbose
+
+// The same four Handoff rules as the terse control, written to a spec that demands a
+// full evidence payload on every denial: one entry per base field, in declaration
+// order, with `<missing>` for an absent one, and one denial branch per field.
+// Same ideas, more lines — the control for "is it length or is it concepts".
+//
+// Two language constraints force the per-field shape, and neither is obvious:
+//   - `clause` is a refined Text: it must be a literal that matches the pattern, so a
+//     clause name cannot be built with an interpolation (E3001).
+//   - `reasons` is a non-empty list and the checker cannot prove a filtered list is
+//     non-empty, so the reasons must be written literally (E3001). "Report every
+//     missing field at once" therefore cannot be written as one filter+map.
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^H[0-9]+$");
+
+record HandoffSpec {
+  id: HandoffId,
+  from: List<SeatId>,
+  to: List<SeatId>,
+  extra_fields: List<Text>,
+}
+
+record FieldValue {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: HandoffId, from: SeatId, to: SeatId, fields: List<FieldValue> }
+}
+
+const handoff_base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoffs: List<HandoffSpec> = [
+  HandoffSpec { id: HandoffId("H6"), from: [SeatId("ml-research")], to: [SeatId("default")], extra_fields: [] },
+  HandoffSpec { id: HandoffId("H3"), from: [SeatId("cody")], to: [SeatId("default")], extra_fields: ["approval"] },
+];
+
+rule has_field(fields: List<FieldValue>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule handoff_fields_ok(spec: HandoffSpec, fields: List<FieldValue>): Bool =
+  all(handoff_base_fields, |n| has_field(fields, n)) and all(spec.extra_fields, |n| has_field(fields, n));
+
+// One readable entry per declared field, so a denial carries the whole handoff.
+rule describe_field(fields: List<FieldValue>, name: Text): Text =
+  match find(fields, |f| f.name == name) {
+    None => "{name}=<missing>",
+    Some { value: found } => "{name}={found.value}",
+  };
+
+rule describe_all(fields: List<FieldValue>): List<Text> =
+  map(handoff_base_fields, |n| describe_field(fields, n));
+
+rule describe_identity(id: HandoffId, from: SeatId, to: SeatId): List<Text> = [
+  "handoff={id}",
+  "from={from}",
+  "to={to}",
+];
+
+rule decide_handoff(id: HandoffId, from: SeatId, to: SeatId, fields: List<FieldValue>): Verdict =
+  match find(handoffs, |h| h.id == id) {
+    None => Deny { reasons: [Reason {
+      clause: "handoff-unknown",
+      text: "rule 1 fired: handoff {id} is not declared; declared handoffs are H6 and H3",
+      evidence: describe_identity(id, from, to),
+    }] },
+    Some { value: spec } =>
+      if not (contains(spec.from, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "rule 2 fired: seat {from} is not one of handoff {id}'s senders",
+          evidence: describe_identity(id, from, to),
+        }] }
+      else if not (contains(spec.to, to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "rule 3 fired: seat {to} is not one of handoff {id}'s receivers",
+          evidence: describe_identity(id, from, to),
+        }] }
+      else if not (has_field(fields, "artifact")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-field-artifact",
+          text: "rule 4 fired: handoff {id} has no artifact field with a value",
+          evidence: describe_all(fields),
+        }] }
+      else if not (has_field(fields, "check")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-field-check",
+          text: "rule 4 fired: handoff {id} has no check field with a value",
+          evidence: describe_all(fields),
+        }] }
+      else if not (has_field(fields, "owner")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-field-owner",
+          text: "rule 4 fired: handoff {id} has no owner field with a value",
+          evidence: describe_all(fields),
+        }] }
+      else if not (has_field(fields, "check_time")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-field-check-time",
+          text: "rule 4 fired: handoff {id} has no check_time field with a value",
+          evidence: describe_all(fields),
+        }] }
+      else if not (has_field(fields, "risk_class")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-field-risk-class",
+          text: "rule 4 fired: handoff {id} has no risk_class field with a value",
+          evidence: describe_all(fields),
+        }] }
+      else if not (all(spec.extra_fields, |n| has_field(fields, n))) then
+        Deny { reasons: [Reason {
+          clause: "handoff-extra-field",
+          text: "rule 4 fired: handoff {id} is missing one of its extra fields",
+          evidence: describe_all(fields),
+        }] }
+      else Allow,
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
+  };

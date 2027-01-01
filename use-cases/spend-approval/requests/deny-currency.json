@@ -1,0 +1,8 @@
+{
+  "currency": "EUR",
+  "requester": "cody",
+  "payee": "vendor-acme",
+  "small_limit": 100,
+  "large_limit": 10000,
+  "amount": 50
+}

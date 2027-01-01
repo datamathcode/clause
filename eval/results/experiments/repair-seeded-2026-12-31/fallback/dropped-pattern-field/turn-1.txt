@@ -1,0 +1,22 @@
+```diff
+--- a/program.clause
++++ b/program.clause
+@@ -117,7 +117,7 @@
+   };
+ 
+-rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
++rule decide_change(requested_by: SeatId, action: Text, target: Text, rollback: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
+   match find(risk_classes, |c| c.id == risk_class) {
+     None => Deny { reasons: [Reason {
+@@ -192,8 +192,8 @@
+ export rule decide(r: Request): Verdict =
+   match r {
+     Handoff { handoff, from, to, fields } => decide_handoff(handoff, from, to, fields),
+-    Change { requested_by, action, target, risk_class, approval } =>
+-      decide_change(requested_by, action, target, risk_class, approval),
++    Change { requested_by, action, target, rollback, risk_class, approval } =>
++      decide_change(requested_by, action, target, rollback, risk_class, approval),
+     Review { author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths } =>
+       decide_review(author, reviewer, verdict, head_sha, reviewed_sha, checks_green, paths),
+   };
+```

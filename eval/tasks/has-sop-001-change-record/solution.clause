@@ -1,0 +1,82 @@
+lang 1
+program has_sop_001_change_record
+
+// has-sop-001 restricted to its Change variant: same domain, same style,
+// fewer rules — one of three pieces in the decomposition comparison.
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+opaque type RiskId = Text(pat: "^[a-z_]+$");
+
+record RiskClass {
+  id: RiskId,
+  requires_approval: Bool,
+  approver: SeatId,
+}
+
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: RiskId,
+  approval: Option<Approval>,
+}
+
+const risk_classes: List<RiskClass> = [
+  RiskClass { id: RiskId("question"), requires_approval: false, approver: SeatId("founder-ceo") },
+  RiskClass { id: RiskId("read_only"), requires_approval: false, approver: SeatId("founder-ceo") },
+  RiskClass { id: RiskId("change"), requires_approval: true, approver: SeatId("founder-ceo") },
+];
+
+rule decide_change(requested_by: SeatId, action: Text, target: Text, risk_class: RiskId, approval: Option<Approval>): Verdict =
+  match find(risk_classes, |c| c.id == risk_class) {
+    None => Deny { reasons: [Reason {
+      clause: "change-risk-unknown",
+      text: "risk class {risk_class} is not declared",
+      evidence: ["{risk_class}"],
+    }] },
+    Some { value: rc } =>
+      if not rc.requires_approval then
+        Allow
+      else match approval {
+        None => NeedsApproval { reason: Reason {
+          clause: "change-approval",
+          text: "risk class {risk_class} needs approval by {rc.approver}",
+          evidence: ["{rc.approver}"],
+        } },
+        Some { value: ap } =>
+          if ap.approver != rc.approver then
+            Deny { reasons: [Reason {
+              clause: "change-approver",
+              text: "the approver must be {rc.approver}, not {ap.approver}",
+              evidence: ["{ap.approver}", "{rc.approver}"],
+            }] }
+          else if ap.approver == requested_by then
+            Deny { reasons: [Reason {
+              clause: "change-self-approval",
+              text: "seat {requested_by} may not approve its own change",
+              evidence: ["{requested_by}"],
+            }] }
+          else if (ap.action != action) or (ap.target != target) then
+            Deny { reasons: [Reason {
+              clause: "change-mismatch",
+              text: "the approval does not match the action and target of the request",
+              evidence: [action, target],
+            }] }
+          else Allow,
+      },
+  };
+
+
+export rule decide(r: Request): Verdict =
+  decide_change(r.requested_by, r.action, r.target, r.risk_class, r.approval);
