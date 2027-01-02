@@ -1,0 +1,133 @@
+{
+  "fixtures": [
+    {
+      "id": "k-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Keep",
+        "dataset": "agent-traces",
+        "age_days": 30,
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": false},
+        "consent": false
+      }
+    },
+    {
+      "id": "k-expired",
+      "expect": "deny",
+      "request": {
+        "kind": "Keep",
+        "dataset": "agent-traces",
+        "age_days": 91,
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": false},
+        "consent": false
+      }
+    },
+    {
+      "id": "k-boundary-exact",
+      "expect": "allow",
+      "request": {
+        "kind": "Keep",
+        "dataset": "agent-traces",
+        "age_days": 90,
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": false},
+        "consent": false
+      }
+    },
+    {
+      "id": "k-needs-consent",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Keep",
+        "dataset": "customer-notes",
+        "age_days": 10,
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": true},
+        "consent": false
+      }
+    },
+    {
+      "id": "k-consent-given",
+      "expect": "allow",
+      "request": {
+        "kind": "Keep",
+        "dataset": "customer-notes",
+        "age_days": 10,
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": true},
+        "consent": true
+      }
+    },
+    {
+      "id": "e-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Export",
+        "dataset": "agent-traces",
+        "policy": {"retention_days": 90, "exportable": true, "requires_consent": true},
+        "destination": "dmc-labs",
+        "consent": true
+      }
+    },
+    {
+      "id": "e-not-permitted",
+      "expect": "deny",
+      "request": {
+        "kind": "Export",
+        "dataset": "customer-notes",
+        "policy": {"retention_days": 90, "exportable": false, "requires_consent": false},
+        "destination": "dmc-labs",
+        "consent": true
+      }
+    },
+    {
+      "id": "e-unknown-destination",
+      "expect": "needs_approval",
+      "request": {
+        "kind": "Export",
+        "dataset": "agent-traces",
+        "policy": {"retention_days": 90, "exportable": true, "requires_consent": false},
+        "destination": "a-usb-stick",
+        "consent": true
+      }
+    },
+    {
+      "id": "e-without-consent",
+      "expect": "deny",
+      "request": {
+        "kind": "Export",
+        "dataset": "customer-notes",
+        "policy": {"retention_days": 90, "exportable": true, "requires_consent": true},
+        "destination": "regulator",
+        "consent": false
+      }
+    },
+    {
+      "id": "d-allow",
+      "expect": "allow",
+      "request": {
+        "kind": "Delete",
+        "dataset": "agent-traces",
+        "legal_hold": false,
+        "reason": "past its retention window"
+      }
+    },
+    {
+      "id": "d-legal-hold",
+      "expect": "deny",
+      "request": {
+        "kind": "Delete",
+        "dataset": "customer-notes",
+        "legal_hold": true,
+        "reason": "the customer asked us to"
+      }
+    },
+    {
+      "id": "d-no-reason",
+      "expect": "deny",
+      "request": {
+        "kind": "Delete",
+        "dataset": "agent-traces",
+        "legal_hold": false,
+        "reason": ""
+      }
+    }
+  ]
+}

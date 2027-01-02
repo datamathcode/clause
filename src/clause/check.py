@@ -8,7 +8,6 @@ T9 (nonempty reasons).
 
 from __future__ import annotations
 
-import difflib
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -144,9 +143,40 @@ class Checked:
     holes: list[HoleInfo] = field(default_factory=list)
 
 
+def _distance(a: str, b: str) -> int:
+    """Levenshtein distance — bounded use only, so the simple form is fine."""
+    if a == b:
+        return 0
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
 def _nearest(name: str, candidates: list[str]) -> str | None:
-    hit = difflib.get_close_matches(name, candidates, n=1, cutoff=0.6)
-    return hit[0] if hit else None
+    """The one name this is a typo of, or none.
+
+    R3: a fix is emitted only when the repair is unambiguous, so this accepts a
+    candidate only if it is within two edits *and* strictly closer than every
+    other candidate. A similarity ratio was tried first and was length-biased:
+    `action` scored 0.67 against `action_taken`, which is a different field, not
+    a typo. Edit distance keeps `nmae`→`name` working while refusing those.
+    """
+    best, best_d, second_d = None, 99, 99
+    for cand in sorted(set(candidates)):
+        if cand == name:
+            continue
+        d = _distance(name, cand)
+        if d < best_d:
+            best, second_d, best_d = cand, best_d, d
+        elif d < second_d:
+            second_d = d
+    if best is not None and best_d <= 2 and second_d > best_d:
+        return best
+    return None
 
 
 class Checker:

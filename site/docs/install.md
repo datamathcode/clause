@@ -31,7 +31,7 @@ clause check examples/has-sop-001.clause examples/request-allow.json
 
 ```json
 {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001", "lang": 1,
- "contract_sha256": "…", "request_sha256": "…", "checker": "0.1.1"}}
+ "contract_sha256": "…", "request_sha256": "…", "checker": "0.2.0"}}
 ```
 
 ```sh

@@ -94,7 +94,43 @@ check), and measure turns and tokens with the existing suite. That is a change t
 how contracts are authored, which is where the cost actually is; it does not
 require making the language less checkable.
 
+## 7. Revision, 2026-12-31 — the effect is real, the remedy analysis stands
+
+Section 1 measured *where* the lines are, and section 5 concluded from that
+"length is not the lever". That conclusion was about the **remedy**: ceremony is
+24% of the file, so no syntax diet can close a 2.7× gap that is mostly the
+evidence payload. It was never a claim that length is free.
+
+Two more contracts now measure what length costs. Seven models, three trials per
+cell, three sizes:
+
+| contract | clause lines | clause pass@1 | python pass@1 |
+|---|---|---|---|
+| `retention-gate` | 98 | 17/21 (81%) | 18/21 (86%) |
+| `release-gate` | 183 | 12/21 (57%) | 17/21 (81%) |
+| `has-sop-001` | 199 | 11/21 (52%) | 18/21 (86%) |
+
+Clause falls with size — 81 → 57 → 52 — while the Python baseline is flat at
+81–86%. Excluding `gpt-oss`, which fails at every size for reasons that are not
+length, clause reads 17/18 (94%) → 12/18 (67%) → 11/18 (61%) against 15/18 → 14/18
+→ 15/18. `glm-5.3` tracks size exactly: 3/3, 1/3, 0/3.
+
+So, revised: **length costs clause first-try success, and it costs Python
+nothing** — but the note's remedy analysis is unchanged, because the lines are
+still 24% ceremony and a quarter evidence payload. The lever is the interface —
+build the contract in stages with the checker between them — and that is now
+testable against this curve rather than against a hunch.
+
+Caveat, stated because section 6.5 of `eval/RESULTS.md` demands it: 21 trials per
+cell gives intervals roughly ±15 points, so the *shape* (three sizes, one arm
+falling, the other flat, `glm` monotone) carries the claim, not any single pair of
+numbers.
+
 ## Change log
+
+- 2026-12-30 — note created: per-task ratios, the ceremony breakdown, the
+  evidence-payload finding, and five options with their costs.
+
 
 - 2026-12-30 — note created: per-task ratios, the ceremony breakdown, the
   evidence-payload finding, and five options with their costs.

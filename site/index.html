@@ -83,7 +83,7 @@
             <a class="hero-link" href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Read the spec ↗</a>
           </div>
           <ul class="hero-facts">
-            <li>229 tests</li>
+            <li>241 tests</li>
             <li>40 diagnostic codes</li>
             <li>lang 1 and 2</li>
             <li>MCP stdio server</li>
@@ -239,7 +239,7 @@
   <span class="tok-s">examples/request-allow.json</span>
 <span class="tok-c"># {"verdict": "allow", "reasons": [], "proof": {"contract": "has_sop_001",</span>
 <span class="tok-c">#   "lang": 1, "contract_sha256": "…", "request_sha256": "…",</span>
-<span class="tok-c">#   "checker": "0.1.1"}}</span>
+<span class="tok-c">#   "checker": "0.2.0"}}</span>
 <span class="tok-f">.venv/bin/clause</span> check <span class="tok-s">examples/has-sop-001.clause</span> \
   <span class="tok-s">examples/request-deny.json</span>
 <span class="tok-c"># {"verdict": "deny", "reasons": [{"clause": "handoff-from", …}], "proof": {…}}</span></code></pre>
@@ -386,7 +386,7 @@
   <pre><code>{<span class="tok-t">"verdict"</span>: <span class="tok-s">"deny"</span>,
  <span class="tok-t">"reasons"</span>: [{<span class="tok-t">"clause"</span>: <span class="tok-s">"handoff-from"</span>, <span class="tok-t">"text"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"evidence"</span>: [<span class="tok-s">"…"</span>]}],
  <span class="tok-t">"proof"</span>: {<span class="tok-t">"contract"</span>: <span class="tok-s">"has_sop_001"</span>, <span class="tok-t">"lang"</span>: <span class="tok-n">1</span>,
-           <span class="tok-t">"contract_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"request_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"checker"</span>: <span class="tok-s">"0.1.1"</span>}}</code></pre>
+           <span class="tok-t">"contract_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"request_sha256"</span>: <span class="tok-s">"…"</span>, <span class="tok-t">"checker"</span>: <span class="tok-s">"0.2.0"</span>}}</code></pre>
 </div>
             <p class="caption">
               A verdict is <code>verdict/v1</code>: the <code>reasons</code> say
@@ -462,7 +462,7 @@
             <span class="label">clause first-try pass@1 · Python 130 / 168</span>
           </div>
           <div class="stat">
-            <span class="num">229</span>
+            <span class="num">241</span>
             <span class="label">stdlib unittest tests · CI on Python 3.11–3.13</span>
           </div>
         </div>
@@ -487,7 +487,7 @@
         <div class="section-head">
           <h2>Status and design</h2>
           <p>
-            v0.1.1: lexer, parser, checker, JSON boundary decoder, evaluator, CLI
+            v0.2.0: lexer, parser, checker, JSON boundary decoder, evaluator, CLI
             (<code>check</code>, <code>fmt</code>, <code>diff</code>,
             <code>reference</code>, <code>errors</code>, <code>holes</code>,
             <code>fill</code>, <code>migrate</code>, <code>version</code>,

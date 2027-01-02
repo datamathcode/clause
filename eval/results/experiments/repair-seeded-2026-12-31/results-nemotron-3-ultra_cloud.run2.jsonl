@@ -1,0 +1,12 @@
+{"defect": "missing-semicolon", "condition": "full", "turns": 1, "tokens": 2023, "green": true, "patch_failures": 0, "diag": "E1001", "fell_back": false, "last_sig": ["E1001"], "seconds": 14.0}
+{"defect": "missing-semicolon", "condition": "stagnation", "turns": 1, "tokens": 1984, "green": true, "patch_failures": 0, "diag": "E1001", "fell_back": false, "last_sig": ["E1001"], "seconds": 11.2}
+{"defect": "equals-for-colon", "condition": "full", "turns": 1, "tokens": 2112, "green": true, "patch_failures": 0, "diag": "E1001", "fell_back": false, "last_sig": ["E1001"], "seconds": 11.8}
+{"defect": "equals-for-colon", "condition": "stagnation", "turns": 1, "tokens": 2111, "green": true, "patch_failures": 0, "diag": "E1001", "fell_back": false, "last_sig": ["E1001"], "seconds": 13.6}
+{"defect": "unknown-field", "condition": "full", "turns": 1, "tokens": 1928, "green": true, "patch_failures": 0, "diag": "E2041", "fell_back": false, "last_sig": ["E2041"], "seconds": 11.8}
+{"defect": "unknown-field", "condition": "stagnation", "turns": 1, "tokens": 1928, "green": true, "patch_failures": 0, "diag": "E2041", "fell_back": false, "last_sig": ["E2041"], "seconds": 14.2}
+{"defect": "dropped-pattern-field", "condition": "full", "turns": 1, "tokens": 2122, "green": true, "patch_failures": 0, "diag": "E2005", "fell_back": false, "last_sig": ["E2005"], "seconds": 14.6}
+{"defect": "dropped-pattern-field", "condition": "stagnation", "turns": 1, "tokens": 2759, "green": true, "patch_failures": 0, "diag": "E2005", "fell_back": false, "last_sig": ["E2005"], "seconds": 16.7}
+{"defect": "unknown-name", "condition": "full", "turns": 1, "tokens": 1933, "green": true, "patch_failures": 0, "diag": "E2001", "fell_back": false, "last_sig": ["E2001"], "seconds": 13.4}
+{"defect": "unknown-name", "condition": "stagnation", "turns": 1, "tokens": 1921, "green": true, "patch_failures": 0, "diag": "E2001", "fell_back": false, "last_sig": ["E2001"], "seconds": 10.6}
+{"defect": "text-for-brand", "condition": "full", "turns": 1, "tokens": 6127, "green": true, "patch_failures": 0, "diag": "E3001", "fell_back": false, "last_sig": ["E3001"], "seconds": 26.3}
+{"defect": "text-for-brand", "condition": "stagnation", "turns": 1, "tokens": 5527, "green": true, "patch_failures": 0, "diag": "E3001", "fell_back": false, "last_sig": ["E3001"], "seconds": 27.8}
