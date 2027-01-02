@@ -1,0 +1,51 @@
+The program defines the allowed seats, the handoff configurations, and checks the request against the four contract rules, returning a denial with the appropriate reason clause when a rule fails.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"), SeatId("ml-research"), SeatId("cody"),
+  SeatId("default"), SeatId("lemma")
+];
+const base_fields: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+const handoff_cfg: List<Record> = [
+  { id: "H6", senders: [SeatId("ml-research")], receivers: [SeatId("default")], extra: [] },
+  { id: "H3", senders: [SeatId("cody")], receivers: [SeatId("default")], extra: ["approval"] }
+];
+rule find_cfg(id: Text): Option<Record> =
+  find(handoff_cfg, |c| c.id == id);
+rule field_names(fs: List<Field>): List<Text> = map(fs, |f| f.name);
+rule nonempty_values(fs: List<Field>): Bool =
+  all(fs, |f| f.value != "");
+rule missing(fields: List<Text>, required: List<Text>): List<Text> =
+  filter(required, |r| not contains(fields, r));
+rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find_cfg(handoff) {
+        Some { value: cfg } =>
+          if not contains(seats, from) then
+            Deny { reasons: [Reason { clause: "invalid-from", text: "sender not recognized", evidence: [] }] }
+          else if not contains(cfg.senders, from) then
+            Deny { reasons: [Reason { clause: "invalid-from", text: "sender not allowed for this handoff", evidence: [] }] }
+          else if not contains(cfg.receivers, to) then
+            Deny { reasons: [Reason { clause: "invalid-to", text: "receiver not allowed for this handoff", evidence: [] }] }
+          else
+            let names: List<Text> = field_names(fields);
+            let req: List<Text> = base_fields + cfg.extra;
+            let miss: List<Text> = missing(names, req);
+            if miss != [] then
+              Deny { reasons: [Reason { clause: "missing-field", text: "required fields missing", evidence: [] }] }
+            else if not nonempty_values(fields) then
+              Deny { reasons: [Reason { clause: "empty-value", text: "field value empty", evidence: [] }] }
+            else Allow,
+        None => Deny { reasons: [Reason { clause: "unknown-handoff", text: "handoff id not declared", evidence: [] }] }
+      }
+  };
+```

@@ -1,0 +1,31 @@
+The program looks up the handoff in a fixed table, checks sender/receiver, and verifies all base plus extra fields are present with non-empty values.
+
+```clause
+lang 2
+program has_sop_001_handoff
+record Field { name: Text, value: Text }
+record Handoff { id: Text, from: Text, to: Text, extra: List<Text> }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+const handoffs: List<Handoff> = [
+  Handoff { id: "H6", from: "ml-research", to: "default", extra: [] },
+  Handoff { id: "H3", from: "cody", to: "default", extra: ["approval"] },
+]
+const base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
+rule deny(c: Text, t: Text): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] }
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) { None => false, Some { value: f } => len(f.value) > 0 }
+rule fields_ok(fields: List<Field>, h: Handoff): Bool =
+  all(base, |n| field_ok(fields, n)) and all(h.extra, |n| field_ok(fields, n))
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find(handoffs, |h| h.id == handoff) {
+        None => deny("handoff-unknown", "handoff {handoff} is not declared"),
+        Some { value: h } =>
+          if h.from != from then deny("handoff-from", "seat {from} may not send handoff {handoff}")
+          else if h.to != to then deny("handoff-to", "seat {to} may not receive handoff {handoff}")
+          else if not fields_ok(fields, h) then deny("handoff-fields", "handoff {handoff} is missing required fields")
+          else Allow,
+      },
+  };
+```

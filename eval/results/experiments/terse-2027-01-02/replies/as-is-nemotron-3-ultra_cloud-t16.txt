@@ -1,0 +1,69 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+record HandoffDef {
+  id: Text,
+  from: SeatId,
+  to: SeatId,
+  required_fields: List<Text>,
+}
+
+const handoffs: List<HandoffDef> = [
+  HandoffDef { id: "H6", from: SeatId("ml-research"), to: SeatId("default"), required_fields: ["artifact", "check", "owner", "check_time", "risk_class"] },
+  HandoffDef { id: "H3", from: SeatId("cody"), to: SeatId("default"), required_fields: ["artifact", "check", "owner", "check_time", "risk_class", "approval"] },
+];
+
+rule find_handoff(id: Text): Option<HandoffDef> = find(handoffs, |h| h.id == id);
+
+rule check_from(handoff_def: HandoffDef, from: SeatId): Verdict =
+  if from == handoff_def.from then Allow
+  else Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff_def.id}", evidence: ["{from}"] }] };
+
+rule check_to(handoff_def: HandoffDef, to: SeatId): Verdict =
+  if to == handoff_def.to then Allow
+  else Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff_def.id}", evidence: ["{to}"] }] };
+
+rule check_fields(handoff_def: HandoffDef, fields: List<Field>): Verdict = {
+  let missing: List<Text> = filter(handoff_def.required_fields, |fname| {
+    let found: Option<Field> = find(fields, |f| f.name == fname and f.value != "");
+    match found { None => true, Some { value: _ } => false }
+  });
+  if len(missing) == 0 then Allow
+  else Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff_def.id} missing required fields", evidence: missing }] }
+};
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find_handoff(handoff) {
+        None => Deny { reasons: [Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: ["{handoff}"] }] },
+        Some { value: hdef } => {
+          let from_check: Verdict = check_from(hdef, from);
+          match from_check {
+            Allow => {
+              let to_check: Verdict = check_to(hdef, to);
+              match to_check {
+                Allow => check_fields(hdef, fields),
+                Deny { reasons: rs } => Deny { reasons: rs },
+                NeedsApproval { reason: _ } => Allow,
+              }
+            },
+            Deny { reasons: rs } => Deny { reasons: rs },
+            NeedsApproval { reason: _ } => Allow,
+          }
+        }
+      },
+  };
+```

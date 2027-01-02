@@ -1,0 +1,47 @@
+The program encodes the two declared handoffs and checks the id, sender, receiver, and required fields in that order. Each denial uses a rule-named clause.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+const base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule has(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    None => false,
+    Some { value: f } => len(f.value) > 0,
+  };
+
+rule has_all(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has(fields, n));
+
+rule deny(clause: Text(pat: "^[a-z][a-z0-9-]*$"), text: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then
+        deny("handoff-unknown", "handoff id is not declared")
+      else if handoff == "H6" then
+        if from != SeatId("ml-research") then
+          deny("handoff-from", "sender is not allowed for this handoff")
+        else if to != SeatId("default") then
+          deny("handoff-to", "receiver is not allowed for this handoff")
+        else if not has_all(fields, base) then
+          deny("handoff-fields", "a required field is missing or empty")
+        else Allow
+      else
+        if from != SeatId("cody") then
+          deny("handoff-from", "sender is not allowed for this handoff")
+        else if to != SeatId("default") then
+          deny("handoff-to", "receiver is not allowed for this handoff")
+        else if not has_all(fields, base) or not has(fields, "approval") then
+          deny("handoff-fields", "a required field is missing or empty")
+        else Allow,
+  };
+```

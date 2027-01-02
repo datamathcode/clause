@@ -1,0 +1,76 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+
+const base_fields: List<Text> =
+  ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule handoff_declared(h: Text): Bool =
+  h == "H6" or h == "H3";
+
+rule sender_ok(h: Text, from: Text): Bool =
+  if h == "H6" then from == "ml-research"
+  else if h == "H3" then from == "cody"
+  else false;
+
+rule receiver_ok(h: Text, to: Text): Bool =
+  if h == "H6" then to == "default"
+  else if h == "H3" then to == "default"
+  else false;
+
+rule required_fields(h: Text): List<Text> =
+  if h == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else
+    ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule fields_ok(fields: List<Field>, required: List<Text>): Bool =
+  all(required, |n| has_field(fields, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_declared(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-declared",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else if not (fields_ok(fields, required_fields(handoff))) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {handoff} is missing a required field or has an empty value",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

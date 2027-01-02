@@ -1,0 +1,110 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Simple types
+record Field {
+  name: Text,
+  value: Text,
+}
+record HInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+record Reason {
+  clause: Text(pat: "^[a-z][a-z0-9-]*$"),
+  text: Text,
+  evidence: List<Text>,
+}
+enum Verdict {
+  Allow,
+  NeedsApproval { reason: Reason },
+  Deny { reasons: List<Reason>(nonempty) },
+}
+
+// Contract data
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoff_infos: List<HInfo> = [
+  HInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: [],
+  },
+  HInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"],
+  },
+];
+
+// Helper to locate handoff info
+rule get_info(id: Text): Option<HInfo> =
+  find(handoff_infos, |h| h.id == id);
+
+// Helper to check required fields
+rule missing_field(req: Text, fields: List<Field>): Bool =
+  not (any(fields, |f| f.name == req and f.value != ""));
+
+// Main rule
+export rule decide(r: enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  }
+}): Verdict =
+{
+  let info_opt: Option<HInfo> = get_info(r.handoff);
+  match info_opt {
+    None => Deny {
+      reasons: [Reason {
+        clause: "rule1",
+        text: "unknown handoff id {r.handoff}",
+        evidence: ["{r.handoff}"],
+      }]
+    },
+    Some { value: info } => {
+      // rule 2: sender check
+      if not (contains(info.froms, r.from)) then
+        Deny {
+          reasons: [Reason {
+            clause: "rule2",
+            text: "sender {r.from} not allowed for handoff {r.handoff}",
+            evidence: ["{r.from}"],
+          }]
+        }
+      // rule 3: receiver check
+      else if not (contains(info.tos, r.to)) then
+        Deny {
+          reasons: [Reason {
+            clause: "rule3",
+            text: "receiver {r.to} not allowed for handoff {r.handoff}",
+            evidence: ["{r.to}"],
+          }]
+        }
+      // rule 4: required fields check
+      else {
+        let required: List<Text> = base_fields ++ info.extra;
+        if any(required, |req| missing_field(req, r.fields)) then
+          Deny {
+            reasons: [Reason {
+              clause: "rule4",
+              text: "missing required field(s) for handoff {r.handoff}",
+              evidence: ["{r.handoff}"],
+            }]
+          }
+        else Allow
+      }
+    }
+  }
+}
+```

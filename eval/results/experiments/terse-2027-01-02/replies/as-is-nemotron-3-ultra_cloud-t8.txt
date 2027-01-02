@@ -1,0 +1,93 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+const valid_handoffs: List<Text> = ["H6", "H3"];
+const h6_senders: List<SeatId> = [SeatId("ml-research")];
+const h6_receivers: List<SeatId> = [SeatId("default")];
+const h3_senders: List<SeatId> = [SeatId("cody")];
+const h3_receivers: List<SeatId> = [SeatId("default")];
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_extra_fields: List<Text> = ["approval"];
+
+rule handoff_declared(handoff: Text): Bool = contains(valid_handoffs, handoff);
+
+rule sender_ok(handoff: Text, from: SeatId): Bool =
+  if handoff == "H6" then contains(h6_senders, from)
+  else if handoff == "H3" then contains(h3_senders, from)
+  else false;
+
+rule receiver_ok(handoff: Text, to: SeatId): Bool =
+  if handoff == "H6" then contains(h6_receivers, to)
+  else if handoff == "H3" then contains(h3_receivers, to)
+  else false;
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule required_fields_present(handoff: Text, fields: List<Field>): Bool =
+  let base_ok: Bool = all(base_fields, |name| has_field(fields, name)) in
+  if handoff == "H3" then
+    base_ok and all(h3_extra_fields, |name| has_field(fields, name))
+  else
+    base_ok;
+
+rule deny_handoff_undeclared(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-undeclared",
+    text: "handoff {handoff} is not declared",
+    evidence: ["{handoff}"],
+  }] };
+
+rule deny_sender_invalid(handoff: Text, from: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-sender-invalid",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: ["{from}", "{handoff}"],
+  }] };
+
+rule deny_receiver_invalid(handoff: Text, to: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-receiver-invalid",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: ["{to}", "{handoff}"],
+  }] };
+
+rule deny_fields_missing(handoff: Text, missing: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields-missing",
+    text: "handoff {handoff} missing required fields: {missing}",
+    evidence: missing,
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_declared(handoff)) then deny_handoff_undeclared(handoff)
+      else if not (sender_ok(handoff, from)) then deny_sender_invalid(handoff, from)
+      else if not (receiver_ok(handoff, to)) then deny_receiver_invalid(handoff, to)
+      else if not (required_fields_present(handoff, fields)) then
+        let missing_base: List<Text> = filter(base_fields, |name| not (has_field(fields, name))) in
+        let missing_extra: List<Text> =
+          if handoff == "H3" then filter(h3_extra_fields, |name| not (has_field(fields, name))) else [] in
+        let all_missing: List<Text> = missing_base ++ missing_extra in
+        deny_fields_missing(handoff, all_missing)
+      else Allow,
+  };
+```

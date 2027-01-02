@@ -1,0 +1,34 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+
+rule deny(c: Text, t: Text): Verdict =
+  Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule fields_ok(fs: List<Field>, extra: List<Text>): Bool =
+  all(["artifact", "check", "owner", "check_time", "risk_class"], |n| has_field(fs, n))
+  and all(extra, |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" or to != "default" then
+          deny("handoff-route", "handoff H6 must go from ml-research to default")
+        else if fields_ok(fields, []) then Allow
+        else deny("handoff-fields", "handoff H6 is missing a required field or value")
+      else if handoff == "H3" then
+        if from != "cody" or to != "default" then
+          deny("handoff-route", "handoff H3 must go from cody to default")
+        else if fields_ok(fields, ["approval"]) then Allow
+        else deny("handoff-fields", "handoff H3 is missing a required field or value")
+      else deny("handoff-unknown", "handoff id {handoff} is not declared"),
+  };
+```

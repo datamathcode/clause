@@ -1,0 +1,31 @@
+The program checks the declared handoff ID, sender, receiver, and required non-empty fields, returning a named denial reason for each rule.
+
+```clause
+lang 1
+program has_sop_001_handoff
+record Field { name: Text, value: Text }
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+const base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+rule has_all(fs: List<Field>, names: List<Text>): Bool =
+  all(names, |n| any(fs, |f| f.name == n and len(f.value) > 0));
+rule deny(c: Text(pat: "^[a-z][a-z0-9-]*$"), t: Text): Verdict =
+  Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then deny("handoff-from", "handoff H6 must be sent from ml-research")
+        else if to != "default" then deny("handoff-to", "handoff H6 must go to default")
+        else if not (has_all(fields, base)) then deny("handoff-fields", "handoff H6 is missing a required field")
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then deny("handoff-from", "handoff H3 must be sent from cody")
+        else if to != "default" then deny("handoff-to", "handoff H3 must go to default")
+        else if not (has_all(fields, base)) then deny("handoff-fields", "handoff H3 is missing a base field")
+        else if not (has_all(fields, ["approval"])) then deny("handoff-fields", "handoff H3 is missing approval")
+        else Allow
+      else deny("handoff-id", "unknown handoff {handoff}"),
+  };
+```

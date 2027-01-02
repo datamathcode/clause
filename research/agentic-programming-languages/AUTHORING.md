@@ -102,6 +102,36 @@ because its failed trial carries the same `E3013` in all three programs: one mis
 three failures. Use the product for pieces authored apart; expect joint ≈ the weakest piece when
 they are authored in one sitting.
 
+
+### Lines are not the lever; precise obligations are
+
+A direct test: the same task, the same fixtures, one arm told to write the contract in 55 lines
+or fewer (one-line records, no comments, one short reason per denial, no evidence lists, with an
+explicit warning not to drop a check). Twenty trials a model.
+
+| model | as written | terse |
+|---|---|---|
+| deepseek-v4.1-flash | 20/20 | 20/20 |
+| glm-5.3 | 14/20 | 2/20 |
+| nemotron-3-ultra | 5/20 | 9/20 |
+| gpt-oss:120b | 0/20 | 0/20 |
+| aggregate | 39/80 (49%) | 31/80 (39%) |
+
+Output halved — mean 84 to 41 lines — and the score fell. So the 86-line (69%) versus 126-line
+verbose (46%) gap was never about formatting: the verbose task requires more *concepts*, and
+this experiment held the concepts fixed while cutting the lines.
+
+The split is the finding. deepseek wrote 30-line contracts and still scored 20/20, which proves a
+correct compact contract exists. glm fell to 2/20 with 18 trials that did not compile at all —
+missing `;` before `rule`, `let` outside a block, and a refined field written as plain `Text`:
+brevity spent precision. nemotron gained (5 → 9) because its verbose programs were breaking on
+their own bulk.
+
+What this rules out is instructing terseness. What it points at is the number of precise
+obligations a decision carries — each rule, refinement and terminator a place to be almost
+right — and the cheapest thing to do about that is not a smaller surface but a checker that
+names the missed obligation, which is why repair converts 79% first-try into 93% solved.
+
 ## What follows
 
 For anyone using `clause` with agents today: keep contracts **under ~100 lines**, one

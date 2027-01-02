@@ -1,0 +1,81 @@
+The program decodes the single `Handoff` request variant, validates the declared handoff, sender, receiver, and required fields, and returns only `Allow` or `Deny`.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+record HandoffField { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<HandoffField> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h6_senders: List<Text> = ["ml-research"];
+const h6_receivers: List<Text> = ["default"];
+const h3_senders: List<Text> = ["cody"];
+const h3_receivers: List<Text> = ["default"];
+
+rule has_field(fs: List<HandoffField>, name: Text): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+
+rule has_all_base(fs: List<HandoffField>): Bool =
+  all(base_fields, |name| has_field(fs, name));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if not (contains(h6_senders, from)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-sender",
+            text: "handoff {handoff} may not be sent from seat {from}",
+            evidence: ["{from}", "{handoff}"],
+          }] }
+        else if not (contains(h6_receivers, to)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-receiver",
+            text: "handoff {handoff} may not be sent to seat {to}",
+            evidence: ["{to}", "{handoff}"],
+          }] }
+        else if not (has_all_base(fields)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-base-fields",
+            text: "handoff {handoff} is missing a required base field",
+            evidence: [],
+          }] }
+        else Allow
+      else if handoff == "H3" then
+        if not (contains(h3_senders, from)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-sender",
+            text: "handoff {handoff} may not be sent from seat {from}",
+            evidence: ["{from}", "{handoff}"],
+          }] }
+        else if not (contains(h3_receivers, to)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-receiver",
+            text: "handoff {handoff} may not be sent to seat {to}",
+            evidence: ["{to}", "{handoff}"],
+          }] }
+        else if not (has_all_base(fields)) then
+          Deny { reasons: [Reason {
+            clause: "handoff-base-fields",
+            text: "handoff {handoff} is missing a required base field",
+            evidence: [],
+          }] }
+        else if not (has_field(fields, "approval")) then
+          Deny { reasons: [Reason {
+            clause: "handoff-extra-fields",
+            text: "handoff {handoff} is missing required field approval",
+            evidence: ["approval"],
+          }] }
+        else Allow
+      else
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] },
+  };
+```

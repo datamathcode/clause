@@ -1,0 +1,36 @@
+The program declares the request enum and field record, then checks handoff id, sender, receiver, and required non-empty fields in that order. Each failure returns a distinct denial reason.
+
+```clause
+lang 2
+program has_sop_001_handoff
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+rule declared(id: Text): Bool = id == "H6" or id == "H3";
+rule sender_ok(id: Text, from: Text): Bool = (id == "H6" and from == "ml-research") or (id == "H3" and from == "cody");
+rule receiver_ok(to: Text): Bool = to == "default";
+rule has_field(fields: List<Field>, name: Text): Bool = any(fields, |f| (f.name == name) and (len(f.value) > 0));
+rule fields_ok(id: Text, fields: List<Field>): Bool =
+  has_field(fields, "artifact") and
+  has_field(fields, "check") and
+  has_field(fields, "owner") and
+  has_field(fields, "check_time") and
+  has_field(fields, "risk_class") and
+  (id != "H3" or has_field(fields, "approval"));
+rule deny_id(text: Text): Verdict = Deny { reasons: [Reason { clause: "handoff-id", text: text, evidence: [] }] };
+rule deny_sender(text: Text): Verdict = Deny { reasons: [Reason { clause: "handoff-from", text: text, evidence: [] }] };
+rule deny_receiver(text: Text): Verdict = Deny { reasons: [Reason { clause: "handoff-to", text: text, evidence: [] }] };
+rule deny_fields(text: Text): Verdict = Deny { reasons: [Reason { clause: "handoff-fields", text: text, evidence: [] }] };
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared(handoff)) then
+        deny_id("handoff {handoff} is not declared")
+      else if not (sender_ok(handoff, from)) then
+        deny_sender("seat {from} may not send handoff {handoff}")
+      else if not (receiver_ok(to)) then
+        deny_receiver("seat {to} may not receive handoff {handoff}")
+      else if not (fields_ok(handoff, fields)) then
+        deny_fields("handoff {handoff} is missing a required field")
+      else Allow,
+  };
+```

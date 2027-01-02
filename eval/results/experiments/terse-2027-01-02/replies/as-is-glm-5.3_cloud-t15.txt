@@ -1,0 +1,123 @@
+The program checks the handoff id, sender, receiver, and required fields, denying with a named clause for whichever rule fails.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const seats: List<Text> = ["founder-ceo", "ml-research", "cody", "default", "lemma"];
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    { let extra: List<Text> = ["approval"]; base_fields + extra }
+  else base_fields;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "handoff-undeclared",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if handoff == "H6" and from != "ml-research" then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if handoff == "H3" and from != "cody" then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if handoff == "H6" and to != "default" then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{to}"],
+        }] }
+      else if handoff == "H3" and to != "default" then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{to}"],
+        }] }
+      else
+        { let missing: List<Text> = filter(required_fields(handoff), |n| not field_present(fields, n));
+          if len(missing) > 0 then
+            Deny { reasons: [Reason {
+              clause: "handoff-fields",
+              text: "handoff {handoff} is missing required fields",
+              evidence: missing,
+            }] }
+          else Allow },
+  };
+```
+
+Note: `base_fields + extra` — the reference lists only `+` for Int arithmetic; lists have no concatenation operator. Let me fix by using an explicit list instead.One correction — the language has no list concatenation, so the H3 field list is written out explicitly:
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else base_fields;
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "handoff-undeclared",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if to != "default" then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{to}"],
+        }] }
+      else
+        { let missing: List<Text> = filter(required_fields(handoff), |n| not field_present(fields, n));
+          if len(missing) > 0 then
+            Deny { reasons: [Reason {
+              clause: "handoff-fields",
+              text: "handoff {handoff} is missing required fields",
+              evidence: missing,
+            }] }
+          else Allow },
+  };
+```

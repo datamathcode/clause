@@ -1,0 +1,41 @@
+The program declares the request/field records, checks the handoff id, sender, receiver, and required non-empty fields, and returns a named denial reason for the first failed rule.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record FieldSpec { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<FieldSpec> },
+}
+
+rule present(fs: List<FieldSpec>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule base_fields(fs: List<FieldSpec>): Bool =
+  present(fs, "artifact") and present(fs, "check") and present(fs, "owner") and present(fs, "check_time") and present(fs, "risk_class");
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then
+          Deny { reasons: [Reason { clause: "handoff-from", text: "H6 must be sent by ml-research", evidence: [] }] }
+        else if to != "default" then
+          Deny { reasons: [Reason { clause: "handoff-to", text: "H6 must go to default", evidence: [] }] }
+        else if not (base_fields(fields)) then
+          Deny { reasons: [Reason { clause: "handoff-fields", text: "H6 is missing a required field", evidence: [] }] }
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then
+          Deny { reasons: [Reason { clause: "handoff-from", text: "H3 must be sent by cody", evidence: [] }] }
+        else if to != "default" then
+          Deny { reasons: [Reason { clause: "handoff-to", text: "H3 must go to default", evidence: [] }] }
+        else if not (base_fields(fields) and present(fields, "approval")) then
+          Deny { reasons: [Reason { clause: "handoff-fields", text: "H3 is missing a required field", evidence: [] }] }
+        else Allow
+      else
+        Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff {handoff}", evidence: [] }] },
+  };
+```

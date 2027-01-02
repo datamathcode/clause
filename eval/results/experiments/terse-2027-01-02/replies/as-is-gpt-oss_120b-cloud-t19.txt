@@ -1,0 +1,118 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+// Hand‑off catalogue
+record HandoffInfo {
+  id: Text,
+  senders: List<SeatId>(nonempty),
+  receivers: List<SeatId>(nonempty),
+  extra: List<Text>
+}
+
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: []
+  },
+  HandoffInfo {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"]
+  }
+]
+
+// Helper: locate a handoff by id
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id)
+
+// Helper: get value for a field name
+rule field_value(name: Text, xs: List<Field>): Option<Text> =
+  match find(xs, |f| f.name == name) {
+    None => None,
+    Some { value } => Some { value }
+  }
+
+// Helper: check that a required field exists and is non‑empty
+rule check_required(name: Text, xs: List<Field>): Bool =
+  match field_value(name, xs) {
+    None => false,
+    Some { value } => value != ""
+  }
+
+// Base field names
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+]
+
+// Build the full list of required fields for a handoff
+rule required_fields(info: HandoffInfo): List<Text> =
+  base_fields ++ info.extra
+
+// Deny helper
+rule deny(clause: Text, text: Text, evidence: List<Text>) : Verdict =
+  Deny { reasons: [Reason { clause = clause, text = text, evidence = evidence }] }
+
+// Main decision rule
+export rule decide(r: Request): Verdict =
+  match find_handoff(r.handoff) {
+    // 1. unknown handoff id
+    None =>
+      deny(
+        "hand-off-id",
+        "hand‑off id {r.handoff} is not declared",
+        ["{r.handoff}"]
+      ),
+
+    // known handoff – perform remaining checks
+    Some { senders, receivers, extra } =>
+      if not (any(senders, |s| s == r.from)) then
+        deny(
+          "hand-off-from",
+          "sender {r.from} not allowed for hand‑off {r.handoff}",
+          ["{r.from}"]
+        )
+      else if not (any(receivers, |t| t == r.to)) then
+        deny(
+          "hand-off-to",
+          "receiver {r.to} not allowed for hand‑off {r.handoff}",
+          ["{r.to}"]
+        )
+      else
+        // collect all required field names
+        let req: List<Text> = required_fields(HandoffInfo {
+          id: r.handoff, senders = senders, receivers = receivers, extra = extra
+        });
+        // verify each required field
+        if any(req, |name| not (check_required(name, r.fields))) then
+          // find the first missing/empty field for the reason text
+          match find(req, |name| not (check_required(name, r.fields))) {
+            Some { value: missing } =>
+              deny(
+                "hand-off-fields",
+                "required field {missing} missing or empty for hand‑off {r.handoff}",
+                ["{missing}"]
+              ),
+            None => Allow  // unreachable
+          }
+        else Allow
+  };
+```

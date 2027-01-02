@@ -1,0 +1,123 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// basic data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  }
+}
+
+// helper to find a field value
+rule get_field(xs: List<Field>, n: Text): Option<Text> =
+  find(xs, |f| f.name == n);
+
+// rule 1: handoff id must be known
+rule check_id(r: Request.Handoff): Option<Reason> =
+  match r.handoff {
+    "H6" => None,
+    "H3" => None,
+    _ => Some { value: Reason {
+      clause: "hand-off-id",
+      text: "unknown handoff id {r.handoff}",
+      evidence: ["{r.handoff}"]
+    } }
+  };
+
+// rule 2: sender must be allowed for this handoff
+rule check_sender(r: Request.Handoff): Option<Reason> =
+  match r.handoff {
+    "H6" => if r.from == SeatId("ml-research") then None else Some { value: Reason {
+      clause: "hand-off-from",
+      text: "sender {r.from} not allowed for handoff {r.handoff}",
+      evidence: ["{r.from}"]
+    } },
+    "H3" => if r.from == SeatId("cody") then None else Some { value: Reason {
+      clause: "hand-off-from",
+      text: "sender {r.from} not allowed for handoff {r.handoff}",
+      evidence: ["{r.from}"]
+    } },
+    _ => None  // unreachable because check_id catches unknown ids
+  };
+
+// rule 3: receiver must be allowed for this handoff
+rule check_receiver(r: Request.Handoff): Option<Reason> =
+  match r.handoff {
+    "H6" => if r.to == SeatId("default") then None else Some { value: Reason {
+      clause: "hand-off-to",
+      text: "receiver {r.to} not allowed for handoff {r.handoff}",
+      evidence: ["{r.to}"]
+    } },
+    "H3" => if r.to == SeatId("default") then None else Some { value: Reason {
+      clause: "hand-off-to",
+      text: "receiver {r.to} not allowed for handoff {r.handoff}",
+      evidence: ["{r.to}"]
+    } },
+    _ => None
+  };
+
+// rule 4: required fields must be present with non‑empty values
+rule check_fields(r: Request.Handoff): Option<Reason> =
+  let required = [
+    "artifact", "check", "owner", "check_time", "risk_class"
+  ] in
+  // extra fields per handoff
+  let extra = match r.handoff {
+    "H3" => ["approval"],
+    _ => []
+  } in
+  let all_needed = required ++ extra in
+  // verify each needed field
+  let missing = filter(all_needed, |name|
+    match get_field(r.fields, name) {
+      None => true,
+      Some { value } => value == ""
+    }
+  ) in
+  if len(missing) == 0 then None else Some { value: Reason {
+    clause: "hand-off-fields",
+    text: "missing or empty required fields: {missing}",
+    evidence: missing
+  } };
+
+// main decision
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let h = Request.Handoff { handoff, from, to, fields } in
+      match check_id(h) {
+        Some { value: reason } => Deny { reasons: [reason] },
+        None =>
+          match check_sender(h) {
+            Some { value: reason } => Deny { reasons: [reason] },
+            None =>
+              match check_receiver(h) {
+                Some { value: reason } => Deny { reasons: [reason] },
+                None =>
+                  match check_fields(h) {
+                    Some { value: reason } => Deny { reasons: [reason] },
+                    None => Allow
+                  }
+              }
+          }
+      }
+  };
+```

@@ -1,0 +1,42 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+record Hdef { id: Text, froms: List<SeatId>, tos: List<SeatId>, extras: List<Text> }
+
+const handoffs: List<Hdef> = [
+  Hdef { id: "H6", froms: [SeatId("ml-research")], tos: [SeatId("default")], extras: [] },
+  Hdef { id: "H3", froms: [SeatId("cody")],        tos: [SeatId("default")], extras: ["approval"] },
+]
+
+rule find_def(id: Text): Option<Hdef> = find(handoffs, |h| h.id == id)
+
+rule missing(name: Text, fs: List<Field>): Bool =
+  not (any(fs, |f| f.name == name and f.value != ""))
+
+rule deny(rule_name: Text, txt: Text): Verdict =
+  Deny { reasons: [Reason { clause: rule_name, text: txt, evidence: [] }] }
+
+export rule decide(r: Request): Verdict [approval] =
+  match find_def(r.handoff) {
+    None => deny("unknown_handoff", "hand off id not declared"),
+    Some { value: def } =>
+      if not (contains(def.froms, r.from)) then
+        deny("invalid_from", "sender not allowed")
+      else if not (contains(def.tos, r.to)) then
+        deny("invalid_to", "receiver not allowed")
+      else
+        let base = ["artifact","check","owner","check_time","risk_class"];
+        let req = base + def.extras;
+        if any(req, |n| missing(n, r.fields)) then
+          deny("missing_field", "required field missing or empty")
+        else Allow,
+  };
+```

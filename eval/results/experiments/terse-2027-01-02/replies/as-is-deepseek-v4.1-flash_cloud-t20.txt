@@ -1,0 +1,97 @@
+The program checks the handoff id first, then sender, receiver, and required non-empty fields, returning a clause-named denial for the first rule that fails.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else
+    base_fields;
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| (f.name == name) and (f.value != ""));
+
+rule sender_ok(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then
+    from == "ml-research"
+  else if handoff == "H3" then
+    from == "cody"
+  else
+    false;
+
+rule receiver_ok(handoff: Text, to: Text): Bool =
+  if handoff == "H6" then
+    to == "default"
+  else if handoff == "H3" then
+    to == "default"
+  else
+    false;
+
+rule deny_declared(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-declared",
+    text: "handoff {handoff} is not declared",
+    evidence: ["{handoff}"],
+  }] };
+
+rule deny_from(handoff: Text, from: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: ["{from}"],
+  }] };
+
+rule deny_to(handoff: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: ["{to}"],
+  }] };
+
+rule deny_fields(handoff: Text, missing: List<Text>): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing required non-empty fields",
+    evidence: missing,
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if (handoff != "H6") and (handoff != "H3") then
+        deny_declared(handoff)
+      else if not sender_ok(handoff, from) then
+        deny_from(handoff, from)
+      else if not receiver_ok(handoff, to) then
+        deny_to(handoff, to)
+      else {
+        let required: List<Text> = required_fields(handoff);
+        let missing: List<Text> = filter(required, |n| not field_present(fields, n));
+        if len(missing) == 0 then Allow else deny_fields(handoff, missing)
+      },
+  };
+```

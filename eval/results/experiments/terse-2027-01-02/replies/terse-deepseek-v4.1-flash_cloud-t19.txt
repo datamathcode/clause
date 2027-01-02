@@ -1,0 +1,38 @@
+The program declares the handoff request shape, helper checks for required fields, and a nested decision that denies by the first failed contract rule.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+
+rule has_field(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and len(f.value) > 0);
+
+rule base_ok(fs: List<Field>): Bool =
+  has_field(fs, "artifact") and has_field(fs, "check") and has_field(fs, "owner") and has_field(fs, "check_time") and has_field(fs, "risk_class");
+
+rule fields_ok(h: Text, fs: List<Field>): Bool =
+  base_ok(fs) and (if h == "H3" then has_field(fs, "approval") else true);
+
+rule sender_ok(h: Text, from: Text): Bool =
+  (h == "H6" and from == "ml-research") or (h == "H3" and from == "cody");
+
+rule receiver_ok(h: Text, to: Text): Bool =
+  (h == "H6" and to == "default") or (h == "H3" and to == "default");
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason { clause: "rule-1-declared", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason { clause: "rule-2-sender", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason { clause: "rule-3-receiver", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason { clause: "rule-4-fields", text: "handoff {handoff} is missing a required non-empty field", evidence: [] }] }
+      else Allow,
+  };
+```

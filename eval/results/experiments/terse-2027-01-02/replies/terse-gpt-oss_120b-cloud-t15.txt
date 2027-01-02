@@ -1,0 +1,65 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+record Hdef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>
+}
+
+const handoffs: List<Hdef> = [
+  Hdef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: []
+  },
+  Hdef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"]
+  }
+];
+
+rule base_fields: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+
+rule required(r: Request.Handoff): List<Text> =
+  let h = find(handoffs, |h| h.id == r.handoff);
+  match h {
+    Some { value: hd } => base_fields + hd.extra,
+    None => base_fields
+  };
+
+rule has_all(req: Request.Handoff, need: List<Text>): Bool =
+  all(need, |n| any(req.fields, |f| f.name == n and f.value != ""));
+
+rule deny(cl: Text, txt: Text): Verdict =
+  Deny { reasons: [Reason { clause: cl, text: txt, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let hopt = find(handoffs, |h| h.id == handoff);
+      match hopt {
+        None => deny("unknown-handoff","hand-off id not declared"),
+        Some { value: hd } =>
+          if not (contains(hd.froms, from)) then
+            deny("invalid-from","sender not allowed for this handoff")
+          else if not (contains(hd.tos, to)) then
+            deny("invalid-to","receiver not allowed for this handoff")
+          else if not (has_all(r, base_fields + hd.extra)) then
+            deny("missing-fields","required fields missing or empty")
+          else Allow
+      }
+  };
+```

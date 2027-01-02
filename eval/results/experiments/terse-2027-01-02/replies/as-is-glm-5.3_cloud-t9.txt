@@ -1,0 +1,76 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule deny_id(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "handoff {handoff} is not declared",
+    evidence: ["{handoff}"],
+  }] };
+
+rule deny_from(handoff: Text, from: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: ["{handoff}", "{from}"],
+  }] };
+
+rule deny_to(handoff: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: ["{handoff}", "{to}"],
+  }] };
+
+rule deny_fields(handoff: Text, missing: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing required field {missing}",
+    evidence: ["{handoff}", "{missing}"],
+  }] };
+
+rule check_h6(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (from == "ml-research") then deny_from(handoff, from)
+      else if not (to == "default") then deny_to(handoff, to)
+      else if not (field_ok(fields, "artifact")) then deny_fields(handoff, "artifact")
+      else if not (field_ok(fields, "check")) then deny_fields(handoff, "check")
+      else if not (field_ok(fields, "owner")) then deny_fields(handoff, "owner")
+      else if not (field_ok(fields, "check_time")) then deny_fields(handoff, "check_time")
+      else if not (field_ok(fields, "risk_class")) then deny_fields(handoff, "risk_class")
+      else Allow,
+  };
+
+rule check_h3(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (from == "cody") then deny_from(handoff, from)
+      else if not (to == "default") then deny_to(handoff, to)
+      else if not (field_ok(fields, "artifact")) then deny_fields(handoff, "artifact")
+      else if not (field_ok(fields, "check")) then deny_fields(handoff, "check")
+      else if not (field_ok(fields, "owner")) then deny_fields(handoff, "owner")
+      else if not (field_ok(fields, "check_time")) then deny_fields(handoff, "check_time")
+      else if not (field_ok(fields, "risk_class")) then deny_fields(handoff, "risk_class")
+      else if not (field_ok(fields, "approval")) then deny_fields(handoff, "approval")
+      else Allow,
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then check_h6(r)
+      else if handoff == "H3" then check_h3(r)
+      else deny_id(handoff),
+  };
+```

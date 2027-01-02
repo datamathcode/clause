@@ -1,0 +1,32 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  match find(fs, |f| f.name == n) { Some { value } => value != "", None => false };
+
+rule required_ok(fs: List<Field>, extra: List<Text>): Bool =
+  all(["artifact", "check", "owner", "check_time", "risk_class"], |n| has_field(fs, n))
+  and all(extra, |n| has_field(fs, n));
+
+rule deny(c: Text, t: Text): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if not (from == "ml-research") then deny("handoff-from", "sender is not allowed for H6")
+        else if not (to == "default") then deny("handoff-to", "receiver is not allowed for H6")
+        else if not required_ok(fields, []) then deny("handoff-fields", "required fields missing or empty")
+        else Allow
+      else if handoff == "H3" then
+        if not (from == "cody") then deny("handoff-from", "sender is not allowed for H3")
+        else if not (to == "default") then deny("handoff-to", "receiver is not allowed for H3")
+        else if not required_ok(fields, ["approval"]) then deny("handoff-fields", "required fields missing or empty")
+        else Allow
+      else deny("handoff-undeclared", "handoff id is not declared"),
+  };
+```

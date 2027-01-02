@@ -1,0 +1,98 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record FieldEntry {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<FieldEntry>,
+  },
+}
+
+const valid_handoffs: List<Text> = ["H6", "H3"];
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule handoff_extra_fields(handoff_id: Text): List<Text> =
+  if handoff_id == "H3" then ["approval"] else [];
+
+rule handoff_sender(handoff_id: Text): SeatId =
+  if handoff_id == "H6" then SeatId("ml-research") else SeatId("cody");
+
+rule handoff_receiver(handoff_id: Text): SeatId =
+  SeatId("default");
+
+rule has_nonempty_field(fields: List<FieldEntry>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule check_handoff_id(handoff_id: Text): Verdict =
+  if contains(valid_handoffs, handoff_id) then Allow
+  else Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "unknown handoff {handoff_id}",
+    evidence: [handoff_id],
+  }] };
+
+rule check_sender(handoff_id: Text, from: SeatId): Verdict =
+  if from == handoff_sender(handoff_id) then Allow
+  else Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff_id}",
+    evidence: ["{from}"],
+  }] };
+
+rule check_receiver(handoff_id: Text, to: SeatId): Verdict =
+  if to == handoff_receiver(handoff_id) then Allow
+  else Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff_id}",
+    evidence: ["{to}"],
+  }] };
+
+rule check_fields(handoff_id: Text, fields: List<FieldEntry>): Verdict =
+  {
+    let required: List<Text> = base_fields ++ handoff_extra_fields(handoff_id);
+    let missing: List<Text> = filter(required, |name| not (has_nonempty_field(fields, name)));
+    if len(missing) == 0 then Allow
+    else Deny { reasons: [Reason {
+      clause: "handoff-fields",
+      text: "handoff {handoff_id} missing required fields: {missing}",
+      evidence: missing,
+    }] };
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      {
+        let id_check: Verdict = check_handoff_id(handoff);
+        match id_check {
+          Allow => {
+            let from_check: Verdict = check_sender(handoff, from);
+            match from_check {
+              Allow => {
+                let to_check: Verdict = check_receiver(handoff, to);
+                match to_check {
+                  Allow => check_fields(handoff, fields),
+                  Deny { reasons } => Deny { reasons: reasons },
+                  NeedsApproval { reason } => NeedsApproval { reason: reason },
+                }
+              },
+              Deny { reasons } => Deny { reasons: reasons },
+              NeedsApproval { reason } => NeedsApproval { reason: reason },
+            }
+          },
+          Deny { reasons } => Deny { reasons: reasons },
+          NeedsApproval { reason } => NeedsApproval { reason: reason },
+        }
+      },
+  };
+```

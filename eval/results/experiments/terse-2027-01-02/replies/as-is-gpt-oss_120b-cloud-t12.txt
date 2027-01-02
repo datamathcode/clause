@@ -1,0 +1,104 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Simple field record
+record Field { name: Text, value: Text }
+
+// Request enum
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+// Fixed seats (not directly used but kept for completeness)
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// Base field names
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+// Helper: check that a required field exists with non‑empty value
+rule field_present(name: Text, fields: List<Field>): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value } => value != "",
+  };
+
+// Helper: all base fields present
+rule base_fields_ok(fields: List<Field>): Bool =
+  all(base_fields, |n| field_present(n, fields));
+
+// Helper: extra fields per handoff
+rule extra_fields_ok(id: Text, fields: List<Field>): Bool =
+  match id {
+    "H3" => field_present("approval", fields),
+    _   => true,
+  };
+
+// Overall fields check
+rule fields_ok(id: Text, fields: List<Field>): Bool =
+  base_fields_ok(fields) and extra_fields_ok(id, fields);
+
+// Handoff existence
+rule handoff_exists(id: Text): Bool =
+  id == "H6" or id == "H3";
+
+// Allowed senders
+rule sender_ok(id: Text, from: SeatId): Bool =
+  match id {
+    "H6" => from == SeatId("ml-research"),
+    "H3" => from == SeatId("cody"),
+    _   => false,
+  };
+
+// Allowed receivers
+rule receiver_ok(id: Text, to: SeatId): Bool =
+  match id {
+    "H6" => to == SeatId("default"),
+    "H3" => to == SeatId("default"),
+    _   => false,
+  };
+
+// Main decision rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_exists(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-id",
+          text: "unknown handoff id {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-from",
+          text: "sender {from} not allowed for handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-to",
+          text: "receiver {to} not allowed for handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "hand-off-fields",
+          text: "required fields missing or empty for handoff {handoff}",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

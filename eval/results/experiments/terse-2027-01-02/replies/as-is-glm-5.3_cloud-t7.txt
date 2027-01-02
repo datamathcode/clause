@@ -1,0 +1,61 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule sender_ok(handoff: Text, from: Text): Bool =
+  if handoff == "H6" then from == "ml-research"
+  else from == "cody";
+
+rule receiver_ok(handoff: Text, to: Text): Bool =
+  to == "default";
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H6"
+  then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule fields_ok(handoff: Text, fields: List<Field>): Bool =
+  all(required_fields(handoff), |n| has_field(fields, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "undeclared-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "sender-not-allowed",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{handoff}", "{from}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "receiver-not-allowed",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{handoff}", "{to}"],
+        }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "missing-or-empty-field",
+          text: "handoff {handoff} is missing a required field or has an empty value",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

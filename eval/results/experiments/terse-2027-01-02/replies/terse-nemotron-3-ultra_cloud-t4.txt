@@ -1,0 +1,30 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+const seats: List<SeatId> = [SeatId("founder-ceo"), SeatId("ml-research"), SeatId("cody"), SeatId("default"), SeatId("lemma")];
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule has_field(fs: List<Field>, name: Text): Bool = any(fs, |f| f.name == name and f.value != "");
+rule h6_extra(_: List<Field>): Bool = true;
+rule h3_extra(fs: List<Field>): Bool = has_field(fs, "approval");
+rule extra_fields(h: Text, fs: List<Field>): Bool = if h == "H6" then h6_extra(fs) else if h == "H3" then h3_extra(fs) else false;
+rule valid_handoff(h: Text): Bool = h == "H6" or h == "H3";
+rule valid_from(h: Text, from: SeatId): Bool = if h == "H6" then from == SeatId("ml-research") else if h == "H3" then from == SeatId("cody") else false;
+rule valid_to(h: Text, to: SeatId): Bool = to == SeatId("default");
+rule all_base(fs: List<Field>): Bool = all(base_fields, |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (valid_handoff(handoff)) then Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff {handoff}", evidence: [] }] }
+      else if not (valid_from(handoff, from)) then Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (valid_to(handoff, to)) then Deny { reasons: [Reason { clause: "handoff-to", text: "handoff {handoff} must go to default", evidence: [] }] }
+      else if not (all_base(fields) and extra_fields(handoff, fields)) then Deny { reasons: [Reason { clause: "handoff-fields", text: "missing or empty required fields for {handoff}", evidence: [] }] }
+      else Allow,
+  };
+```

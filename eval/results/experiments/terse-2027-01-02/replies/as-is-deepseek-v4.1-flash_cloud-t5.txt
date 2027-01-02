@@ -1,0 +1,77 @@
+The program encodes the declared handoffs, sender/receiver checks, and required-field checks as helper rules, returning a denial reason that names the failed rule.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  has_field(fields, "artifact") and
+  has_field(fields, "check") and
+  has_field(fields, "owner") and
+  has_field(fields, "check_time") and
+  has_field(fields, "risk_class");
+
+rule declared(h: Text): Bool =
+  h == "H6" or h == "H3";
+
+rule sender_ok(h: Text, from: Text): Bool =
+  if h == "H6" then from == "ml-research"
+  else if h == "H3" then from == "cody"
+  else false;
+
+rule receiver_ok(h: Text, to: Text): Bool =
+  if h == "H6" then to == "default"
+  else if h == "H3" then to == "default"
+  else false;
+
+rule fields_ok(h: Text, fields: List<Field>): Bool =
+  base_fields_ok(fields) and
+  (if h == "H3" then has_field(fields, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "rule-1-handoff-id",
+          text: "rule 1: handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "rule-2-handoff-from",
+          text: "rule 2: seat {from} may not send handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "rule-3-handoff-to",
+          text: "rule 3: seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "rule-4-handoff-fields",
+          text: "rule 4: handoff {handoff} is missing a required non-empty field",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

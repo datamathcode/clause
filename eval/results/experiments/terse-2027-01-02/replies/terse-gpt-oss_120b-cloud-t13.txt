@@ -1,0 +1,52 @@
+**Explanation:** The program defines the known handoffs, checks the request against them, and denies with a single‑reason verdict naming the rule that failed.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+record HandoffInfo { id: Text, from: SeatId, to: SeatId, extra: List<Text> }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+const base_fields: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo { id: "H6", from: SeatId("ml-research"), to: SeatId("default"), extra: [] },
+  HandoffInfo { id: "H3", from: SeatId("cody"),        to: SeatId("default"), extra: ["approval"] }
+];
+
+rule find_handoff(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id);
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and f.value != "");
+
+rule all_required(fs: List<Field>, req: List<Text>): Bool =
+  all(req, |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match find_handoff(r.handoff) {
+    Some { value: h } => {
+      let ok_sender: Bool = r.from == h.from;
+      let ok_receiver: Bool = r.to == h.to;
+      let required: List<Text> = base_fields ++ h.extra;
+      let ok_fields: Bool = all_required(r.fields, required);
+      if not ok_sender then
+        Deny { reasons: [Reason { clause: "invalid sender", text: "sender not allowed", evidence: [] }] }
+      else if not ok_receiver then
+        Deny { reasons: [Reason { clause: "invalid receiver", text: "receiver not allowed", evidence: [] }] }
+      else if not ok_fields then
+        Deny { reasons: [Reason { clause: "missing fields", text: "required fields missing", evidence: [] }] }
+      else Allow
+    },
+    None => Deny { reasons: [Reason { clause: "unknown handoff", text: "hand off id not declared", evidence: [] }] }
+  };
+```

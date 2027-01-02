@@ -1,0 +1,22 @@
+```clause
+lang 2
+program has_sop_001_handoff;
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text };
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } };
+rule has_field(fs: List<Field>, n: Text): Bool = any(fs, |f| f.name == n and f.value != "");
+rule base_ok(fs: List<Field>): Bool = has_field(fs,"artifact") and has_field(fs,"check") and has_field(fs,"owner") and has_field(fs,"check_time") and has_field(fs,"risk_class");
+rule check_handoff(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff != "H6" and handoff != "H3" then Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff {handoff}", evidence: [] }] }
+      else if handoff == "H6" and from != SeatId("ml-research") then Deny { reasons: [Reason { clause: "handoff-from", text: "H6 requires from ml-research", evidence: [] }] }
+      else if handoff == "H6" and to != SeatId("default") then Deny { reasons: [Reason { clause: "handoff-to", text: "H6 requires to default", evidence: [] }] }
+      else if handoff == "H3" and from != SeatId("cody") then Deny { reasons: [Reason { clause: "handoff-from", text: "H3 requires from cody", evidence: [] }] }
+      else if handoff == "H3" and to != SeatId("default") then Deny { reasons: [Reason { clause: "handoff-to", text: "H3 requires to default", evidence: [] }] }
+      else if not base_ok(fields) then Deny { reasons: [Reason { clause: "handoff-fields", text: "missing base field", evidence: [] }] }
+      else if handoff == "H3" and not has_field(fields,"approval") then Deny { reasons: [Reason { clause: "handoff-fields", text: "H3 missing approval", evidence: [] }] }
+      else Allow,
+  };
+export rule decide(r: Request): Verdict = check_handoff(r);
+```

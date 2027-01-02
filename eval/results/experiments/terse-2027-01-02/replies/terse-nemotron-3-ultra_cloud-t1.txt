@@ -1,0 +1,34 @@
+The program validates handoff requests against HAS-SOP-001 by checking the handoff ID, sender, receiver, and required fields (base fields plus handoff-specific extras). Each denial reason identifies which rule failed.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule handoff_valid(h: Text): Bool = h == "H6" or h == "H3";
+rule sender_ok(h: Text, from: SeatId): Bool = (h == "H6" and from == SeatId("ml-research")) or (h == "H3" and from == SeatId("cody"));
+rule receiver_ok(h: Text, to: SeatId): Bool = (h == "H6" or h == "H3") and to == SeatId("default");
+rule fields_ok(h: Text, fields: List<Field>): Bool = {
+  let required: List<Text> = if h == "H3" then ["artifact", "check", "owner", "check_time", "risk_class", "approval"] else base_fields;
+  all(required, |fname| any(fields, |f| f.name == fname and f.value != ""))
+};
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_valid(handoff)) then
+        Deny { reasons: [Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} missing required fields", evidence: [] }] }
+      else Allow,
+  };
+```

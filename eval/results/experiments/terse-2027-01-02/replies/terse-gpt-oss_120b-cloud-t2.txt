@@ -1,0 +1,79 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+record HInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>
+}
+
+const handoffs: List<HInfo> = [
+  HInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: []
+  },
+  HInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"]
+  }
+];
+
+rule find_hinfo(id: Text): Option<HInfo> = find(handoffs, |h| h.id == id);
+
+rule base_names: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+
+rule all_fields_present(h: HInfo, fs: List<Field>(nonempty)): Bool =
+  all(base_names ++ h.extras, |n|
+    any(fs, |f| f.name == n and f.value != "")
+  );
+
+rule deny(reason_clause: Text, reason_text: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: reason_clause,
+    text: reason_text,
+    evidence: []
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let info_opt: Option<HInfo> = find_hinfo(handoff);
+      match info_opt {
+        Some { value: info } =>
+          if not (contains(info.froms, from)) then
+            deny("invalid-from", "sender {from} not allowed for handoff {handoff}")
+          else if not (contains(info.tos, to)) then
+            deny("invalid-to", "receiver {to} not allowed for handoff {handoff}")
+          else if not (all_fields_present(info, fields)) then
+            deny("missing-field", "required fields missing or empty for handoff {handoff}")
+          else Allow,
+        None => deny("unknown-id", "handoff id {handoff} is not declared")
+      }
+  };
+```

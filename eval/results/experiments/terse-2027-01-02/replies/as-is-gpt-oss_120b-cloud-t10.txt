@@ -1,0 +1,125 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Request shape
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: Text,
+    to: Text,
+    fields: List<Field>,
+  },
+}
+record Field { name: Text, value: Text }
+
+// Fixed data
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+const handoff_senders: List<Record> = [
+  // id, senders
+  { id: "H6", senders: [SeatId("ml-research")] },
+  { id: "H3", senders: [SeatId("cody")] },
+];
+
+const handoff_receivers: List<Record> = [
+  { id: "H6", receivers: [SeatId("default")] },
+  { id: "H3", receivers: [SeatId("default")] },
+];
+
+const handoff_extras: List<Record> = [
+  { id: "H6", extras: [] },
+  { id: "H3", extras: ["approval"] },
+];
+
+// Helpers
+rule get_senders(id: Text): List<SeatId> =
+  match find(handoff_senders, |h| h.id == id) {
+    Some { value: rec } => rec.senders,
+    None => [],
+  };
+
+rule get_receivers(id: Text): List<SeatId> =
+  match find(handoff_receivers, |h| h.id == id) {
+    Some { value: rec } => rec.receivers,
+    None => [],
+  };
+
+rule get_extras(id: Text): List<Text> =
+  match find(handoff_extras, |h| h.id == id) {
+    Some { value: rec } => rec.extras,
+    None => [],
+  };
+
+rule field_present(name: Text, fields: List<Field>): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_required(id: Text, fields: List<Field>): Bool =
+  all(base_fields ++ get_extras(id), |n| field_present(n, fields));
+
+rule seat_of(txt: Text): Option<SeatId> = try SeatId(txt);
+
+// Main rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      // 1. handoff id must be known
+      let known: Bool = any(["H6", "H3"], |x| x == handoff);
+      if not known then
+        Deny { reasons: [Reason {
+          clause: "rule-1",
+          text: "unknown handoff id {handoff}",
+          evidence: [handoff],
+        }] }
+      else {
+        // 2. sender must be allowed
+        let from_seat_opt = seat_of(from);
+        match from_seat_opt {
+          None => Deny { reasons: [Reason {
+            clause: "rule-2",
+            text: "invalid sender seat {from}",
+            evidence: [from],
+          }] },
+          Some { value: from_seat } =>
+            if not contains(get_senders(handoff), from_seat) then
+              Deny { reasons: [Reason {
+                clause: "rule-2",
+                text: "sender {from} not permitted for handoff {handoff}",
+                evidence: [from, handoff],
+              }] }
+            else {
+              // 3. receiver must be allowed
+              let to_seat_opt = seat_of(to);
+              match to_seat_opt {
+                None => Deny { reasons: [Reason {
+                  clause: "rule-3",
+                  text: "invalid receiver seat {to}",
+                  evidence: [to],
+                }] },
+                Some { value: to_seat } =>
+                  if not contains(get_receivers(handoff), to_seat) then
+                    Deny { reasons: [Reason {
+                      clause: "rule-3",
+                      text: "receiver {to} not permitted for handoff {handoff}",
+                      evidence: [to, handoff],
+                    }] }
+                  else {
+                    // 4. all required fields present
+                    if not all_required(handoff, fields) then
+                      Deny { reasons: [Reason {
+                        clause: "rule-4",
+                        text: "missing or empty required fields for handoff {handoff}",
+                        evidence: [handoff],
+                      }] }
+                    else Allow
+                  }
+              }
+            }
+        }
+      }
+    }
+  };
+```

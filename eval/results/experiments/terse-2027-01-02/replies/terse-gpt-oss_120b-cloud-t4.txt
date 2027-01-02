@@ -1,0 +1,72 @@
+The program defines the seats, handoff definitions, and checks each rule, returning a `Deny` with a single‑reason record naming the violated rule, otherwise `Allow`.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^[A-Z][0-9]$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const handoff_defs: List<Record> = [
+  { id: HandoffId("H6"),  senders: [SeatId("ml-research")], receivers: [SeatId("default")], extras: [] },
+  { id: HandoffId("H3"),  senders: [SeatId("cody")],        receivers: [SeatId("default")], extras: ["approval"] }
+];
+
+rule find_handoff(id: HandoffId): Option<Record> =
+  find(handoff_defs, |h| h.id == id);
+
+rule base_names: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+
+rule field_names(fs: List<Field>): List<Text> = map(fs, |f| f.name);
+
+rule missing_base(fs: List<Field>): Bool =
+  any(base_names, |n| not contains(field_names(fs), n));
+
+rule missing_extra(id: HandoffId, fs: List<Field>): Bool =
+  match find_handoff(id) {
+    Some { value: h } => any(h.extras, |n| not contains(field_names(fs), n))
+    None => false
+  };
+
+rule empty_value(fs: List<Field>): Bool =
+  any(fs, |f| f.value == "");
+
+rule deny(reason: Text): Verdict =
+  Deny { reasons: [Reason { clause: reason, text: "", evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (contains(seats, from)) then deny("invalid-from")
+      else if not (contains(seats, to)) then deny("invalid-to")
+      else match find_handoff(handoff) {
+        None => deny("unknown-handoff")
+        Some { value: h } =>
+          if not (contains(h.senders, from)) then deny("sender-not-allowed")
+          else if not (contains(h.receivers, to)) then deny("receiver-not-allowed")
+          else if missing_base(fields) then deny("missing-base-field")
+          else if missing_extra(handoff, fields) then deny("missing-extra-field")
+          else if empty_value(fields) then deny("empty-field-value")
+          else Allow
+      }
+  };
+```
