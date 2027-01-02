@@ -1,0 +1,49 @@
+The program validates the declared handoff, sender, receiver, and required non-empty fields, denying with the rule name that failed.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fs: List<Field>, name: Text): Bool =
+  match find(fs, |f| f.name == name) {
+    None => false,
+    Some { value: f } => len(f.value) > 0,
+  };
+
+rule base_ok(fs: List<Field>): Bool =
+  all(base_fields, |n| field_ok(fs, n));
+
+rule deny_unknown(h: Text): Verdict =
+  Deny { reasons: [Reason { clause: "handoff-unknown", text: "handoff {h} is not declared", evidence: [] }] };
+
+rule deny_from(from: Text): Verdict =
+  Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send this handoff", evidence: [] }] };
+
+rule deny_to(to: Text): Verdict =
+  Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive this handoff", evidence: [] }] };
+
+rule deny_fields(h: Text): Verdict =
+  Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {h} is missing a required field", evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then deny_from(from)
+        else if to != "default" then deny_to(to)
+        else if not (base_ok(fields)) then deny_fields(handoff)
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then deny_from(from)
+        else if to != "default" then deny_to(to)
+        else if not (base_ok(fields) and field_ok(fields, "approval")) then deny_fields(handoff)
+        else Allow
+      else deny_unknown(handoff),
+  };
+```

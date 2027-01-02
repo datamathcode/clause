@@ -1,0 +1,38 @@
+Deny reasons name the fired rule; field checks use `find` over the request's field list.
+
+```
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+enum HandoffId { H6, H3 }
+
+rule id_of(t: Text): Option<HandoffId> =
+  if t == "H6" then Some { value: H6 } else if t == "H3" then Some { value: H3 } else None;
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) { Some { value: f } => len(f.value) > 0, None => false };
+
+rule required_fields(h: HandoffId): List<Text> =
+  match h { H6 => ["artifact", "check", "owner", "check_time", "risk_class"],
+            H3 => ["artifact", "check", "owner", "check_time", "risk_class", "approval"] };
+
+rule deny(c: Text, t: Text): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match id_of(handoff) {
+        None => deny("handoff-undeclared", "handoff {handoff} is not declared"),
+        Some { value: h } =>
+          if not ((h == H6 and from == SeatId("ml-research") and to == SeatId("default"))
+              or (h == H3 and from == SeatId("cody") and to == SeatId("default"))) then
+            deny("handoff-route", "seat {from} may not send {handoff} to {to}")
+          else if not all(required_fields(h), |n| has_field(fields, n)) then
+            deny("handoff-fields", "handoff {handoff} is missing required fields")
+          else Allow,
+      },
+  };
+```

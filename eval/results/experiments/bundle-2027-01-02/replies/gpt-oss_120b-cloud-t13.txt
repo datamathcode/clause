@@ -1,0 +1,195 @@
+```clause
+lang 2
+program b_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record HandoffRequest {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>(nonempty),
+}
+
+// handoff definitions
+const handoff_from: List<SeatId> = [SeatId("ml-research"), SeatId("cody")];
+const handoff_to: List<SeatId> = [SeatId("default")];
+const handoff_extra: List<Text> = []; // H6 has none, H3 has "approval"
+
+rule field_present(name: Text, xs: List<Field>) : Bool =
+  any(xs, |f| f.name == name and f.value != "");
+
+export rule decide(r: HandoffRequest): Verdict =
+  if not (r.handoff == "H6" or r.handoff == "H3") then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "handoff id {r.handoff} is not declared",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if not (contains(handoff_from, r.from)) then
+    Deny { reasons: [Reason {
+      clause: "invalid-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: ["{r.from}"],
+    }] }
+  else if not (contains(handoff_to, r.to)) then
+    Deny { reasons: [Reason {
+      clause: "invalid-to",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: ["{r.to}"],
+    }] }
+  else if not (field_present("artifact", r.fields) and
+               field_present("check", r.fields) and
+               field_present("owner", r.fields) and
+               field_present("check_time", r.fields) and
+               field_present("risk_class", r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "missing-base-field",
+      text: "handful base fields missing or empty",
+      evidence: [],
+    }] }
+  else if r.handoff == "H3" and not (field_present("approval", r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "missing-extra-field",
+      text: "extra field 'approval' required for handoff H3",
+      evidence: [],
+    }] }
+  else Allow;
+```
+
+```clause
+lang 2
+program b_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record ChangeRequest {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+// risk class table
+enum RiskClass {
+  Question { requires: Bool = false, approver: Option<SeatId> = None },
+  ReadOnly { requires: Bool = false, approver: Option<SeatId> = None },
+  Change { requires: Bool = true, approver: Some { value: SeatId("founder-ceo") } },
+}
+
+// helper to get class
+rule get_class(rc: Text): Option<RiskClass> =
+  if rc == "question" then Some { value: RiskClass.Question {} }
+  else if rc == "read_only" then Some { value: RiskClass.ReadOnly {} }
+  else if rc == "change" then Some { value: RiskClass.Change {} }
+  else None;
+
+export rule decide(r: ChangeRequest): Verdict [approval] =
+  match get_class(r.risk_class) {
+    None => Deny { reasons: [Reason {
+      clause: "unknown-risk",
+      text: "risk class {r.risk_class} is not declared",
+      evidence: ["{r.risk_class}"],
+    }] },
+    Some { value: cls } =>
+      match cls {
+        RiskClass.Question {} => Allow,
+        RiskClass.ReadOnly {} => Allow,
+        RiskClass.Change { requires: true, approver: Some { value: approver } } =>
+          match r.approval {
+            None => NeedsApproval { reason: Reason {
+              clause: "needs-approval",
+              text: "approval required from {approver}",
+              evidence: ["{approver}"],
+            } },
+            Some { value: a } =>
+              if a.approver != approver then
+                Deny { reasons: [Reason {
+                  clause: "wrong-approver",
+                  text: "approver {a.approver} does not match required {approver}",
+                  evidence: ["{a.approver}"],
+                }] }
+              else if a.approver == r.requested_by then
+                Deny { reasons: [Reason {
+                  clause: "self-approval",
+                  text: "requester cannot approve their own change",
+                  evidence: [],
+                }] }
+              else if a.action != r.action or a.target != r.target then
+                Deny { reasons: [Reason {
+                  clause: "approval-mismatch",
+                  text: "approval details do not match request",
+                  evidence: [],
+                }] }
+              else Allow,
+          },
+      },
+  };
+```
+
+```clause
+lang 2
+program b_review
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record ReviewRequest {
+  author: SeatId,
+  reviewer: SeatId,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>(nonempty),
+}
+
+// protected paths
+const protected: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule is_protected(p: Text): Bool =
+  any(protected, |pref| p == pref or starts_with(p, pref));
+
+export rule decide(r: ReviewRequest): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "self-review",
+      text: "author {r.author} cannot review their own changes",
+      evidence: ["{r.author}"],
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "bad-verdict",
+      text: "verdict must be 'approve', got {r.verdict}",
+      evidence: ["{r.verdict}"],
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha does not match head_sha",
+      evidence: ["{r.reviewed_sha}", "{r.head_sha}"],
+    }] }
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-failed",
+      text: "checks are not green",
+      evidence: [],
+    }] }
+  else if any(r.paths, |p| is_protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change touches protected path, needs founder-ceo approval",
+      evidence: [],
+    } }
+  else Allow;
+```

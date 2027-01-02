@@ -1,0 +1,42 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$")
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+rule expected_sender(h: Text): Option<SeatId> =
+  if h == "H6" then Some { value: SeatId("ml-research") }
+  else if h == "H3" then Some { value: SeatId("cody") }
+  else None
+
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "")
+
+rule check_base(fields: List<Field>): Bool =
+  all(base_fields, |name| has_field(fields, name))
+
+rule check_extra(fields: List<Field>, h: Text): Bool =
+  if h == "H3" then has_field(fields, "approval") else true
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match expected_sender(handoff) {
+        None => Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff id", evidence: [] }] },
+        Some { value: sender } =>
+          if from != sender then
+            Deny { reasons: [Reason { clause: "handoff-from", text: "invalid sender for handoff", evidence: [] }] }
+          else if to != SeatId("default") then
+            Deny { reasons: [Reason { clause: "handoff-to", text: "invalid receiver for handoff", evidence: [] }] }
+          else if not check_base(fields) then
+            Deny { reasons: [Reason { clause: "handoff-fields", text: "missing or empty required fields", evidence: [] }] }
+          else if not check_extra(fields, handoff) then
+            Deny { reasons: [Reason { clause: "handoff-fields", text: "missing or empty required fields", evidence: [] }] }
+          else Allow,
+      },
+  }
+```

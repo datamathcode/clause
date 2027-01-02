@@ -1,0 +1,30 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+const seats: List<SeatId> = [SeatId("founder-ceo"), SeatId("ml-research"), SeatId("cody"), SeatId("default"), SeatId("lemma")];
+
+rule deny_one(clause: Text, text: Text): Verdict = Deny { reasons: [Reason { clause: clause, text: text, evidence: [] }] };
+rule has_field(fs: List<Field>, n: Text): Bool = any(fs, |f| f.name == n and len(f.value) > 0);
+rule required_ok(fs: List<Field>, extra: List<Text>): Bool = all([has_field(fs, "artifact"), has_field(fs, "check"), has_field(fs, "owner"), has_field(fs, "check_time"), has_field(fs, "risk_class")], |b| b) and all(extra, |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if not (from == SeatId("ml-research")) then deny_one("handoff-from", "seat {from} may not send handoff H6")
+        else if not (to == SeatId("default")) then deny_one("handoff-to", "handoff H6 may not be received by seat {to}")
+        else if not required_ok(fields, []) then deny_one("missing-fields", "handoff H6 is missing required fields")
+        else Allow
+      else if handoff == "H3" then
+        if not (from == SeatId("cody")) then deny_one("handoff-from", "seat {from} may not send handoff H3")
+        else if not (to == SeatId("default")) then deny_one("handoff-to", "handoff H3 may not be received by seat {to}")
+        else if not required_ok(fields, ["approval"]) then deny_one("missing-fields", "handoff H3 is missing required fields")
+        else Allow
+      else deny_one("undeclared-handoff", "handoff {handoff} is not declared"),
+  };
+```

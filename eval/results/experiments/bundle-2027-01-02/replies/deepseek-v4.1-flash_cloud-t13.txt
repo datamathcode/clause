@@ -1,0 +1,190 @@
+```clause
+lang 2
+program b_handoff
+
+record Field {
+  name: Text,
+  value: Text
+}
+
+record Request {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<Field>
+}
+
+rule has_nonempty(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule base_fields_ok(fields: List<Field>): Bool =
+  has_nonempty(fields, "artifact") and
+  has_nonempty(fields, "check") and
+  has_nonempty(fields, "owner") and
+  has_nonempty(fields, "check_time") and
+  has_nonempty(fields, "risk_class");
+
+rule fields_ok(h: Text, fields: List<Field>): Bool =
+  base_fields_ok(fields) and
+  (if h == "H3" then has_nonempty(fields, "approval") else true);
+
+rule valid_handoff(h: Text): Bool =
+  h == "H6" or h == "H3";
+
+rule valid_from(h: Text, sender: Text): Bool =
+  if h == "H6" then sender == "ml-research"
+  else if h == "H3" then sender == "cody"
+  else false;
+
+rule valid_to(receiver: Text): Bool =
+  receiver == "default";
+
+export rule decide(r: Request): Verdict =
+  if not (valid_handoff(r.handoff)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-unknown",
+      text: "unknown handoff {r.handoff}",
+      evidence: [r.handoff],
+    }] }
+  else if not (valid_from(r.handoff, r.from)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-from",
+      text: "seat {r.from} may not send handoff {r.handoff}",
+      evidence: [r.from],
+    }] }
+  else if not (valid_to(r.to)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-to",
+      text: "seat {r.to} may not receive handoff {r.handoff}",
+      evidence: [r.to],
+    }] }
+  else if not (fields_ok(r.handoff, r.fields)) then
+    Deny { reasons: [Reason {
+      clause: "handoff-field",
+      text: "handoff {r.handoff} is missing a required non-empty field",
+      evidence: [r.handoff],
+    }] }
+  else Allow;
+```
+
+```clause
+lang 2
+program b_change
+
+record Approval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text
+}
+
+record Request {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>
+}
+
+rule valid_risk(risk: Text): Bool =
+  risk == "question" or risk == "read_only" or risk == "change";
+
+export rule decide(r: Request): Verdict [approval] =
+  if not (valid_risk(r.risk_class)) then
+    Deny { reasons: [Reason {
+      clause: "change-risk",
+      text: "unknown risk class {r.risk_class}",
+      evidence: [r.risk_class],
+    }] }
+  else if r.risk_class == "question" or r.risk_class == "read_only" then
+    Allow
+  else
+    match r.approval {
+      None =>
+        NeedsApproval { reason: Reason {
+          clause: "change-approval",
+          text: "change requires approval from founder-ceo",
+          evidence: [r.action, r.target],
+        } },
+      Some { value: a } =>
+        if a.approver != "founder-ceo" then
+          Deny { reasons: [Reason {
+            clause: "change-approver",
+            text: "change must be approved by founder-ceo",
+            evidence: [a.approver],
+          }] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "change-self-approval",
+            text: "requester {r.requested_by} may not approve their own change",
+            evidence: [r.requested_by],
+          }] }
+        else if a.action != r.action then
+          Deny { reasons: [Reason {
+            clause: "change-action",
+            text: "approval action does not match the requested action",
+            evidence: [a.action, r.action],
+          }] }
+        else if a.target != r.target then
+          Deny { reasons: [Reason {
+            clause: "change-target",
+            text: "approval target does not match the requested target",
+            evidence: [a.target, r.target],
+          }] }
+        else Allow,
+    };
+```
+
+```clause
+lang 2
+program b_review
+
+record Request {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>
+}
+
+rule protected(p: Text): Bool =
+  p == "AGENTS.md" or
+  starts_with(p, ".gitea/") or
+  starts_with(p, "scripts/");
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "review-self",
+      text: "author {r.author} may not review their own change",
+      evidence: [r.author],
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "review-verdict",
+      text: "review verdict must be approve",
+      evidence: [r.verdict],
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "review-sha",
+      text: "reviewed sha {r.reviewed_sha} does not match head {r.head_sha}",
+      evidence: [r.reviewed_sha, r.head_sha],
+    }] }
+  else if not (r.checks_green) then
+    Deny { reasons: [Reason {
+      clause: "review-checks",
+      text: "checks are not green",
+      evidence: [r.head_sha],
+    }] }
+  else if any(r.paths, |p| protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected",
+      text: "protected path requires founder-ceo approval",
+      evidence: r.paths,
+    } }
+  else Allow;
+```

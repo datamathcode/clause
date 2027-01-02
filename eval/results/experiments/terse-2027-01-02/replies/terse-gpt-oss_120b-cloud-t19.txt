@@ -1,0 +1,76 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Hdef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>(nonempty)
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const handoffs: List<Hdef> = [
+  Hdef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: []
+  },
+  Hdef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"]
+  }
+];
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+rule find_def(id: Text): Option<Hdef> = find(handoffs, |h| h.id == id);
+
+rule base_names: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+
+rule all_names_present(def: Hdef, flds: List<Field>) : Bool =
+  all(base_names ++ def.extras, |n|
+    any(flds, |f| f.name == n and f.value != "")
+  );
+
+rule deny(rule_name: Text, txt: Text) : Verdict =
+  Deny { reasons: [Reason { clause: rule_name, text: txt, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let def_opt: Option<Hdef> = find_def(handoff) in
+      match def_opt {
+        None => deny("unknown_handoff","unknown handoff id"),
+        Some { value: def } =>
+          if not (contains(def.froms, from)) then
+            deny("invalid_from","sender not allowed")
+          else if not (contains(def.tos, to)) then
+            deny("invalid_to","receiver not allowed")
+          else if not (all_names_present(def, fields)) then
+            deny("missing_fields","required field missing or empty")
+          else Allow
+      }
+  };
+```

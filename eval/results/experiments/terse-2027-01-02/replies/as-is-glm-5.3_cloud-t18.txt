@@ -1,0 +1,47 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule fields_ok(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_ok(fields, n));
+
+rule deny_one(clause: Text, text: Text, evidence: List<Text>): Verdict =
+  Deny { reasons: [Reason { clause: clause, text: text, evidence: evidence }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if not (from == "ml-research") then
+          deny_one("handoff-from", "seat {from} may not send handoff {handoff}", ["{handoff}", "{from}"])
+        else if not (to == "default") then
+          deny_one("handoff-to", "handoff {handoff} may not be sent to seat {to}", ["{handoff}", "{to}"])
+        else if not (fields_ok(fields, base_fields)) then
+          deny_one("handoff-fields", "handoff {handoff} is missing required fields", ["{handoff}"])
+        else Allow
+      else if handoff == "H3" then
+        if not (from == "cody") then
+          deny_one("handoff-from", "seat {from} may not send handoff {handoff}", ["{handoff}", "{from}"])
+        else if not (to == "default") then
+          deny_one("handoff-to", "handoff {handoff} may not be sent to seat {to}", ["{handoff}", "{to}"])
+        else if not (fields_ok(fields, ["artifact", "check", "owner", "check_time", "risk_class", "approval"])) then
+          deny_one("handoff-fields", "handoff {handoff} is missing required fields", ["{handoff}"])
+        else Allow
+      else
+        deny_one("handoff-unknown", "handoff {handoff} is not declared", ["{handoff}"]),
+  };
+```

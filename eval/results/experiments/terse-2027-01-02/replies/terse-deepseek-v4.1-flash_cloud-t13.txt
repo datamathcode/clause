@@ -1,0 +1,30 @@
+```clause
+lang 1
+program has_sop_001_handoff
+
+record HField { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<HField> } }
+
+rule known(h: Text): Bool = h == "H6" or h == "H3";
+rule sender_ok(h: Text, from: Text): Bool = (h == "H6" and from == "ml-research") or (h == "H3" and from == "cody");
+rule receiver_ok(h: Text, to: Text): Bool = known(h) and to == "default";
+rule present(fs: List<HField>, name: Text): Bool = any(fs, |f| f.name == name and f.value != "");
+rule fields_ok(h: Text, fs: List<HField>): Bool =
+  present(fs, "artifact") and present(fs, "check") and present(fs, "owner")
+  and present(fs, "check_time") and present(fs, "risk_class")
+  and (if h == "H3" then present(fs, "approval") else true);
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not known(handoff) then
+        Deny { reasons: [Reason { clause: "handoff-unknown", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not sender_ok(handoff, from) then
+        Deny { reasons: [Reason { clause: "handoff-sender", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not receiver_ok(handoff, to) then
+        Deny { reasons: [Reason { clause: "handoff-receiver", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not fields_ok(handoff, fields) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} is missing a required field", evidence: [] }] }
+      else Allow,
+  };
+```

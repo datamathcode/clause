@@ -1,0 +1,40 @@
+Program uses a brand for seats, a `Field` record, and one handoff match that fires a distinct reason clause per rule.
+
+```clause
+lang 1
+program has_sop_001_handoff
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+rule has_field(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+rule all_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fields, n));
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != SeatId("ml-research") then
+          Deny { reasons: [Reason { clause: "handoff-from", text: "H6 sender must be ml-research", evidence: [] }] }
+        else if to != SeatId("default") then
+          Deny { reasons: [Reason { clause: "handoff-to", text: "H6 receiver must be default", evidence: [] }] }
+        else if not (all_present(fields, base_fields)) then
+          Deny { reasons: [Reason { clause: "handoff-fields", text: "H6 requires all base fields", evidence: [] }] }
+        else Allow
+      else if handoff == "H3" then
+        if from != SeatId("cody") then
+          Deny { reasons: [Reason { clause: "handoff-from", text: "H3 sender must be cody", evidence: [] }] }
+        else if to != SeatId("default") then
+          Deny { reasons: [Reason { clause: "handoff-to", text: "H3 receiver must be default", evidence: [] }] }
+        else if not (all_present(fields, base_fields)) then
+          Deny { reasons: [Reason { clause: "handoff-fields", text: "H3 requires all base fields", evidence: [] }] }
+        else if not (has_field(fields, "approval")) then
+          Deny { reasons: [Reason { clause: "handoff-extra", text: "H3 requires an approval field", evidence: [] }] }
+        else Allow
+      else
+        Deny { reasons: [Reason { clause: "handoff-unknown", text: "handoff {handoff} is not declared", evidence: [] }] },
+  };
+```

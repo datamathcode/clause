@@ -1,0 +1,128 @@
+The program defines the seats, handoff specifications, and checks the request against the four contract rules, returning a `Deny` with a single‑reason clause indicating which rule failed, otherwise `Allow`.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^[A-Z][0-9]$");
+
+record Field { name: Text, value: Text }
+record Reason { clause: Text, text: Text, evidence: List<Text> }
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+record Spec {
+  id: HandoffId,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>
+}
+
+const specs: List<Spec> = [
+  Spec {
+    id: HandoffId("H6"),
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: []
+  },
+  Spec {
+    id: HandoffId("H3"),
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"]
+  }
+];
+
+rule find_spec(id: HandoffId): Option<Spec> =
+  find(specs, |s| s.id == id);
+
+rule field_names(fs: List<Field>): List<Text> =
+  map(fs, |f| f.name);
+
+rule missing_base(fs: List<Field>): Bool =
+  any(["artifact","check","owner","check_time","risk_class"], |n|
+    not contains(field_names(fs), n));
+
+rule missing_extra(fs: List<Field>, extra: List<Text>): Bool =
+  any(extra, |n| not contains(field_names(fs), n));
+
+rule empty_value(fs: List<Field>, name: Text): Bool =
+  any(filter(fs, |f| f.name == name), |f| f.value == "");
+
+rule any_invalid(r: Request): Option<Reason> =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let spec_opt: Option<Spec> = find_spec(handoff);
+      match spec_opt {
+        None => Some { value: Reason {
+          clause: "unknown-handoff",
+          text: "handoff id {handoff} is not declared",
+          evidence: []
+        } },
+        Some { value: spec } => {
+          if not contains(spec.senders, from) then
+            Some { value: Reason {
+              clause: "invalid-sender",
+              text: "seat {from} not allowed to send handoff {handoff}",
+              evidence: []
+            } }
+          else if not contains(spec.receivers, to) then
+            Some { value: Reason {
+              clause: "invalid-receiver",
+              text: "seat {to} not allowed to receive handoff {handoff}",
+              evidence: []
+            } }
+          else if missing_base(fields) then
+            Some { value: Reason {
+              clause: "missing-base",
+              text: "required base field missing for handoff {handoff}",
+              evidence: []
+            } }
+          else if missing_extra(fields, spec.extra) then
+            Some { value: Reason {
+              clause: "missing-extra",
+              text: "required extra field missing for handoff {handoff}",
+              evidence: []
+            } }
+          else if any(filter(spec.extra, |n| true), |n|
+                     empty_value(fields, n)) then
+            Some { value: Reason {
+              clause: "empty-extra",
+              text: "extra field {n} has empty value for handoff {handoff}",
+              evidence: []
+            } }
+          else if any(["artifact","check","owner","check_time","risk_class"], |n|
+                     empty_value(fields, n)) then
+            Some { value: Reason {
+              clause: "empty-base",
+              text: "base field {n} has empty value for handoff {handoff}",
+              evidence: []
+            } }
+          else None
+        }
+      }
+    }
+  };
+
+export rule decide(r: Request): Verdict =
+  match any_invalid(r) {
+    Some { value: reason } => Deny { reasons: [reason] },
+    None => Allow
+  };
+```

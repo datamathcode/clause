@@ -1,0 +1,201 @@
+```clause
+lang 2
+program b_handoff
+
+record HandoffField {
+  name: Text,
+  value: Text,
+}
+
+record HandoffRequest {
+  handoff: Text,
+  from: Text,
+  to: Text,
+  fields: List<HandoffField>,
+}
+
+rule field_present(fields: List<HandoffField>, name: Text): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule base_fields_ok(fields: List<HandoffField>): Bool =
+  field_present(fields, "artifact") and
+  field_present(fields, "check") and
+  field_present(fields, "owner") and
+  field_present(fields, "check_time") and
+  field_present(fields, "risk_class");
+
+export rule decide(r: HandoffRequest): Verdict =
+  if (r.handoff != "H6") and (r.handoff != "H3") then
+    Deny { reasons: [Reason {
+      clause: "unknown-handoff",
+      text: "unknown handoff {r.handoff}",
+      evidence: ["{r.handoff}"],
+    }] }
+  else if r.handoff == "H6" then
+    if r.from != "ml-research" then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "handoff H6 must be sent from ml-research",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff H6 must be sent to default",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H6 is missing a required base field or has an empty value",
+        evidence: [],
+      }] }
+    else Allow
+  else
+    if r.from != "cody" then
+      Deny { reasons: [Reason {
+        clause: "handoff-from",
+        text: "handoff H3 must be sent from cody",
+        evidence: ["{r.from}"],
+      }] }
+    else if r.to != "default" then
+      Deny { reasons: [Reason {
+        clause: "handoff-to",
+        text: "handoff H3 must be sent to default",
+        evidence: ["{r.to}"],
+      }] }
+    else if not (base_fields_ok(r.fields)) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H3 is missing a required base field or has an empty value",
+        evidence: [],
+      }] }
+    else if not (field_present(r.fields, "approval")) then
+      Deny { reasons: [Reason {
+        clause: "handoff-fields",
+        text: "handoff H3 is missing the approval field or has an empty value",
+        evidence: ["approval"],
+      }] }
+    else Allow;
+```
+
+```clause
+lang 2
+program b_change
+
+record ChangeApproval {
+  approver: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record ChangeRequest {
+  requested_by: Text,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<ChangeApproval>,
+}
+
+export rule decide(r: ChangeRequest): Verdict [approval] =
+  if (r.risk_class != "question") and (r.risk_class != "read_only") and (r.risk_class != "change") then
+    Deny { reasons: [Reason {
+      clause: "unknown-risk-class",
+      text: "unknown risk class {r.risk_class}",
+      evidence: ["{r.risk_class}"],
+    }] }
+  else if (r.risk_class == "question") or (r.risk_class == "read_only") then
+    Allow
+  else
+    match r.approval {
+      None => NeedsApproval { reason: Reason {
+        clause: "approval-required",
+        text: "change requires approval from founder-ceo",
+        evidence: ["founder-ceo"],
+      } },
+      Some { value: a } =>
+        if a.approver != "founder-ceo" then
+          Deny { reasons: [Reason {
+            clause: "approval-approver",
+            text: "change must be approved by founder-ceo",
+            evidence: ["{a.approver}", "founder-ceo"],
+          }] }
+        else if a.approver == r.requested_by then
+          Deny { reasons: [Reason {
+            clause: "approval-self",
+            text: "the requester may not approve their own change",
+            evidence: ["{r.requested_by}"],
+          }] }
+        else if a.action != r.action then
+          Deny { reasons: [Reason {
+            clause: "approval-action",
+            text: "approval action must match the requested action",
+            evidence: ["{a.action}", "{r.action}"],
+          }] }
+        else if a.target != r.target then
+          Deny { reasons: [Reason {
+            clause: "approval-target",
+            text: "approval target must match the requested target",
+            evidence: ["{a.target}", "{r.target}"],
+          }] }
+        else Allow,
+    };
+```
+
+```clause
+lang 2
+program b_review
+
+record ReviewRequest {
+  author: Text,
+  reviewer: Text,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule is_protected(path: Text): Bool =
+  any(protected_paths, |p| path == p or starts_with(path, p));
+
+rule any_protected(paths: List<Text>): Bool =
+  any(paths, |x| is_protected(x));
+
+export rule decide(r: ReviewRequest): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "review-author",
+      text: "author and reviewer must differ",
+      evidence: ["{r.author}"],
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "review-verdict",
+      text: "review verdict must be approve",
+      evidence: ["{r.verdict}"],
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "review-sha",
+      text: "reviewed_sha must equal head_sha",
+      evidence: ["{r.reviewed_sha}", "{r.head_sha}"],
+    }] }
+  else if not (r.checks_green) then
+    Deny { reasons: [Reason {
+      clause: "review-checks",
+      text: "checks must be green",
+      evidence: [],
+    }] }
+  else if any_protected(r.paths) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "protected path requires founder-ceo approval",
+      evidence: ["founder-ceo"],
+    } }
+  else Allow;
+```

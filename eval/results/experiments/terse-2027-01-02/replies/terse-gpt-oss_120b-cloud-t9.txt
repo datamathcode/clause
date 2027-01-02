@@ -1,0 +1,107 @@
+The program defines the seats, handoff definitions, and checks each rule, returning a `Deny` with a single‑reason record naming the violated rule, otherwise `Allow`.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+opaque type HandoffId = Text(pat: "^[A-Z][0-9]$");
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: HandoffId,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+record Hdef {
+  id: HandoffId,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>
+}
+
+const handoffs: List<Hdef> = [
+  Hdef {
+    id: HandoffId("H6"),
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: []
+  },
+  Hdef {
+    id: HandoffId("H3"),
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"]
+  }
+];
+
+rule find_hdef(id: HandoffId): Option<Hdef> =
+  find(handoffs, |h| h.id == id);
+
+rule base_names: List<Text> = [
+  "artifact","check","owner","check_time","risk_class"
+];
+
+rule field_names(fs: List<Field>): List<Text> = map(fs, |f| f.name);
+
+rule missing_base(fs: List<Field>): Bool =
+  any(base_names, |n| not contains(field_names(fs), n));
+
+rule missing_extra(h: Hdef, fs: List<Field>): Bool =
+  any(h.extra, |n| not contains(field_names(fs), n));
+
+rule empty_value(fs: List<Field>): Bool =
+  any(fs, |f| f.value == "");
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let hopt = find_hdef(handoff) in
+      match hopt {
+        None => Deny { reasons: [Reason {
+          clause: "rule-1",
+          text: "unknown handoff id",
+          evidence: []
+        }] },
+        Some { value: h } =>
+          if not contains(h.senders, from) then
+            Deny { reasons: [Reason {
+              clause: "rule-2",
+              text: "invalid sender",
+              evidence: []
+            }] }
+          else if not contains(h.receivers, to) then
+            Deny { reasons: [Reason {
+              clause: "rule-3",
+              text: "invalid receiver",
+              evidence: []
+            }] }
+          else if missing_base(fields) or missing_extra(h, fields) then
+            Deny { reasons: [Reason {
+              clause: "rule-4",
+              text: "missing required field",
+              evidence: []
+            }] }
+          else if empty_value(fields) then
+            Deny { reasons: [Reason {
+              clause: "rule-4",
+              text: "empty field value",
+              evidence: []
+            }] }
+          else Allow
+      }
+  };
+```

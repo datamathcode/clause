@@ -1,0 +1,81 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+
+record HandoffDef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+
+const handoffs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: [],
+  },
+  HandoffDef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"],
+  },
+]
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  },
+}
+
+const base_fields: List<Text> = ["artifact","check","owner","check_time","risk_class"];
+
+rule find_def(id: Text): Option<HandoffDef> = find(handoffs, |h| h.id == id);
+
+rule required_fields(def: HandoffDef): List<Text> = base_fields ++ def.extra;
+
+rule has_all_fields(r: Request.Handoff, def: HandoffDef): Bool =
+  all(required_fields(def), |fld|
+    any(r.fields, |f| f.name == fld and f.value != "")
+  );
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      match find_def(handoff) {
+        None => Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} not declared",
+          evidence: [],
+        }] },
+        Some { id: _, froms, tos, extra } as def =>
+          if not (contains(froms, from)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-from",
+              text: "sender {from} not allowed for {handoff}",
+              evidence: [],
+            }] }
+          else if not (contains(tos, to)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-to",
+              text: "receiver {to} not allowed for {handoff}",
+              evidence: [],
+            }] }
+          else if not (has_all_fields(r, def)) then
+            Deny { reasons: [Reason {
+              clause: "missing-field",
+              text: "required fields missing for {handoff}",
+              evidence: [],
+            }] }
+          else Allow,
+      },
+  };
+```

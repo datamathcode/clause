@@ -1,0 +1,33 @@
+The program matches the handoff id, checks sender/receiver, and verifies all required fields are present with non-empty values.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+const base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"]
+
+rule required(handoff: Text): List<Text> =
+  if handoff == "H3" then ["approval"] else [];
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  match find(fs, |f| f.name == n) { None => false, Some { value } => len(value) > 0 };
+
+rule fields_ok(handoff: Text, fs: List<Field>): Bool =
+  all(base, |n| has_field(fs, n)) and all(required(handoff), |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason { clause: "handoff-undeclared", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (to == "default") then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not fields_ok(handoff, fields) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} is missing required fields", evidence: [] }] }
+      else Allow,
+  };
+```

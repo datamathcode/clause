@@ -1,0 +1,84 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>,
+  }
+}
+
+const valid_handoffs: List<Text> = ["H6", "H3"];
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule handoff_exists(handoff: Text): Bool = contains(valid_handoffs, handoff);
+
+rule sender_ok(handoff: Text, from: SeatId): Bool =
+  match handoff {
+    "H6" => from == SeatId("ml-research"),
+    "H3" => from == SeatId("cody"),
+    _ => false,
+  };
+
+rule receiver_ok(handoff: Text, to: SeatId): Bool =
+  match handoff {
+    "H6" => to == SeatId("default"),
+    "H3" => to == SeatId("default"),
+    _ => false,
+  };
+
+rule extra_fields_for(handoff: Text): List<Text> =
+  match handoff {
+    "H6" => [],
+    "H3" => ["approval"],
+    _ => [],
+  };
+
+rule all_fields_present(handoff: Text, fields: List<Field>): Bool = {
+  let base_ok: Bool = all(base_fields, |req|
+    any(fields, |f| f.name == req and f.value != ""));
+  let extra_ok: Bool = all(extra_fields_for(handoff), |req|
+    any(fields, |f| f.name == req and f.value != ""));
+  base_ok and extra_ok
+};
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_exists(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-exists",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else if not (all_fields_present(handoff, fields)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {handoff} is missing required fields",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

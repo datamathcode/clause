@@ -1,0 +1,44 @@
+```clause
+lang 2
+program has_sop_001_handoff
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+rule has_field(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+rule required_ok(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fields, n));
+rule deny_route(id: Text, from: Text, to: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-route",
+    text: "handoff {id} may not travel from {from} to {to}",
+    evidence: [],
+  }] };
+rule deny_fields(id: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {id} is missing a required field or its value is empty",
+    evidence: [],
+  }] };
+rule deny_unknown(id: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-unknown",
+    text: "handoff {id} is not declared",
+    evidence: [],
+  }] };
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if not (from == "ml-research" and to == "default") then deny_route(handoff, from, to)
+        else if not required_ok(fields, ["artifact", "check", "owner", "check_time", "risk_class"]) then deny_fields(handoff)
+        else Allow
+      else if handoff == "H3" then
+        if not (from == "cody" and to == "default") then deny_route(handoff, from, to)
+        else if not required_ok(fields, ["artifact", "check", "owner", "check_time", "risk_class", "approval"]) then deny_fields(handoff)
+        else Allow
+      else deny_unknown(handoff),
+  };
+```

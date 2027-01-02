@@ -1,0 +1,105 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Basic records
+record Field {
+  name: Text,
+  value: Text,
+}
+
+// Hand-off definition data
+record HInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extra: List<Text>,
+}
+
+// Fixed contract data
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+const handoff_infos: List<HInfo> = [
+  HInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extra: []
+  },
+  HInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extra: ["approval"]
+  }
+];
+
+// Helpers
+rule find_info(id: Text): Option<HInfo> =
+  find(handoff_infos, |h| h.id == id);
+
+rule has_sender(info: HInfo, s: SeatId): Bool =
+  contains(info.froms, s);
+
+rule has_receiver(info: HInfo, t: SeatId): Bool =
+  contains(info.tos, t);
+
+rule required_names(info: HInfo): List<Text> =
+  base_fields ++ info.extra;
+
+rule field_ok(name: Text, fields: List<Field>): Bool =
+  any(fields, |f| f.name == name and f.value != "");
+
+rule all_fields_present(info: HInfo, fields: List<Field>): Bool =
+  all(required_names(info), |n| field_ok(n, fields));
+
+rule deny(rule_name: Text, evidence: List<Text>): Verdict =
+  Deny {
+    reasons: [Reason {
+      clause: rule_name,
+      text: "denied by " ++ rule_name,
+      evidence: evidence
+    }]
+  };
+
+export rule decide(r: enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  }
+}): Verdict =
+  match find_info(r.Handoff.handoff) {
+    Some { value: info } => {
+      // rule 2
+      if not (has_sender(info, r.Handoff.from)) then
+        deny("rule2", ["invalid sender " ++ r.Handoff.from])
+      // rule 3
+      else if not (has_receiver(info, r.Handoff.to)) then
+        deny("rule3", ["invalid receiver " ++ r.Handoff.to])
+      // rule 4
+      else if not (all_fields_present(info, r.Handoff.fields)) then
+        deny("rule4", ["missing or empty required fields"])
+      else Allow
+    },
+    None => deny("rule1", ["unknown handoff " ++ r.Handoff.handoff])
+  };
+```

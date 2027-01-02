@@ -1,0 +1,90 @@
+A direct rule-by-rule check over the declared `Handoff` request, with `Deny` reasons named after the rule that fails. Branded `SeatId` values enforce the fixed seat set for senders and receivers.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> },
+}
+
+const h6_senders: List<SeatId> = [SeatId("ml-research")];
+const h3_senders: List<SeatId> = [SeatId("cody")];
+const receivers: List<SeatId> = [SeatId("default")];
+
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class",
+];
+
+rule field_present(fields: List<Field>, name: Text): Bool =
+  any(fields, |f| f.name == name and len(f.value) > 0);
+
+rule required_fields_present(fields: List<Field>, names: List<Text>): Bool =
+  all(names, |n| field_present(fields, n));
+
+rule deny_handoff_id(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-id",
+    text: "handoff {handoff} is not declared",
+    evidence: ["{handoff}"],
+  }] };
+
+rule deny_from(handoff: Text, from: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-from",
+    text: "seat {from} may not send handoff {handoff}",
+    evidence: ["{handoff}", "{from}"],
+  }] };
+
+rule deny_to(handoff: Text, to: SeatId): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-to",
+    text: "seat {to} may not receive handoff {handoff}",
+    evidence: ["{handoff}", "{to}"],
+  }] };
+
+rule deny_fields(handoff: Text): Verdict =
+  Deny { reasons: [Reason {
+    clause: "handoff-fields",
+    text: "handoff {handoff} is missing a required field value",
+    evidence: ["{handoff}"],
+  }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        deny_handoff_id(handoff)
+      else if handoff == "H6" then
+        if not (contains(h6_senders, from)) then
+          deny_from(handoff, from)
+        else if not (contains(receivers, to)) then
+          deny_to(handoff, to)
+        else if not (required_fields_present(fields, base_fields)) then
+          deny_fields(handoff)
+        else
+          Allow
+      else
+        if not (contains(h3_senders, from)) then
+          deny_from(handoff, from)
+        else if not (contains(receivers, to)) then
+          deny_to(handoff, to)
+        else if not (required_fields_present(fields, base_fields)) then
+          deny_fields(handoff)
+        else if not (field_present(fields, "approval")) then
+          deny_fields(handoff)
+        else
+          Allow,
+  };
+```

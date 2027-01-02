@@ -1,0 +1,33 @@
+The program validates the handoff id, sender, receiver, and required non-empty fields, emitting a distinct denial reason for each rule. It keeps all request fields as `Text` so invalid seats are denied rather than rejected during decoding.
+
+```clause
+lang 2
+program has_sop_001_handoff
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+rule has_field(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+rule fields_ok(h: Text, fs: List<Field>): Bool =
+  all(base_fields, |n| has_field(fs, n)) and (h != "H3" or has_field(fs, "approval"));
+rule declared(h: Text): Bool = h == "H6" or h == "H3";
+rule sender_ok(h: Text, from: Text): Bool =
+  if h == "H6" then from == "ml-research"
+  else if h == "H3" then from == "cody"
+  else false;
+rule receiver_ok(h: Text, to: Text): Bool =
+  (h == "H6" or h == "H3") and to == "default";
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared(handoff)) then
+        Deny { reasons: [Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not (sender_ok(handoff, from)) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (receiver_ok(handoff, to)) then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not (fields_ok(handoff, fields)) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} is missing a required field", evidence: [] }] }
+      else Allow,
+  };
+```

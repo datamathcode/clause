@@ -1,0 +1,42 @@
+The program declares the five seats' handoff routes, checks the id first, then sender, receiver and required fields, combining the base-field checks into one rule.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+record HandoffField { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<HandoffField> },
+}
+
+rule has_field(fs: List<HandoffField>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule base_ok(fs: List<HandoffField>): Bool =
+  has_field(fs, "artifact") and has_field(fs, "check") and has_field(fs, "owner") and has_field(fs, "check_time") and has_field(fs, "risk_class");
+
+rule declared(h: Text): Bool = h == "H6" or h == "H3";
+
+rule sender_ok(h: Text, from: Text): Bool =
+  (h == "H6" and from == "ml-research") or (h == "H3" and from == "cody");
+
+rule deny(c: Text(pat: "^[a-z][a-z0-9-]*$"), t: Text): Verdict =
+  Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (declared(handoff)) then
+        deny("handoff-id", "handoff {handoff} is not declared")
+      else if not (sender_ok(handoff, from)) then
+        deny("handoff-from", "seat {from} may not send handoff {handoff}")
+      else if to != "default" then
+        deny("handoff-to", "handoff {handoff} is not received by seat {to}")
+      else if not (base_ok(fields)) then
+        deny("handoff-fields", "handoff {handoff} is missing a required field")
+      else if handoff == "H3" and not (has_field(fields, "approval")) then
+        deny("handoff-approval", "handoff H3 is missing its approval field")
+      else Allow,
+  };
+```

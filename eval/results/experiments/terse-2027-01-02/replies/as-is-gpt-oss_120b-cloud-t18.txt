@@ -1,0 +1,122 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Fixed seats (just for reference)
+const seats: List<SeatId> = [
+  SeatId("founder-ceo"),
+  SeatId("ml-research"),
+  SeatId("cody"),
+  SeatId("default"),
+  SeatId("lemma")
+];
+
+// Request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>
+  }
+}
+
+// Handoff definition
+record HandoffDef {
+  id: Text,
+  senders: List<SeatId>,
+  receivers: List<SeatId>,
+  extra: List<Text>
+}
+
+// Fixed handoff data
+const handoffs: List<HandoffDef> = [
+  HandoffDef {
+    id: "H6",
+    senders: [SeatId("ml-research")],
+    receivers: [SeatId("default")],
+    extra: []
+  },
+  HandoffDef {
+    id: "H3",
+    senders: [SeatId("cody")],
+    receivers: [SeatId("default")],
+    extra: ["approval"]
+  }
+];
+
+// Base fields required for every handoff
+const base_fields: List<Text> = [
+  "artifact",
+  "check",
+  "owner",
+  "check_time",
+  "risk_class"
+];
+
+// Helper: find a handoff definition by id
+rule find_handoff(id: Text): Option<HandoffDef> =
+  find(handoffs, |h| h.id == id)
+
+// Helper: check that a SeatId is in a list
+rule seat_in_list(s: SeatId, xs: List<SeatId>): Bool = contains(xs, s)
+
+// Helper: check that a Text name is in a list of Text
+rule name_in_list(n: Text, xs: List<Text>): Bool = contains(xs, n)
+
+// Helper: verify all required fields are present with non‑empty values
+rule required_fields_ok(req: Request.Handoff, def: HandoffDef): Bool =
+  let required: List<Text> = base_fields ++ def.extra;
+  all(required, |field_name|
+    // find the field in the request
+    match find(req.fields, |f| f.name == field_name) {
+      Some { value } => value != ""
+    }
+  )
+
+// Main decision rule
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      // rule 1: handoff id must exist
+      match find_handoff(handoff) {
+        None =>
+          Deny { reasons: [Reason {
+            clause: "rule-1",
+            text: "unknown handoff id {handoff}",
+            evidence: [{handoff}]
+          }] },
+        Some { senders, receivers, extra } =>
+          // rule 2: from must be an allowed sender
+          if not (seat_in_list(from, senders)) then
+            Deny { reasons: [Reason {
+              clause: "rule-2",
+              text: "sender {from} not allowed for handoff {handoff}",
+              evidence: [{from}]
+            }] }
+          // rule 3: to must be an allowed receiver
+          else if not (seat_in_list(to, receivers)) then
+            Deny { reasons: [Reason {
+              clause: "rule-3",
+              text: "receiver {to} not allowed for handoff {handoff}",
+              evidence: [{to}]
+            }] }
+          // rule 4: all required fields present and non‑empty
+          else if not (required_fields_ok(
+                     Handoff { handoff, from, to, fields },
+                     HandoffDef { id: handoff, senders, receivers, extra })
+                 ) then
+            Deny { reasons: [Reason {
+              clause: "rule-4",
+              text: "missing or empty required field for handoff {handoff}",
+              evidence: [{handoff}]
+            }] }
+          else Allow
+      }
+  }
+```

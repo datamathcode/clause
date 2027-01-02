@@ -1,0 +1,53 @@
+The four denial rules map to four `Reason` clauses; required fields differ per handoff id.
+
+```clause
+lang 1
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule required_fields(id: Text): List<Text> =
+  if id == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else if id == "H3" then ["artifact", "check", "owner", "check_time", "risk_class", "approval"]
+  else [];
+
+rule has_field(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and len(f.value) > 0);
+
+rule all_fields(fs: List<Field>, names: List<Text>): Bool =
+  all(names, |n| has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "handoff-unknown",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not ((handoff == "H6" and to == "default") or (handoff == "H3" and to == "default")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else if not all_fields(fields, required_fields(handoff)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-fields",
+          text: "handoff {handoff} is missing required fields or has empty values",
+          evidence: ["{handoff}"],
+        }] }
+      else Allow,
+  };
+```

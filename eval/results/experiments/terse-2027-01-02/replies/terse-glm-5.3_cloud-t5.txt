@@ -1,0 +1,30 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> } }
+
+const base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3req: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule field_ok(fs: List<Field>, n: Text): Bool = any(fs, |f| f.name == n and len(f.value) > 0);
+rule fields_ok(fs: List<Field>, names: List<Text>): Bool = all(names, |n| field_ok(fs, n));
+rule deny(c: Text, t: Text): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if handoff == "H6" then
+        if from != "ml-research" then deny("bad-from", "handoff H6 may only be sent by ml-research")
+        else if to != "default" then deny("bad-to", "handoff H6 may only be received by default")
+        else if not fields_ok(fields, base) then deny("missing-field", "handoff H6 is missing a required base field or its value is empty")
+        else Allow
+      else if handoff == "H3" then
+        if from != "cody" then deny("bad-from", "handoff H3 may only be sent by cody")
+        else if to != "default" then deny("bad-to", "handoff H3 may only be received by default")
+        else if not fields_ok(fields, h3req) then deny("missing-field", "handoff H3 is missing a required field or its value is empty")
+        else Allow
+      else deny("unknown-handoff", "handoff id is not declared"),
+  };
+```

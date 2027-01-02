@@ -1,0 +1,28 @@
+The program brands seats, checks the declared handoffs' routes, and verifies all required fields are present with non-empty values, denying with a named clause per rule.
+
+```clause
+lang 1
+program has_sop_001_handoff
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+rule has_field(fs: List<Field>, n: Text): Bool = any(fs, |f| f.name == n and len(f.value) > 0);
+rule deny(c: Text, t: Text): Verdict = Deny { reasons: [Reason { clause: c, text: t, evidence: [] }] };
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } => {
+      let base: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+      let extras: List<Text> = if handoff == "H3" then ["approval"] else [];
+      let fields_ok: Bool = all(base, |n| has_field(fields, n)) and all(extras, |n| has_field(fields, n));
+      if handoff != "H6" and handoff != "H3" then
+        deny("unknown-handoff", "handoff {handoff} is not declared")
+      else if handoff == "H6" and (from != SeatId("ml-research") or to != SeatId("default")) then
+        deny("route", "handoff {handoff} may not go from {from} to {to}")
+      else if handoff == "H3" and (from != SeatId("cody") or to != SeatId("default")) then
+        deny("route", "handoff {handoff} may not go from {from} to {to}")
+      else if not fields_ok then
+        deny("missing-field", "handoff {handoff} is missing a required field")
+      else Allow
+    }
+  };
+```

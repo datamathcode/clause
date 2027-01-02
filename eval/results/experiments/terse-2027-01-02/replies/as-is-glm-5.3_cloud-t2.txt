@@ -1,0 +1,116 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+rule required_fields(handoff: Text): List<Text> =
+  if handoff == "H3" then
+    { let xs: List<Text> = map(base_fields, |f| f); [{ let ys: List<Text> = filter([], |x| false); ys }] ; [] }
+  else [];
+
+rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{handoff}", "{from}"],
+        }] }
+      else if not (to == "default") then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{handoff}", "{to}"],
+        }] }
+      else if not (all(base_fields, |name| field_ok(fields, name))) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff {handoff} is missing a required base field",
+          evidence: ["{handoff}"],
+        }] }
+      else if handoff == "H3" and not (field_ok(fields, "approval")) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff H3 is missing the extra field approval",
+          evidence: ["H3", "approval"],
+        }] }
+      else Allow,
+  };
+```
+
+Wait — the `required_fields` rule above is dead code with a malformed block; here is the clean final program:
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule field_ok(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => len(f.value) > 0,
+    None => false,
+  };
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{handoff}", "{from}"],
+        }] }
+      else if not (to == "default") then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "handoff {handoff} may not be sent to seat {to}",
+          evidence: ["{handoff}", "{to}"],
+        }] }
+      else if not (all(base_fields, |name| field_ok(fields, name))) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff {handoff} is missing a required base field",
+          evidence: ["{handoff}"],
+        }] }
+      else if handoff == "H3" and not (field_ok(fields, "approval")) then
+        Deny { reasons: [Reason {
+          clause: "missing-field",
+          text: "handoff H3 is missing the extra field approval",
+          evidence: ["H3", "approval"],
+        }] }
+      else Allow,
+  };
+```

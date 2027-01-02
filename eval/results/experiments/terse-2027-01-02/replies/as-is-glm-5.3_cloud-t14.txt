@@ -1,0 +1,61 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+
+rule is_declared(h: Text): Bool = h == "H6" or h == "H3";
+
+rule sender_ok(h: Text, from: Text): Bool =
+  if h == "H6" then from == "ml-research" else from == "cody";
+
+rule receiver_ok(h: Text, to: Text): Bool =
+  if h == "H6" then to == "default" else to == "default";
+
+rule required_fields(h: Text): List<Text> =
+  if h == "H6" then ["artifact", "check", "owner", "check_time", "risk_class"]
+  else ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule first_missing(fs: List<Field>, req: List<Text>): Option<Text> =
+  find(req, |n| not has_field(fs, n));
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not is_declared(handoff) then
+        Deny { reasons: [Reason {
+          clause: "undeclared-handoff",
+          text: "handoff {handoff} is not declared",
+          evidence: ["{handoff}"],
+        }] }
+      else if not sender_ok(handoff, from) then
+        Deny { reasons: [Reason {
+          clause: "bad-sender",
+          text: "seat {from} may not send handoff {handoff}",
+          evidence: ["{from}", "{handoff}"],
+        }] }
+      else if not receiver_ok(handoff, to) then
+        Deny { reasons: [Reason {
+          clause: "bad-receiver",
+          text: "seat {to} may not receive handoff {handoff}",
+          evidence: ["{to}", "{handoff}"],
+        }] }
+      else
+        match first_missing(fields, required_fields(handoff)) {
+          None => Allow,
+          Some { value: missing } =>
+            Deny { reasons: [Reason {
+              clause: "missing-field",
+              text: "handoff {handoff} is missing required field {missing}",
+              evidence: ["{handoff}", "{missing}"],
+            }] },
+        },
+  };
+```

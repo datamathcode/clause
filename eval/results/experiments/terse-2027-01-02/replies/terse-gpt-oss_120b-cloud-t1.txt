@@ -1,0 +1,78 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Hdef {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>(nonempty)
+}
+
+const handoffs: List<Hdef> = [
+  Hdef {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos: [SeatId("default")],
+    extras: []
+  },
+  Hdef {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos: [SeatId("default")],
+    extras: ["approval"]
+  }
+]
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+rule find_def(id: Text): Option<Hdef> = find(handoffs, |h| h.id == id)
+
+rule base_ok(def: Hdef, flds: List<Field>): Bool =
+  all(["artifact","check","owner","check_time","risk_class"] ++ def.extras,
+      |n| any(flds, |f| f.name == n and f.value != ""))
+
+rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let def_opt: Option<Hdef> = find_def(handoff);
+      match def_opt {
+        None => Deny { reasons: [Reason {
+          clause: "unknown-handoff",
+          text: "handoff {handoff} not declared",
+          evidence: []
+        }] },
+        Some { value: def } =>
+          if not (contains(def.froms, from)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-from",
+              text: "seat {from} not allowed to send {handoff}",
+              evidence: []
+            }] }
+          else if not (contains(def.tos, to)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-to",
+              text: "seat {to} not allowed to receive {handoff}",
+              evidence: []
+            }] }
+          else if not (base_ok(def, fields)) then
+            Deny { reasons: [Reason {
+              clause: "missing-field",
+              text: "required fields missing or empty for {handoff}",
+              evidence: []
+            }] }
+          else Allow
+      }
+  }
+```

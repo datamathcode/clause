@@ -1,0 +1,176 @@
+```clause
+lang 2
+program b_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+record HandoffRequest {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>,
+}
+
+const h6_from: SeatId = SeatId("ml-research");
+const h6_to: SeatId = SeatId("default");
+const h3_from: SeatId = SeatId("cody");
+const h3_to: SeatId = SeatId("default");
+
+const base_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_extra_fields: List<Text> = ["approval"];
+
+rule has_nonempty_value(fields: List<Field>, name: Text): Bool =
+  match find(fields, |f| f.name == name) {
+    Some { value: f } => f.value != "",
+    None => false,
+  };
+
+rule all_base_fields_present(fields: List<Field>): Bool =
+  all(base_fields, |name| has_nonempty_value(fields, name));
+
+rule all_h3_extra_fields_present(fields: List<Field>): Bool =
+  all(h3_extra_fields, |name| has_nonempty_value(fields, name));
+
+rule validate_h6(r: HandoffRequest): Verdict =
+  if r.from != h6_from then
+    Deny { reasons: [Reason { clause: "handoff-from", text: "seat {r.from} may not send handoff H6", evidence: ["{r.from}"] }] }
+  else if r.to != h6_to then
+    Deny { reasons: [Reason { clause: "handoff-to", text: "handoff H6 must go to default, got {r.to}", evidence: ["{r.to}"] }] }
+  else if not (all_base_fields_present(r.fields)) then
+    Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff H6 missing required base fields", evidence: [] }] }
+  else Allow;
+
+rule validate_h3(r: HandoffRequest): Verdict =
+  if r.from != h3_from then
+    Deny { reasons: [Reason { clause: "handoff-from", text: "seat {r.from} may not send handoff H3", evidence: ["{r.from}"] }] }
+  else if r.to != h3_to then
+    Deny { reasons: [Reason { clause: "handoff-to", text: "handoff H3 must go to default, got {r.to}", evidence: ["{r.to}"] }] }
+  else if not (all_base_fields_present(r.fields)) then
+    Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff H3 missing required base fields", evidence: [] }] }
+  else if not (all_h3_extra_fields_present(r.fields)) then
+    Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff H3 missing required extra field: approval", evidence: [] }] }
+  else Allow;
+
+export rule decide(r: HandoffRequest): Verdict =
+  if r.handoff == "H6" then validate_h6(r)
+  else if r.handoff == "H3" then validate_h3(r)
+  else Deny { reasons: [Reason { clause: "handoff-id", text: "unknown handoff id: {r.handoff}", evidence: ["{r.handoff}"] }] };
+```
+
+```clause
+lang 2
+program b_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+enum RiskClass {
+  Question,
+  ReadOnly,
+  Change,
+}
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record ChangeRequest {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: RiskClass,
+  approval: Option<Approval>,
+}
+
+const founder_ceo: SeatId = SeatId("founder-ceo");
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule risk_class_requires_approval(rc: RiskClass): Bool =
+  match rc {
+    Change => true,
+    Question => false,
+    ReadOnly => false,
+  };
+
+rule risk_class_approver(rc: RiskClass): Option<SeatId> =
+  match rc {
+    Change => Some { value: founder_ceo },
+    Question => None,
+    ReadOnly => None,
+  };
+
+rule path_is_protected(path: Text): Bool =
+  any(protected_paths, |p| path == p or starts_with(path, p));
+
+export rule decide(r: ChangeRequest): Verdict [approval] =
+  match risk_class_approver(r.risk_class) {
+    None => Allow,
+    Some { value: required_approver } =>
+      match r.approval {
+        None =>
+          NeedsApproval { reason: Reason {
+            clause: "change-approval-required",
+            text: "change requires approval from {required_approver}",
+            evidence: ["{required_approver}"],
+          } },
+        Some { value: appr } =>
+          if appr.approver != required_approver then
+            Deny { reasons: [Reason { clause: "change-approver", text: "approval must come from {required_approver}, got {appr.approver}", evidence: ["{appr.approver}"] }] }
+          else if appr.approver == r.requested_by then
+            Deny { reasons: [Reason { clause: "change-self-approval", text: "requester may not approve their own change", evidence: ["{r.requested_by}"] }] }
+          else if appr.action != r.action or appr.target != r.target then
+            Deny { reasons: [Reason { clause: "change-approval-mismatch", text: "approval action/target does not match request", evidence: [] }] }
+          else Allow,
+      },
+  };
+```
+
+```clause
+lang 2
+program b_review
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record ReviewRequest {
+  author: SeatId,
+  reviewer: SeatId,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>,
+}
+
+const protected_paths: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+
+rule path_is_protected(path: Text): Bool =
+  any(protected_paths, |p| path == p or starts_with(path, p));
+
+rule any_protected_path(paths: List<Text>): Bool =
+  any(paths, |p| path_is_protected(p));
+
+export rule decide(r: ReviewRequest): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason { clause: "review-author-reviewer", text: "author and reviewer must differ", evidence: ["{r.author}"] }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason { clause: "review-verdict", text: "verdict must be approve", evidence: ["{r.verdict}"] }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason { clause: "review-sha", text: "reviewed_sha must equal head_sha", evidence: ["{r.reviewed_sha}", "{r.head_sha}"] }] }
+  else if not r.checks_green then
+    Deny { reasons: [Reason { clause: "review-checks", text: "checks must be green", evidence: [] }] }
+  else if any_protected_path(r.paths) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected-paths",
+      text: "changes to protected paths require Founder & CEO approval",
+      evidence: [],
+    } }
+  else Allow;
+```

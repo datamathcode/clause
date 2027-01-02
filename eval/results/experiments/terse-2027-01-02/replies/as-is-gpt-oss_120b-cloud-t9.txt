@@ -1,0 +1,107 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+// Brands
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+// Request shape
+record Field { name: Text, value: Text }
+
+enum Request {
+  Handoff {
+    handoff: Text,
+    from: SeatId,
+    to: SeatId,
+    fields: List<Field>(nonempty)
+  }
+}
+
+// Hand-off metadata
+record HandoffInfo {
+  id: Text,
+  froms: List<SeatId>,
+  tos: List<SeatId>,
+  extras: List<Text>
+}
+
+const handoffs: List<HandoffInfo> = [
+  HandoffInfo {
+    id: "H6",
+    froms: [SeatId("ml-research")],
+    tos:   [SeatId("default")],
+    extras: []
+  },
+  HandoffInfo {
+    id: "H3",
+    froms: [SeatId("cody")],
+    tos:   [SeatId("default")],
+    extras: ["approval"]
+  }
+]
+
+// Helper to look up a handoff definition
+rule get_info(id: Text): Option<HandoffInfo> =
+  find(handoffs, |h| h.id == id)
+
+// Base fields required for every handoff
+const base_fields: List<Text> = [
+  "artifact", "check", "owner", "check_time", "risk_class"
+]
+
+// Checks
+rule check_id(info_opt: Option<HandoffInfo>): Bool =
+  match info_opt {
+    Some { value: _ } => true,
+    None => false
+  }
+
+rule check_sender(info: HandoffInfo, from: SeatId): Bool =
+  contains(info.froms, from)
+
+rule check_receiver(info: HandoffInfo, to: SeatId): Bool =
+  contains(info.tos, to)
+
+rule check_fields(info: HandoffInfo, fields: List<Field>(nonempty)): Bool =
+  let required = base_fields ++ info.extras;
+  all(required, |name|
+    any(fields, |f|
+      f.name == name and f.value != ""
+    )
+  )
+
+// Main decision rule
+export rule decide(r: Request): Verdict [approval] =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      let info_opt = get_info(handoff);
+      match info_opt {
+        None =>
+          Deny { reasons: [Reason {
+            clause: "invalid-id",
+            text: "handful id {handoff} is not declared",
+            evidence: ["{handoff}"]
+          }] },
+        Some { value: info } =>
+          if not (check_sender(info, from)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-from",
+              text: "sender {from} not allowed for handoff {handoff}",
+              evidence: ["{from}"]
+            }] }
+          else if not (check_receiver(info, to)) then
+            Deny { reasons: [Reason {
+              clause: "invalid-to",
+              text: "receiver {to} not allowed for handoff {handoff}",
+              evidence: ["{to}"]
+            }] }
+          else if not (check_fields(info, fields)) then
+            Deny { reasons: [Reason {
+              clause: "missing-fields",
+              text: "required fields missing or empty for handoff {handoff}",
+              evidence: ["{handoff}"]
+            }] }
+          else Allow
+      }
+  }
+```

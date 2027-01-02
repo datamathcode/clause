@@ -1,0 +1,33 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+record Field { name: Text, value: Text }
+enum Request { Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> } }
+
+rule valid_id(id: Text): Bool = id == "H6" or id == "H3";
+rule valid_from(id: Text, from: SeatId): Bool = (id == "H6" and from == SeatId("ml-research")) or (id == "H3" and from == SeatId("cody"));
+rule valid_to(id: Text, to: SeatId): Bool = to == SeatId("default");
+rule valid_fields(id: Text, fields: List<Field>): Bool = {
+  let base = ["artifact", "check", "owner", "check_time", "risk_class"];
+  let extra = if id == "H3" then ["approval"] else [];
+  let required = base ++ extra;
+  let present = map(fields, |f| f.name);
+  all(required, |r| contains(present, r)) and all(fields, |f| f.value != "")
+};
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (valid_id(handoff)) then
+        Deny { reasons: [Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not (valid_from(handoff, from)) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if not (valid_to(handoff, to)) then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not (valid_fields(handoff, fields)) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} missing required fields or has empty values", evidence: [] }] }
+      else Allow,
+  };
+```

@@ -1,0 +1,53 @@
+```clause
+lang 2
+program has_sop_001_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field {
+  name: Text,
+  value: Text,
+}
+
+enum Request {
+  Handoff { handoff: Text, from: SeatId, to: SeatId, fields: List<Field> }
+}
+
+const valid_handoffs: List<Text> = ["H6", "H3"];
+const h6_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+const h3_fields: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class", "approval"];
+
+rule handoff_declared(handoff: Text): Bool = contains(valid_handoffs, handoff);
+
+rule from_valid(handoff: Text, from: SeatId): Bool =
+  if handoff == "H6" then from == SeatId("ml-research")
+  else if handoff == "H3" then from == SeatId("cody")
+  else false;
+
+rule to_valid(handoff: Text, to: SeatId): Bool =
+  if handoff == "H6" then to == SeatId("default")
+  else if handoff == "H3" then to == SeatId("default")
+  else false;
+
+rule fields_complete(handoff: Text, fields: List<Field>): Bool = {
+  let required: List<Text> = if handoff == "H6" then h6_fields else if handoff == "H3" then h3_fields else [];
+  let field_names: List<Text> = map(fields, |f| f.name);
+  let all_present: Bool = all(required, |r| contains(field_names, r));
+  let all_nonempty: Bool = all(fields, |f| f.value != "");
+  all_present and all_nonempty;
+}
+
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff_declared(handoff)) then
+        Deny { reasons: [Reason { clause: "handoff-declared", text: "handoff {handoff} is not declared", evidence: ["{handoff}"] }] }
+      else if not (from_valid(handoff, from)) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: ["{from}", "{handoff}"] }] }
+      else if not (to_valid(handoff, to)) then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: ["{to}", "{handoff}"] }] }
+      else if not (fields_complete(handoff, fields)) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} missing required fields or has empty values", evidence: ["{handoff}"] }] }
+      else Allow,
+  };
+```

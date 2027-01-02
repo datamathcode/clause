@@ -1,0 +1,30 @@
+This implements the four denial checks for handoffs H6 and H3, then allows otherwise. Each denial names its rule in a `Reason`.
+
+```clause
+lang 2
+program has_sop_001_handoff
+
+record Field { name: Text, value: Text }
+enum Request {
+  Handoff { handoff: Text, from: Text, to: Text, fields: List<Field> },
+}
+rule has_field(fs: List<Field>, name: Text): Bool =
+  any(fs, |f| f.name == name and f.value != "");
+rule required_ok(fs: List<Field>, handoff: Text): Bool =
+  has_field(fs, "artifact") and has_field(fs, "check") and has_field(fs, "owner") and
+  has_field(fs, "check_time") and has_field(fs, "risk_class") and
+  (if handoff == "H3" then has_field(fs, "approval") else true);
+export rule decide(r: Request): Verdict =
+  match r {
+    Handoff { handoff, from, to, fields } =>
+      if not (handoff == "H6" or handoff == "H3") then
+        Deny { reasons: [Reason { clause: "handoff-id", text: "handoff {handoff} is not declared", evidence: [] }] }
+      else if not ((handoff == "H6" and from == "ml-research") or (handoff == "H3" and from == "cody")) then
+        Deny { reasons: [Reason { clause: "handoff-from", text: "seat {from} may not send handoff {handoff}", evidence: [] }] }
+      else if to != "default" then
+        Deny { reasons: [Reason { clause: "handoff-to", text: "seat {to} may not receive handoff {handoff}", evidence: [] }] }
+      else if not (required_ok(fields, handoff)) then
+        Deny { reasons: [Reason { clause: "handoff-fields", text: "handoff {handoff} is missing a required non-empty field", evidence: [] }] }
+      else Allow,
+  };
+```
