@@ -678,6 +678,176 @@ td code {
   text-decoration: underline;
 }
 
+/* Use Cases nav fanout */
+
+.nav-fanout {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-fanout > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-fanout > a::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.65;
+}
+
+.nav-links a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.fanout {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  min-width: 230px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 18px 44px -22px rgba(15, 23, 42, 0.55);
+}
+
+/* keep the pointer inside the hover area on the way down to the menu */
+.fanout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 12px;
+}
+
+.nav-fanout:hover .fanout,
+.nav-fanout:focus-within .fanout {
+  display: block;
+}
+
+.fanout a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.fanout a:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* Use cases page */
+
+.usecase {
+  padding: 60px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.usecase h2 {
+  margin: 0 0 18px;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.usecase .kicker {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.usecase .kicker code {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.usecase h3 {
+  margin: 22px 0 8px;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.usecase-body h3:first-child {
+  margin-top: 0;
+}
+
+.usecase p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.usecase p + p {
+  margin-top: 10px;
+}
+
+.usecase-body {
+  align-items: start;
+  margin-bottom: 18px;
+}
+
+.usecase-table {
+  margin-top: 18px;
+}
+
+.verdict-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font: 600 0.78rem/1.4 var(--font-mono);
+  color: var(--ink);
+}
+
+.verdict-tag::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot, var(--faint));
+}
+
+.verdict-tag.v-allow {
+  --dot: var(--allow);
+}
+
+.verdict-tag.v-approval {
+  --dot: var(--approval);
+}
+
+.verdict-tag.v-deny {
+  --dot: var(--deny);
+}
+
+.usecase-foot {
+  margin-top: 14px;
+  font-size: 0.86rem;
+  color: var(--faint);
+}
+
+.usecase-foot .sep {
+  margin: 0 6px;
+  color: var(--faint);
+}
+
 @media (max-width: 860px) {
   .grid-3,
   .stat-row {
@@ -705,6 +875,10 @@ td code {
     overflow-x: auto;
     scrollbar-width: none;
     white-space: nowrap;
+  }
+
+  .nav-fanout .fanout {
+    display: none !important;
   }
 
   .nav-links::-webkit-scrollbar {
