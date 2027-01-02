@@ -139,8 +139,8 @@ jointly on all 25 fixtures. Twenty trials a model:
 | aggregate | 31/80 (39%) | 34/80 (42%) | — |
 
 **No authoring benefit.** The bundle lands where the monolith lands, intervals overlapping.
-The reason is visible in the token counts: the monolith is 199 lines and the bundle reply is
-~186. Writing them separately is what makes pieces easy; writing them together is the same
+The reason is visible in the output size: the monolith is 199 lines, and the bundle replies run
+140–202 lines (medians: deepseek 182, nemotron 146, glm 140, gpt-oss 202). Writing them separately is what makes pieces easy; writing them together is the same
 job as writing the monolith with different punctuation.
 
 **And the product rule overstates the penalty.** glm's three pieces scored 25%, 5% and 5%
