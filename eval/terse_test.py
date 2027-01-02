@@ -30,7 +30,7 @@ import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path("/opt/data/sandbox/clause")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT / "src"))
 import run_eval as base  # noqa: E402
@@ -57,22 +57,23 @@ check to save a line.
 
 
 def grade(code: str) -> tuple[bool, str]:
-    ws = Path(tempfile.mkdtemp(prefix="terse-"))
-    contract = ws / "c.clause"
-    contract.write_text(code, encoding="utf-8")
     good = 0
-    for f in FIXTURES:
-        rp = ws / "r.json"
-        rp.write_text(json.dumps(f["request"]), encoding="utf-8")
-        out = subprocess.run(
-            [sys.executable, "-m", "clause.cli", "check", str(contract), str(rp)],
-            capture_output=True, text=True,
-            env={"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"})
-        try:
-            verdict = json.loads(out.stdout).get("verdict") if out.stdout.strip() else None
-        except json.JSONDecodeError:
-            verdict = None
-        good += verdict == f["expect"]
+    with tempfile.TemporaryDirectory(prefix="terse-") as tmp:
+        ws = Path(tmp)
+        contract = ws / "c.clause"
+        contract.write_text(code, encoding="utf-8")
+        for f in FIXTURES:
+            rp = ws / "r.json"
+            rp.write_text(json.dumps(f["request"]), encoding="utf-8")
+            out = subprocess.run(
+                [sys.executable, "-m", "clause.cli", "check", str(contract), str(rp)],
+                capture_output=True, text=True,
+                env={"PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"})
+            try:
+                verdict = json.loads(out.stdout).get("verdict") if out.stdout.strip() else None
+            except json.JSONDecodeError:
+                verdict = None
+            good += verdict == f["expect"]
     return good == len(FIXTURES), f"{good}/{len(FIXTURES)}"
 
 
@@ -93,7 +94,7 @@ def main() -> int:
             code = base.extract_code(reply) or ""
             (OUT / "replies" / f"{arm}-{model.replace(':','_')}-t{trial}.txt").write_text(
                 reply, encoding="utf-8")
-            passed, detail = grade(code) if code.strip() else (False, "0/8")
+            passed, detail = grade(code) if code.strip() else (False, f"0/{len(FIXTURES)}")
             rec = {"model": model, "arm": arm, "trial": trial, "passed": passed,
                    "detail": detail, "lines": len(code.splitlines()),
                    "tokens": usage.get("completion_tokens", 0) if isinstance(usage, dict) else 0,

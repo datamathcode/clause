@@ -34,5 +34,6 @@ The three-way split is the finding:
 - **gpt-oss** unchanged at 0/20.
 
 Aggregate intervals overlap, so terseness is not established as harmful in general; the
-per-model effects are large and point opposite ways. Raw replies were kept out of the repo
-(160 files); re-run `eval/terse_test.py <model> 20` to reproduce them.
+per-model effects are large and point opposite ways. Raw replies are committed under
+`replies/` (160 files: 80 as written, 80 terse); re-run `eval/terse_test.py <model> 20` to
+reproduce the run.

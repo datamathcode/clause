@@ -17,7 +17,7 @@ But a deployment that needs all three pieces to be right succeeds at the **produ
 | | aggregate |
 |---|---|
 | one 199-line contract | **52%** |
-| three contracts, graded jointly | **37%** |
+| three contracts, graded jointly | **40%** |
 | three contracts at n=20 each, per model | wins for strong models, collapses for weak ones |
 
 That is the whole tension. Small units are easier to author; combining small units
@@ -143,13 +143,15 @@ The reason is visible in the output size: the monolith is 199 lines, and the bun
 140–202 lines (medians: deepseek 182, nemotron 146, glm 140, gpt-oss 202). Writing them separately is what makes pieces easy; writing them together is the same
 job as writing the monolith with different punctuation.
 
-**And the product rule overstates the penalty.** glm's three pieces scored 25%, 5% and 5%
-against their own fixtures — a product predicting 0.05 joint — yet the joint came out at
-0.25. Its failed trials carry the *same* error in all three programs (`E3013`, `NeedsApproval`
-without the `[approval]` effect). One misunderstanding produces three failures, so joint
-tracks the single-piece rate rather than its cube. That corrects the guidance in `AUTHORING.md`:
-the geometric-mean rule describes pieces authored *separately*, and is too pessimistic for a
-deployment authored in one sitting.
+**And the product rule overstates the penalty.** Authored separately, glm's three pieces
+scored 40%, 25% and 45% — handoff in `length-control-20-2026-12-31`, change and review in
+`decomposition-20-2026-12-31`, 20 trials each — a product of 0.045, about 0.05 — yet the joint
+came out at 0.25 (5/20). The failures are correlated: in 11 of glm's 15 failed trials the
+Change and Review programs, the two that need the `[approval]` effect, carry the same `E3013`
+(`NeedsApproval` without the effect), while Handoff passes all 8 fixtures in 10 of the 15.
+Joint tracks the weakest piece (25%), not its cube. That corrects the guidance in
+`AUTHORING.md`: the geometric-mean rule describes pieces authored *separately*, and is too
+pessimistic for a deployment authored in one sitting.
 
 **The failure classes are the monolith's**, not new ones: missing effect, literal-as-pattern,
 expected-type-found-`(`. Bundling adds no way to slip.

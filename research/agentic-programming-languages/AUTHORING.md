@@ -97,10 +97,12 @@ either form: pieces authored in separate sittings are easy and multiply; pieces 
 reply inherit the monolith's difficulty.
 
 The multiplier itself is too pessimistic when the pieces share an author context. glm's three
-pieces scored 25%, 5% and 5% separately, predicting 0.05 joint, but scored 0.25 written together,
-because its failed trial carries the same `E3013` in all three programs: one misunderstanding,
-three failures. Use the product for pieces authored apart; expect joint ≈ the weakest piece when
-they are authored in one sitting.
+pieces scored 40%, 25% and 45% separately (handoff in `length-control-20-2026-12-31`, change
+and review in `decomposition-20-2026-12-31`, 20 trials each) — a product of 0.045, about 0.05 —
+but scored 0.25 written together (5/20). In 11 of its 15 failed trials the Change and Review
+programs, the two that need the `[approval]` effect, carry the same `E3013`, while Handoff
+passes 8/8 in 10 of the 15: the failures are correlated, not independent. Use the product for
+pieces authored apart; expect joint ≈ the weakest piece when they are authored in one sitting.
 
 
 ### Lines are not the lever; precise obligations are
