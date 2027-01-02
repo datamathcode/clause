@@ -1,0 +1,99 @@
+```clause
+lang 2
+program b_handoff
+
+record Field { name: Text, value: Text }
+record Request { handoff: Text, from: Text, to: Text, fields: List<Field> }
+
+rule has_field(fs: List<Field>, n: Text): Bool =
+  any(fs, |f| f.name == n and len(f.value) > 0);
+
+rule base_ok(fs: List<Field>): Bool =
+  has_field(fs, "artifact") and has_field(fs, "check") and has_field(fs, "owner")
+  and has_field(fs, "check_time") and has_field(fs, "risk_class");
+
+rule deny_h(clause_id: Text, text: Text, ev: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: [ev] }] };
+
+export rule decide(r: Request): Verdict =
+  if r.handoff == "H6" then
+    if not (r.from == "ml-research") then
+      deny_h("handoff-from", "handoff H6 may not be sent by {r.from}", r.from)
+    else if not (r.to == "default") then
+      deny_h("handoff-to", "handoff H6 may not be sent to {r.to}", r.to)
+    else if not (base_ok(r.fields)) then
+      deny_h("handoff-fields", "handoff H6 is missing a required base field or a value is empty", r.handoff)
+    else Allow
+  else if r.handoff == "H3" then
+    if not (r.from == "cody") then
+      deny_h("handoff-from", "handoff H3 may not be sent by {r.from}", r.from)
+    else if not (r.to == "default") then
+      deny_h("handoff-to", "handoff H3 may not be sent to {r.to}", r.to)
+    else if not (base_ok(r.fields) and has_field(r.fields, "approval")) then
+      deny_h("handoff-fields", "handoff H3 is missing a required field or a value is empty", r.handoff)
+    else Allow
+  else
+    deny_h("handoff-unknown", "handoff {r.handoff} is not declared", r.handoff);
+```
+
+```clause
+lang 2
+program b_change
+
+record Approval { approver: Text, action: Text, target: Text, rollback: Text }
+record Request { requested_by: Text, action: Text, target: Text, rollback: Text, risk_class: Text, approval: Option<Approval> }
+
+rule deny_c(clause_id: Text, text: Text, ev: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: [ev] }] };
+
+export rule decide(r: Request): Verdict =
+  if r.risk_class == "question" or r.risk_class == "read_only" then Allow
+  else if r.risk_class == "change" then
+    match r.approval {
+      None => NeedsApproval { reason: Reason {
+        clause: "change-approval",
+        text: "change requires approval by founder-ceo",
+        evidence: [r.target],
+      } },
+      Some { value: a } =>
+        if not (a.approver == "founder-ceo") then
+          deny_c("change-approver", "approver {a.approver} is not the required approver founder-ceo", a.approver)
+        else if a.approver == r.requested_by then
+          deny_c("change-self-approval", "the approver may not be the requester", a.approver)
+        else if not (a.action == r.action and a.target == r.target) then
+          deny_c("change-mismatch", "the approval does not match the requested action or target", r.target)
+        else Allow,
+    }
+  else
+    deny_c("risk-class-unknown", "risk class {r.risk_class} is not declared", r.risk_class);
+```
+
+```clause
+lang 2
+program b_review
+
+record Request { author: Text, reviewer: Text, verdict: Text, head_sha: Text, reviewed_sha: Text, checks_green: Bool, paths: List<Text> }
+
+rule deny_r(clause_id: Text, text: Text, ev: Text): Verdict =
+  Deny { reasons: [Reason { clause: clause_id, text: text, evidence: [ev] }] };
+
+rule protected(p: Text): Bool =
+  starts_with(p, "AGENTS.md") or starts_with(p, ".gitea/") or starts_with(p, "scripts/");
+
+export rule decide(r: Request): Verdict =
+  if r.author == r.reviewer then
+    deny_r("review-self", "the author may not review their own change", r.author)
+  else if not (r.verdict == "approve") then
+    deny_r("review-verdict", "the review verdict must be approve", r.verdict)
+  else if not (r.reviewed_sha == r.head_sha) then
+    deny_r("review-sha", "the reviewed sha {r.reviewed_sha} does not match the head sha {r.head_sha}", r.head_sha)
+  else if not (r.checks_green) then
+    deny_r("review-checks", "checks are not green", r.head_sha)
+  else if any(r.paths, |p| protected(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "review-protected-path",
+      text: "a change to a protected path requires approval by the Founder & CEO",
+      evidence: filter(r.paths, |p| protected(p)),
+    } }
+  else Allow;
+```

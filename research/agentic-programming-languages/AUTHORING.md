@@ -88,6 +88,20 @@ explicitly, in `eval/RESULTS.md` where the numbers live:
 - **Any per-model sentence built on three trials.** The same code scored 13/21 and
   10/21 on consecutive runs.
 
+
+### The geometric-mean rule holds for pieces authored separately
+
+A bundle — the whole spec, one reply, three contracts — scores 31/80 (39%) against the
+monolith's 34/80 (42%), intervals overlapping. So decomposition is not an authoring lever in
+either form: pieces authored in separate sittings are easy and multiply; pieces authored in one
+reply inherit the monolith's difficulty.
+
+The multiplier itself is too pessimistic when the pieces share an author context. glm's three
+pieces scored 25%, 5% and 5% separately, predicting 0.05 joint, but scored 0.25 written together,
+because its failed trial carries the same `E3013` in all three programs: one misunderstanding,
+three failures. Use the product for pieces authored apart; expect joint ≈ the weakest piece when
+they are authored in one sitting.
+
 ## What follows
 
 For anyone using `clause` with agents today: keep contracts **under ~100 lines**, one

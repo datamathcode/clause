@@ -119,7 +119,42 @@ composition is the wrong lever:
 
 The first of those is the cheapest and decides whether the rest is worth doing.
 
-## Status — the first falsification test is done, and it weakens the case
+
+## The second test: can a model author a bundle in one shot?
+
+The first test showed a hand-written router reproduces the monolith exactly (25/25), so
+integration is not where composition earns its place. The remaining question was whether
+*writing* three contracts together is easier than writing one big one — the one authoring
+claim a bundle could make.
+
+One prompt, the full spec, an instruction to reply with three complete contracts, graded
+jointly on all 25 fixtures. Twenty trials a model:
+
+| model | bundle joint | monolith | product of its own pieces |
+|---|---|---|---|
+| deepseek-v4.1-flash | **20/20** | 19/20 | 1.00 |
+| glm-5.3 | 5/20 | 11/20 | 0.05 |
+| nemotron-3-ultra | 6/20 | 4/20 | 0.18 |
+| gpt-oss:120b | 0/20 | 0/20 | 0.00 |
+| aggregate | 31/80 (39%) | 34/80 (42%) | — |
+
+**No authoring benefit.** The bundle lands where the monolith lands, intervals overlapping.
+The reason is visible in the token counts: the monolith is 199 lines and the bundle reply is
+~186. Writing them separately is what makes pieces easy; writing them together is the same
+job as writing the monolith with different punctuation.
+
+**And the product rule overstates the penalty.** glm's three pieces scored 25%, 5% and 5%
+against their own fixtures — a product predicting 0.05 joint — yet the joint came out at
+0.25. Its failed trials carry the *same* error in all three programs (`E3013`, `NeedsApproval`
+without the `[approval]` effect). One misunderstanding produces three failures, so joint
+tracks the single-piece rate rather than its cube. That corrects the guidance in `AUTHORING.md`:
+the geometric-mean rule describes pieces authored *separately*, and is too pessimistic for a
+deployment authored in one sitting.
+
+**The failure classes are the monolith's**, not new ones: missing effect, literal-as-pattern,
+expected-type-found-`(`. Bundling adds no way to slip.
+
+## Status — both falsification tests are done, and neither supports a primitive
 
 `eval/router.py` is the host glue, written the way a deployment would write it: dispatch
 on `kind`, run that contract, return its verdict. Graded against the monolith's own 25
@@ -147,7 +182,9 @@ correctness fix**, and a `lang` bump is a high price for that. It becomes worth 
 when something needs the composite proof — which is precisely the decision-bound witness
 in `datamathcode/agent-guarantees`, and not before.
 
-Recommendation: **do not propose `lang 3` now.** Keep `eval/router.py` as the reference
+Recommendation: **do not propose `lang 3` now.** The second test removed the last authoring
+argument for it: a bundle is no easier to author than the monolith, and the only thing it would
+add is proof structure. Keep `eval/router.py` as the reference
 glue and the falsification test, and revisit composition when the witness needs to record
 a decision that came from more than one contract. Until then the authoring advice stands
 unchanged: contracts under ~100 lines, one request kind each, combined by the host.

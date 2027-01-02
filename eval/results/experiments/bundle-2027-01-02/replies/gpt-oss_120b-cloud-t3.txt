@@ -1,0 +1,218 @@
+```clause
+lang 2
+program b_handoff
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Field { name: Text, value: Text }
+
+record Request {
+  handoff: Text,
+  from: SeatId,
+  to: SeatId,
+  fields: List<Field>(nonempty),
+}
+
+// handoff definitions
+enum HandoffId {
+  H6,
+  H3,
+}
+
+// allowed senders / receivers per handoff
+const handoff_senders: List<(id: HandoffId, from: SeatId)> = [
+  (id: HandoffId.H6, from: SeatId("ml-research")),
+  (id: HandoffId.H3, from: SeatId("cody")),
+];
+const handoff_receivers: List<(id: HandoffId, to: SeatId)> = [
+  (id: HandoffId.H6, to: SeatId("default")),
+  (id: HandoffId.H3, to: SeatId("default")),
+];
+
+// base fields required for every handoff
+const base_field_names: List<Text> = ["artifact", "check", "owner", "check_time", "risk_class"];
+
+rule find_handoff(id: Text): Option<HandoffId> =
+  match id {
+    "H6" => Some { value: HandoffId.H6 },
+    "H3" => Some { value: HandoffId.H3 },
+    _ => None,
+  };
+
+rule field_present(name: Text, xs: List<Field>): Bool =
+  any(xs, |f| f.name == name and f.value != "");
+
+export rule decide(r: Request): Verdict [approval] =
+  match find_handoff(r.handoff) {
+    Some { value: hid } =>
+      if not (any(handoff_senders, |p| p.id == hid and p.from == r.from)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-from",
+          text: "sender {from} not allowed for handoff {handoff}",
+          evidence: ["{from}"],
+        }] }
+      else if not (any(handoff_receivers, |p| p.id == hid and p.to == r.to)) then
+        Deny { reasons: [Reason {
+          clause: "handoff-to",
+          text: "receiver {to} not allowed for handoff {handoff}",
+          evidence: ["{to}"],
+        }] }
+      else if not (all(base_field_names, |n| field_present(n, r.fields))) then
+        Deny { reasons: [Reason {
+          clause: "handoff-missing-field",
+          text: "missing required field {n} in handoff {handoff}",
+          evidence: ["{n}"],
+        }] }
+      else Allow,
+    None =>
+      Deny { reasons: [Reason {
+        clause: "unknown-handoff",
+        text: "handoff id {handoff} is not declared",
+        evidence: ["{handoff}"],
+      }] },
+  };
+```
+
+```clause
+lang 2
+program b_change
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Approval {
+  approver: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+}
+
+record Request {
+  requested_by: SeatId,
+  action: Text,
+  target: Text,
+  rollback: Text,
+  risk_class: Text,
+  approval: Option<Approval>,
+}
+
+// risk class table
+enum RiskClassId {
+  question,
+  read_only,
+  change,
+}
+record RiskInfo {
+  requires_approval: Bool,
+  approver: Option<SeatId>,
+}
+const risk_table: List<(id: RiskClassId, info: RiskInfo)> = [
+  (id: RiskClassId.question, info: RiskInfo { requires_approval: false, approver: None }),
+  (id: RiskClassId.read_only, info: RiskInfo { requires_approval: false, approver: None }),
+  (id: RiskClassId.change, info: RiskInfo { requires_approval: true, approver: Some { value: SeatId("founder-ceo") } }),
+];
+
+rule find_risk(rc: Text): Option<RiskInfo> =
+  match rc {
+    "question" => Some { value: RiskInfo { requires_approval: false, approver: None } },
+    "read_only" => Some { value: RiskInfo { requires_approval: false, approver: None } },
+    "change" => Some { value: RiskInfo { requires_approval: true, approver: Some { value: SeatId("founder-ceo") } } },
+    _ => None,
+  };
+
+export rule decide(r: Request): Verdict [approval] =
+  match find_risk(r.risk_class) {
+    None =>
+      Deny { reasons: [Reason {
+        clause: "unknown-risk-class",
+        text: "risk class {risk_class} not declared",
+        evidence: ["{risk_class}"],
+      }] },
+    Some { value: info } =>
+      if not info.requires_approval then Allow
+      else match r.approval {
+        None =>
+          NeedsApproval { reason: Reason {
+            clause: "missing-approval",
+            text: "approval required from {approver}",
+            evidence: ["{info.approver.value}"],
+          } },
+        Some { value: appr } =>
+          if not (info.approver == Some { value: appr.approver }) then
+            Deny { reasons: [Reason {
+              clause: "wrong-approver",
+              text: "approver {approver} does not match required {req}",
+              evidence: ["{appr.approver}", "{info.approver.value}"],
+            }] }
+          else if appr.approver == r.requested_by then
+            Deny { reasons: [Reason {
+              clause: "approver-is-requester",
+              text: "approver {approver} cannot be the requester",
+              evidence: ["{appr.approver}"],
+            }] }
+          else if appr.action != r.action or appr.target != r.target then
+            Deny { reasons: [Reason {
+              clause: "approval-mismatch",
+              text: "approval details do not match request",
+              evidence: [],
+            }] }
+          else Allow,
+      },
+  };
+```
+
+```clause
+lang 2
+program b_review
+
+opaque type SeatId = Text(pat: "^[a-z][a-z0-9-]*$");
+
+record Request {
+  author: SeatId,
+  reviewer: SeatId,
+  verdict: Text,
+  head_sha: Text,
+  reviewed_sha: Text,
+  checks_green: Bool,
+  paths: List<Text>(nonempty),
+}
+
+// protected paths
+const protected_prefixes: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"];
+const protected_exact: List<Text> = ["AGENTS.md", ".gitea/", "scripts/"]; // exact matches also covered
+
+rule path_needs_approval(p: Text): Bool =
+  any(protected_prefixes, |pref| starts_with(p, pref));
+
+export rule decide(r: Request): Verdict [approval] =
+  if r.author == r.reviewer then
+    Deny { reasons: [Reason {
+      clause: "author-reviewer-same",
+      text: "author and reviewer must differ",
+      evidence: ["{r.author}"],
+    }] }
+  else if r.verdict != "approve" then
+    Deny { reasons: [Reason {
+      clause: "verdict-not-approve",
+      text: "verdict must be approve",
+      evidence: [],
+    }] }
+  else if r.reviewed_sha != r.head_sha then
+    Deny { reasons: [Reason {
+      clause: "sha-mismatch",
+      text: "reviewed_sha does not match head_sha",
+      evidence: [],
+    }] }
+  else if not r.checks_green then
+    Deny { reasons: [Reason {
+      clause: "checks-not-green",
+      text: "checks must be green",
+      evidence: [],
+    }] }
+  else if any(r.paths, |p| path_needs_approval(p)) then
+    NeedsApproval { reason: Reason {
+      clause: "protected-path",
+      text: "change to protected path requires founder-ceo approval",
+      evidence: [],
+    } }
+  else Allow;
+```
