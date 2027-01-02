@@ -40,5 +40,12 @@ Deployed by the Cloudflare Pages project `clause`, connected to this repository
 (`datamathcode/clause`), production branch `main`, output directory `site`, with
 no build command. Custom domain: <https://clause.datamathcode.dev>.
 
+`_headers` sends `Cache-Control: public, max-age=0, must-revalidate` for every
+path. Pages' default `max-age=14400` let a browser keep a pre-#30 `styles.css`
+(no `.fanout` rules) after the Use Cases page returned, and the dropdown drew as
+an inline bulleted list instead of a hover flyout until the cache expired.
+Revalidating on every load keeps each deploy's HTML and CSS in step; ETags keep
+the revalidation cheap.
+
 Edit the files here directly — the pages are hand-written HTML and CSS with a
 small copy-to-clipboard script and no external dependencies.

@@ -1,0 +1,9 @@
+# Cloudflare Pages headers for the site.
+#
+# HTML and assets keep the same URLs across deploys, and Pages caches them with
+# max-age=14400 by default: after the Use Cases page returned (#30) a browser
+# with the pre-#30 styles.css (which had no .fanout rules) showed the nav
+# dropdown as an inline bulleted list until the cache expired. Revalidate on
+# every load instead; ETags keep it cheap.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
