@@ -75,7 +75,7 @@
             <a class="hero-link" href="https://github.com/datamathcode/clause/blob/main/docs/superpowers/specs/2026-12-28-clause-design.md">Read the spec ↗</a>
           </div>
           <ul class="hero-facts">
-            <li>241 tests</li>
+            <li>244 tests</li>
             <li>40 diagnostic codes</li>
             <li>lang 1 and 2</li>
             <li>MCP stdio server</li>
@@ -438,36 +438,37 @@
         <div class="section-head">
           <h2>Eval</h2>
           <p>
-            The repo measures the design's claims in the open: repair turns and
-            tokens for <code>clause</code> versus Python on the same contract,
-            and how many injected semantic defects <code>clause check</code>
-            rejects before any fixture runs.
+            The repo measures the design's claims in the open: first-try success
+            for <code>clause</code> versus Python on the same contract, repair
+            turns and tokens, and how many injected semantic defects
+            <code>clause check</code> rejects before any fixture runs.
           </p>
         </div>
         <div class="stat-row">
           <div class="stat">
-            <span class="num">165 / 168</span>
-            <span class="label">clause solved within the repair cap (multi-task suite)</span>
+            <span class="num">52% / 81–86%</span>
+            <span class="label">first-try, clause against Python, on the same 199-line frontier contract</span>
           </div>
           <div class="stat">
-            <span class="num">136 / 168</span>
-            <span class="label">clause first-try pass@1 · Python 130 / 168</span>
+            <span class="num">69%</span>
+            <span class="label">clause's aggregate when the same contract is halved to 86 lines</span>
           </div>
           <div class="stat">
-            <span class="num">241</span>
+            <span class="num">244</span>
             <span class="label">stdlib unittest tests · CI on Python 3.11–3.13</span>
           </div>
         </div>
         <div class="callout">
           <span>
-            <strong>The honest result.</strong> On the HAS-SOP-001 authoring eval,
-            Python passed 15/15 trials and clause passed 12/15 (the three misses
-            are <code>gpt-oss:120b</code>), at about 4× the tokens. The diagnostic
-            loop did work: three grammar and checker fixes, found by watching
-            models fail, cut the clause arm's repair turns in half. After the
-            Phase 0 reference fixes (2026-12-29), clause first-try pass@1 rose
-            from 92/168 to 136/168 against Python's 130/168 (RESULTS.md has the
-            per-model detail).
+            <strong>The honest result.</strong> Authoring success depends on contract
+            size far more than on syntax. On the 199-line contract, twenty trials a
+            model, clause's aggregate first-try success is 52%; Python's is 81–86% on
+            the same contract, at three trials a model.
+            Halve the same contract to 86 lines and clause reaches 69%; add
+            twenty-four lines of required output to the same rules and it drops
+            twenty-three points. Capable models already write the small contracts,
+            and the gap lives in the large ones. Per-model detail, and the claims
+            this replaced, are in RESULTS.md.
             <a href="https://github.com/datamathcode/clause/blob/main/eval/RESULTS.md">Read the results ↗</a>
           </span>
         </div>
